@@ -132,7 +132,7 @@ def warn_if_signals_blocked() -> None:
         "SIGKILL 로 진행 중 통화가 통째로 끊긴다(불통 지표에는 안 잡힌다). "
         "고치기: Dockerfile 의 CMD 를 exec form 으로 두거나(CMD [\"python\", \"-u\", \"app.py\"]) "
         "tini/dumb-init 를 ENTRYPOINT 로 둘 것. "
-        "https://platform.claw-ops.com/docs/sdk/python/agent/deployment",
+        "https://koreaaitel.com/docs/sdk/python/agent/deployment",
         swallower,
     )
 
