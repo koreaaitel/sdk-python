@@ -50,6 +50,24 @@ class TestNumbersCreate:
             "statusCallbackEvents": "initiated ringing answered completed transfer",
         }
 
+    @respx.mock
+    def test_create_with_sip(self, numbers):
+        route = respx.post(f"{BASE}{NUMBERS_PATH}").mock(
+            return_value=httpx.Response(201, json={"number": "07012340001", "routingType": "sip", "sipEndpointId": "ep_1"})
+        )
+        num = numbers.create(sip={"uri": "sip:agent@example.com", "transport": "tls", "media_crypto": "sdes", "endpoint_name": "agent"})
+        body = json.loads(route.calls[0].request.content)
+        assert body == {"sip": {"uri": "sip:agent@example.com", "transport": "tls", "mediaCrypto": "sdes", "endpointName": "agent"}}
+        assert num.routing_type == "sip"
+        assert num.sip_endpoint_id == "ep_1"
+
+    @respx.mock
+    def test_create_with_sip_uri_only(self, numbers):
+        route = respx.post(f"{BASE}{NUMBERS_PATH}").mock(return_value=httpx.Response(201, json={"number": "07012340001"}))
+        numbers.create(sip={"uri": "sip:agent@example.com"})
+        assert json.loads(route.calls[0].request.content) == {"sip": {"uri": "sip:agent@example.com"}}
+
+
 class TestNumbersList:
     @respx.mock
     def test_list(self, numbers):
