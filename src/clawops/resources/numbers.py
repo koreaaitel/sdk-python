@@ -16,6 +16,7 @@ def _create_body(
     status_callback: str | None,
     status_callback_events: str | None,
     sip: SipTarget | None = None,
+    number: str | None = None,
 ) -> dict[str, object]:
     return strip_not_given({
         "webhookUrl": webhook_url,
@@ -24,6 +25,7 @@ def _create_body(
         "statusCallback": status_callback,
         "statusCallbackEvents": status_callback_events,
         "sip": _sip_body(sip) if sip is not None else None,
+        "number": number,
     })
 
 
@@ -90,11 +92,13 @@ class Numbers(SyncAPIResource):
                status_callback: str | None = None,
                status_callback_events: str | None = None,
                sip: SipTarget | None = None,
+               number: str | None = None,
                extra_headers: dict[str, str] | None = None,
                extra_query: dict[str, object] | None = None, timeout: float | None = None) -> ProvisionedPhoneNumber:
         """PSTN 번호를 발급합니다.
 
-        번호 풀에서 자동으로 번호를 발급합니다. 어떤 번호가 배정될지는 지정할 수 없습니다.
+        번호 풀에서 자동으로 번호를 발급합니다. 원하는 번호가 있으면 :meth:`available` 로 후보를 보고
+        ``number`` 로 지정합니다. 그사이 다른 계정이 가져가면 ConflictError(``NUMBER_UNAVAILABLE``)입니다.
 
         웹훅으로 받으려면 ``webhook_url`` 을, SIP 로 받으려면 ``sip`` 을 줍니다. ``sip`` 을 주면 요청 한 번으로
         SIP 엔드포인트·라우트를 만들고(같은 주소의 엔드포인트가 있으면 재사용) 번호를 연결합니다.
@@ -112,6 +116,7 @@ class Numbers(SyncAPIResource):
             status_callback_events: 구독할 상태 이벤트(공백 구분).
             sip: 발급과 함께 SIP 로 연결할 착신 주소 ``{"uri", "transport", "media_crypto", "endpoint_name"}``.
                 webhook_url·webhook_headers 와 함께 줄 수 없습니다.
+            number: 직접 고른 070 번호(:meth:`available` 결과). 없으면 자동 배정.
             extra_headers: 추가 HTTP 헤더.
             extra_query: 추가 쿼리 파라미터.
             timeout: 이 요청의 타임아웃 (초).
@@ -120,16 +125,49 @@ class Numbers(SyncAPIResource):
             등록된 PhoneNumber 객체.
 
         Raises:
-            ConflictError: 법인 인증 미완료.
+            ConflictError: 법인 인증 미완료, 또는 지정한 number 를 지금 발급할 수 없음.
             UnprocessableEntityError: 번호 할당량 초과.
             ServiceUnavailableError: 발급 가능한 번호 없음.
         """
         body = _create_body(webhook_url, webhook_method, webhook_headers,
-                            status_callback, status_callback_events, sip)
+                            status_callback, status_callback_events, sip, number)
         return self._client._post(
             f"{self._base_path}/numbers", body=body if body else None, cast_to=ProvisionedPhoneNumber,
             extra_headers=extra_headers, extra_query=extra_query, timeout=timeout,
         )
+
+    def available(self, *, contains: str | None = None, limit: int | None = None,
+                  extra_headers: dict[str, str] | None = None, extra_query: dict[str, object] | None = None,
+                  timeout: float | None = None) -> list[str]:
+        """지금 골라서 발급할 수 있는 070 번호 후보를 조회합니다(최대 20개, 가장 오래 쉰 번호부터).
+
+        고른 번호는 ``create(number=...)`` 로 발급합니다. 후보를 잡아 두지 않으므로 그사이 다른 계정이
+        가져갈 수 있습니다. 최근 30일 안에 다른 계정이 반납한 번호는 나오지 않습니다.
+
+        Args:
+            contains: 번호에 포함될 숫자 2~8자리 (예: ``"1234"``).
+            limit: 돌려줄 최대 개수 (1~20).
+            extra_headers: 추가 HTTP 헤더.
+            extra_query: 추가 쿼리 파라미터.
+            timeout: 이 요청의 타임아웃 (초).
+
+        Returns:
+            070 번호 문자열 리스트.
+        """
+        from .._models import BaseModel
+
+        class _Item(BaseModel):
+            number: str
+
+        class _AvailableResponse(BaseModel):
+            data: list[_Item]
+
+        query = {**strip_not_given({"contains": contains, "limit": limit}), **(extra_query or {})}
+        result = self._client._get(
+            f"{self._base_path}/numbers/available", cast_to=_AvailableResponse,
+            extra_headers=extra_headers, extra_query=query or None, timeout=timeout,
+        )
+        return [item.number for item in result.data]
 
     def list(self, *, extra_headers: dict[str, str] | None = None, extra_query: dict[str, object] | None = None,
              timeout: float | None = None) -> list[NumberListItem]:
@@ -245,15 +283,35 @@ class AsyncNumbers(AsyncAPIResource):
                      status_callback: str | None = None,
                      status_callback_events: str | None = None,
                      sip: SipTarget | None = None,
+                     number: str | None = None,
                      extra_headers: dict[str, str] | None = None,
                      extra_query: dict[str, object] | None = None, timeout: float | None = None) -> ProvisionedPhoneNumber:
         """번호를 비동기로 발급합니다."""
         body = _create_body(webhook_url, webhook_method, webhook_headers,
-                            status_callback, status_callback_events, sip)
+                            status_callback, status_callback_events, sip, number)
         return await self._client._post(
             f"{self._base_path}/numbers", body=body if body else None, cast_to=ProvisionedPhoneNumber,
             extra_headers=extra_headers, extra_query=extra_query, timeout=timeout,
         )
+
+    async def available(self, *, contains: str | None = None, limit: int | None = None,
+                        extra_headers: dict[str, str] | None = None, extra_query: dict[str, object] | None = None,
+                        timeout: float | None = None) -> list[str]:
+        """070 번호 후보를 비동기로 조회합니다. 인자는 :meth:`Numbers.available` 과 같습니다."""
+        from .._models import BaseModel
+
+        class _Item(BaseModel):
+            number: str
+
+        class _AvailableResponse(BaseModel):
+            data: list[_Item]
+
+        query = {**strip_not_given({"contains": contains, "limit": limit}), **(extra_query or {})}
+        result = await self._client._get(
+            f"{self._base_path}/numbers/available", cast_to=_AvailableResponse,
+            extra_headers=extra_headers, extra_query=query or None, timeout=timeout,
+        )
+        return [item.number for item in result.data]
 
     async def list(self, *, extra_headers: dict[str, str] | None = None, extra_query: dict[str, object] | None = None,
                    timeout: float | None = None) -> list[NumberListItem]:
