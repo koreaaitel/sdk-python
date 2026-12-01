@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from typing import Literal
 
+from typing_extensions import Required, TypedDict
+
 from .._resource import AsyncAPIResource, SyncAPIResource
 from .._utils import strip_not_given
 from ..types.number import NumberListItem, NumberUpdateResponse, ProvisionedPhoneNumber, RoutingType
@@ -13,6 +15,7 @@ def _create_body(
     webhook_headers: dict[str, str] | None,
     status_callback: str | None,
     status_callback_events: str | None,
+    sip: SipTarget | None = None,
 ) -> dict[str, object]:
     return strip_not_given({
         "webhookUrl": webhook_url,
@@ -20,6 +23,29 @@ def _create_body(
         "webhookHeaders": webhook_headers,
         "statusCallback": status_callback,
         "statusCallbackEvents": status_callback_events,
+        "sip": _sip_body(sip) if sip is not None else None,
+    })
+
+
+class SipTarget(TypedDict, total=False):
+    """발급과 함께 SIP 로 연결할 착신 주소. ``uri`` 만 필수입니다."""
+
+    uri: Required[str]
+    """착신을 보낼 SIP 주소. 예: ``sip:proj_abc@sip.api.openai.com;transport=tls``"""
+    transport: Literal["udp", "tls"]
+    """시그널링 전송 방식. 기본 ``udp``."""
+    media_crypto: Literal["rtp", "sdes"]
+    """음성 암호화. ``sdes`` 는 ``transport='tls'`` 일 때만. 기본 ``rtp``."""
+    endpoint_name: str
+    """새로 만들 엔드포인트 이름. 없으면 「070 <번호>」."""
+
+
+def _sip_body(sip: SipTarget) -> dict[str, object]:
+    return strip_not_given({
+        "uri": sip.get("uri"),
+        "transport": sip.get("transport"),
+        "mediaCrypto": sip.get("media_crypto"),
+        "endpointName": sip.get("endpoint_name"),
     })
 
 
@@ -63,14 +89,16 @@ class Numbers(SyncAPIResource):
                webhook_headers: dict[str, str] | None = None,
                status_callback: str | None = None,
                status_callback_events: str | None = None,
+               sip: SipTarget | None = None,
                extra_headers: dict[str, str] | None = None,
                extra_query: dict[str, object] | None = None, timeout: float | None = None) -> ProvisionedPhoneNumber:
         """PSTN 번호를 발급합니다.
 
         번호 풀에서 자동으로 번호를 발급합니다. 어떤 번호가 배정될지는 지정할 수 없습니다.
 
-        발급 직후 번호는 routing_type='webhook' 이고 webhook_url 이 비어 있어, 그대로 두면
-        걸려온 전화가 거절됩니다. 이어서 update() 로 착신 라우팅을 지정하세요.
+        웹훅으로 받으려면 ``webhook_url`` 을, SIP 로 받으려면 ``sip`` 을 줍니다. ``sip`` 을 주면 요청 한 번으로
+        SIP 엔드포인트·라우트를 만들고(같은 주소의 엔드포인트가 있으면 재사용) 번호를 연결합니다.
+        둘 다 주지 않으면 routing_type='webhook' 이고 webhook_url 이 비어 있어, 이어서 update() 로 착신 라우팅을 지정하세요.
 
         회선 수 한도 안이면 문자 발신번호로도 자동 등록되며, 결과는 ``sms_sender`` 에 실립니다.
         ``sms_sender.registered`` 가 False 여도 발급은 성공입니다 — 그 번호로 문자를 보내려면
@@ -82,6 +110,8 @@ class Numbers(SyncAPIResource):
             webhook_headers: Webhook 호출 시 덧붙일 헤더. 키는 'X-' 로 시작해야 합니다.
             status_callback: 수신 통화 상태 통지 URL.
             status_callback_events: 구독할 상태 이벤트(공백 구분).
+            sip: 발급과 함께 SIP 로 연결할 착신 주소 ``{"uri", "transport", "media_crypto", "endpoint_name"}``.
+                webhook_url·webhook_headers 와 함께 줄 수 없습니다.
             extra_headers: 추가 HTTP 헤더.
             extra_query: 추가 쿼리 파라미터.
             timeout: 이 요청의 타임아웃 (초).
@@ -95,7 +125,7 @@ class Numbers(SyncAPIResource):
             ServiceUnavailableError: 발급 가능한 번호 없음.
         """
         body = _create_body(webhook_url, webhook_method, webhook_headers,
-                            status_callback, status_callback_events)
+                            status_callback, status_callback_events, sip)
         return self._client._post(
             f"{self._base_path}/numbers", body=body if body else None, cast_to=ProvisionedPhoneNumber,
             extra_headers=extra_headers, extra_query=extra_query, timeout=timeout,
@@ -214,11 +244,12 @@ class AsyncNumbers(AsyncAPIResource):
                      webhook_headers: dict[str, str] | None = None,
                      status_callback: str | None = None,
                      status_callback_events: str | None = None,
+                     sip: SipTarget | None = None,
                      extra_headers: dict[str, str] | None = None,
                      extra_query: dict[str, object] | None = None, timeout: float | None = None) -> ProvisionedPhoneNumber:
         """번호를 비동기로 발급합니다."""
         body = _create_body(webhook_url, webhook_method, webhook_headers,
-                            status_callback, status_callback_events)
+                            status_callback, status_callback_events, sip)
         return await self._client._post(
             f"{self._base_path}/numbers", body=body if body else None, cast_to=ProvisionedPhoneNumber,
             extra_headers=extra_headers, extra_query=extra_query, timeout=timeout,
