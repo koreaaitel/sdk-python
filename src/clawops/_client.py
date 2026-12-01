@@ -22,6 +22,14 @@ from .resources.webhook_logs import AsyncWebhookLogs, WebhookLogs
 from .webhooks import Webhooks
 
 
+
+def _env(name: str) -> str | None:
+    """KOREAAITEL_<name> 을 먼저, 없으면 이전 이름 CLAWOPS_<name> 을 읽는다."""
+    value = os.environ.get(f"KOREAAITEL_{name}")
+    if value is None:
+        value = os.environ.get(f"CLAWOPS_{name}")
+    return value
+
 class ClawOps(SyncAPIClient):
     """ClawOps Voice API의 동기 클라이언트.
 
@@ -40,7 +48,7 @@ class ClawOps(SyncAPIClient):
         other.calls.list()
 
     Args:
-        api_key: API 키 (sk_...). 생략 시 CLAWOPS_API_KEY 환경변수 사용.
+        api_key: API 키 (sk_...). 생략 시 KOREAAITEL_API_KEY(이전 이름 CLAWOPS_API_KEY) 환경변수 사용.
         account_id: 기본 계정 ID (AC...). 생략 시 CLAWOPS_ACCOUNT_ID 환경변수 사용.
         base_url: API 기본 URL. 기본값: https://api.koreaaitel.com
         timeout: 요청 타임아웃 (초 또는 httpx.Timeout). 기본값: 600초.
@@ -63,17 +71,17 @@ class ClawOps(SyncAPIClient):
         default_headers: dict[str, str] | None = None,
     ) -> None:
         if api_key is None:
-            api_key = os.environ.get("CLAWOPS_API_KEY")
+            api_key = _env("API_KEY")
         if api_key is None:
-            raise ClawOpsError("api_key를 지정하거나 CLAWOPS_API_KEY 환경변수를 설정하세요.")
+            raise ClawOpsError("api_key를 지정하거나 KOREAAITEL_API_KEY 환경변수를 설정하세요.")
 
         if account_id is None:
-            account_id = os.environ.get("CLAWOPS_ACCOUNT_ID")
+            account_id = _env("ACCOUNT_ID")
         if account_id is None:
-            raise ClawOpsError("account_id를 지정하거나 CLAWOPS_ACCOUNT_ID 환경변수를 설정하세요.")
+            raise ClawOpsError("account_id를 지정하거나 KOREAAITEL_ACCOUNT_ID 환경변수를 설정하세요.")
 
         if base_url is None:
-            base_url = os.environ.get("CLAWOPS_BASE_URL", DEFAULT_BASE_URL)
+            base_url = _env("BASE_URL") or DEFAULT_BASE_URL
 
         self._default_account_id = account_id
 

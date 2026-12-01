@@ -58,7 +58,7 @@ def _rejection_message(
             f"계정 {account_id} 의 새 키를 발급해 설정하세요."
         )
     if code == "api_key_missing":
-        return "API 키가 전달되지 않았습니다. api_key 또는 CLAWOPS_API_KEY 를 확인하세요."
+        return "API 키가 전달되지 않았습니다. api_key 또는 KOREAAITEL_API_KEY(이전 이름 CLAWOPS_API_KEY) 를 확인하세요."
     if sdk_agent_id is not None:
         return (
             f"서버가 연결을 거절했습니다(HTTP {status}). "
