@@ -42,6 +42,7 @@ from ._tool import ToolRegistry
 from .pipeline import Session
 from .tracing import TracingConfig
 from .tracing._spans import call_span, mcp_connect_span, setup_tracing
+from .._client import _env
 
 log = logging.getLogger("clawops.agent")
 
@@ -212,17 +213,17 @@ class ClawOpsAgent:
         on_taken_over: Callable[[int, str], None] | None = None,
     ) -> None:
         if api_key is None:
-            api_key = os.environ.get("CLAWOPS_API_KEY")
+            api_key = _env("API_KEY")
         if api_key is None:
-            raise AgentError("api_key를 지정하거나 CLAWOPS_API_KEY 환경변수를 설정하세요.")
+            raise AgentError("api_key를 지정하거나 KOREAAITEL_API_KEY 환경변수를 설정하세요.")
 
         if account_id is None:
-            account_id = os.environ.get("CLAWOPS_ACCOUNT_ID")
+            account_id = _env("ACCOUNT_ID")
         if account_id is None:
-            raise AgentError("account_id를 지정하거나 CLAWOPS_ACCOUNT_ID 환경변수를 설정하세요.")
+            raise AgentError("account_id를 지정하거나 KOREAAITEL_ACCOUNT_ID 환경변수를 설정하세요.")
 
         if base_url is None:
-            base_url = os.environ.get("CLAWOPS_BASE_URL", DEFAULT_BASE_URL)
+            base_url = _env("BASE_URL") or DEFAULT_BASE_URL
 
         if (from_ is None) == (sdk_agent_id is None):
             raise AgentError("from_ 또는 sdk_agent_id 중 하나만 지정하세요.")
