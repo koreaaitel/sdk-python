@@ -68,6 +68,21 @@ class TestNumbersCreate:
         assert json.loads(route.calls[0].request.content) == {"sip": {"uri": "sip:agent@example.com"}}
 
 
+    @respx.mock
+    def test_create_with_number(self, numbers):
+        route = respx.post(f"{BASE}{NUMBERS_PATH}").mock(return_value=httpx.Response(201, json={"number": "07052751234"}))
+        numbers.create(number="07052751234")
+        assert json.loads(route.calls[0].request.content) == {"number": "07052751234"}
+
+    @respx.mock
+    def test_available(self, numbers):
+        route = respx.get(f"{BASE}{NUMBERS_PATH}/available").mock(
+            return_value=httpx.Response(200, json={"data": [{"number": "07052751234"}, {"number": "07052761234"}]})
+        )
+        assert numbers.available(contains="1234", limit=2) == ["07052751234", "07052761234"]
+        assert dict(route.calls[0].request.url.params) == {"contains": "1234", "limit": "2"}
+
+
 class TestNumbersList:
     @respx.mock
     def test_list(self, numbers):
