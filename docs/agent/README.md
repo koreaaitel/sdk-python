@@ -64,7 +64,7 @@ WebSocket 역방향 연결 방식으로 ngrok 없이 로컬에서 바로 실행�
 OpenAI Realtime API를 사용한 Speech-to-Speech 방식.
 
 ```python
-from clawops.agent import ClawOpsAgent, OpenAIRealtime
+from koreaaitel.agent import ClawOpsAgent, OpenAIRealtime
 
 agent = ClawOpsAgent(
     from_="07012341234",
@@ -79,7 +79,7 @@ agent = ClawOpsAgent(
 Google Gemini Live API를 사용한 Speech-to-Speech 방식.
 
 ```python
-from clawops.agent import ClawOpsAgent, GeminiRealtime
+from koreaaitel.agent import ClawOpsAgent, GeminiRealtime
 
 agent = ClawOpsAgent(
     from_="07012341234",
@@ -97,8 +97,8 @@ agent = ClawOpsAgent(
 STT, LLM, TTS 제공자를 직접 조합합니다. 제공자를 자유롭게 교체할 수 있습니다.
 
 ```python
-from clawops.agent import ClawOpsAgent
-from clawops.agent.pipeline import PipelineSession, DeepgramSTT, OpenAILLM, ElevenLabsTTS
+from koreaaitel.agent import ClawOpsAgent
+from koreaaitel.agent.pipeline import PipelineSession, DeepgramSTT, OpenAILLM, ElevenLabsTTS
 
 agent = ClawOpsAgent(
     from_="07012341234",

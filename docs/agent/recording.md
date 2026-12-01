@@ -5,7 +5,7 @@
 ## 설정
 
 ```python
-from clawops.agent import ClawOpsAgent, OpenAIRealtime
+from koreaaitel.agent import ClawOpsAgent, OpenAIRealtime
 
 agent = ClawOpsAgent(
     from_="07012341234",

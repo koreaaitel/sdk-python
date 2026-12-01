@@ -16,13 +16,13 @@ Control WS 거절(403 api_key_invalid) — 재연결하지 않는다: API 키가
 
 | `code` | 원인 | 해결 |
 | --- | --- | --- |
-| `api_key_invalid` | API 키가 폐기·만료됐거나 다른 계정의 키 | 콘솔에서 새 키를 발급해 `CLAWOPS_API_KEY` 에 넣고 에이전트를 다시 띄웁니다 |
-| `api_key_missing` | API 키가 전달되지 않음 | `api_key` 인자나 `CLAWOPS_API_KEY` 를 설정합니다 |
+| `api_key_invalid` | API 키가 폐기·만료됐거나 다른 계정의 키 | 콘솔에서 새 키를 발급해 `KOREAAITEL_API_KEY` 에 넣고 에이전트를 다시 띄웁니다 |
+| `api_key_missing` | API 키가 전달되지 않음 | `api_key` 인자나 `KOREAAITEL_API_KEY` 를 설정합니다 |
 | `number_not_owned` | 번호가 이 계정 것이 아님(반납·회수 등) | 콘솔에서 계정의 번호를 확인하고 `from_` 을 고칩니다 |
 | `number_missing` | 번호가 전달되지 않음 | `from_` 을 설정합니다 |
 
 ```python
-from clawops.agent import AgentAuthRejectedError
+from koreaaitel.agent import AgentAuthRejectedError
 
 try:
     await agent.serve()
@@ -119,8 +119,8 @@ print(certifi.where())
 
 | 항목          | 확인 방법                                                                     |
 | ------------- | ----------------------------------------------------------------------------- |
-| API 키        | `CLAWOPS_API_KEY`가 `sk_`로 시작하는 유효한 키인지 확인                       |
-| 계정 ID       | `CLAWOPS_ACCOUNT_ID`가 `AC`로 시작하는 유효한 ID인지 확인                     |
+| API 키        | `KOREAAITEL_API_KEY`가 `sk_`로 시작하는 유효한 키인지 확인                       |
+| 계정 ID       | `KOREAAITEL_ACCOUNT_ID`가 `AC`로 시작하는 유효한 ID인지 확인                     |
 | 전화번호      | `from_`에 지정한 번호가 계정에 등록된 번호인지 확인                           |
 | 네트워크      | `api.koreaaitel.com:443`으로의 아웃바운드 WebSocket(WSS) 연결이 허용되는지 확인 |
 | 방화벽/프록시 | 기업 네트워크에서 WebSocket 프로토콜이 차단되지 않는지 확인                   |

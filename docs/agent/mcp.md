@@ -16,8 +16,8 @@ pip install "koreaaitel[agent,mcp]"
 ## 사용법
 
 ```python
-from clawops.agent import ClawOpsAgent, OpenAIRealtime
-from clawops.agent.mcp import MCPServerHTTP, MCPServerStdio
+from koreaaitel.agent import ClawOpsAgent, OpenAIRealtime
+from koreaaitel.agent.mcp import MCPServerHTTP, MCPServerStdio
 
 agent = ClawOpsAgent(
     from_="07012341234",

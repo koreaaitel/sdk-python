@@ -23,8 +23,8 @@ provider = TracerProvider()
 provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter()))
 trace.set_tracer_provider(provider)
 
-from clawops.agent import ClawOpsAgent, OpenAIRealtime
-from clawops.agent.tracing import TracingConfig
+from koreaaitel.agent import ClawOpsAgent, OpenAIRealtime
+from koreaaitel.agent.tracing import TracingConfig
 
 agent = ClawOpsAgent(
     from_="07012341234",

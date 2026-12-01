@@ -5,7 +5,7 @@ STT, LLM, TTS 제공자를 직접 구현하여 파이프라인 모드에서 사�
 ## Protocol 정의
 
 ```python
-from clawops.agent.pipeline import STT, LLM, TTS, SpeechEvent
+from koreaaitel.agent.pipeline import STT, LLM, TTS, SpeechEvent
 ```
 
 ### SpeechEvent
@@ -50,7 +50,7 @@ class STT(Protocol):
 ```python
 import asyncio
 from typing import AsyncIterator
-from clawops.agent.pipeline import SpeechEvent
+from koreaaitel.agent.pipeline import SpeechEvent
 
 class WhisperSTT:
     def __init__(self, model: str = "whisper-1"):
@@ -294,11 +294,11 @@ def sample_rate(self) -> int:
 ## 제공자 조합 예시
 
 ```python
-from clawops.agent import ClawOpsAgent
-from clawops.agent.pipeline import PipelineSession, DeepgramSTT
+from koreaaitel.agent import ClawOpsAgent
+from koreaaitel.agent.pipeline import PipelineSession, DeepgramSTT
 
 # Deepgram STT + Anthropic Claude LLM + Google TTS
-from clawops.agent.pipeline import AnthropicLLM
+from koreaaitel.agent.pipeline import AnthropicLLM
 
 agent = ClawOpsAgent(
     from_="07012341234",
