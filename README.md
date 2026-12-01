@@ -23,14 +23,14 @@ pip install "koreaaitel[agent,openai,deepgram,elevenlabs,mcp]"
 pip install "koreaaitel[agent-all]"
 ```
 
-기존 `pip install clawops`도 지원합니다. `koreaaitel`로 설치해도 Python 코드는 `import clawops`를 사용합니다.
+Python 코드는 `import koreaaitel`, 환경변수는 `KOREAAITEL_*` 를 씁니다. 이전 이름(`pip install clawops`·`import clawops`·`CLAWOPS_*`)도 그대로 동작합니다.
 
 ## AI Agent (음성 에이전트)
 
 `ClawOpsAgent`를 사용하면 한 줄로 인바운드 전화를 AI로 처리할 수 있습니다. ngrok 없이 WebSocket 역방향 연결로 동작합니다.
 
 ```python
-from clawops.agent import ClawOpsAgent, OpenAIRealtime
+from koreaaitel.agent import ClawOpsAgent, OpenAIRealtime
 import asyncio
 
 agent = ClawOpsAgent(
@@ -106,7 +106,7 @@ agent = ClawOpsAgent(
 AI가 통화 중 다른 번호로 전환할 수 있습니다. Blind(즉시)와 Warm(안내 후) 모드를 지원합니다.
 
 ```python
-from clawops.agent import ClawOpsAgent, OpenAIRealtime, BuiltinTool
+from koreaaitel.agent import ClawOpsAgent, OpenAIRealtime, BuiltinTool
 
 agent = ClawOpsAgent(
     from_="07012341234",
@@ -133,8 +133,8 @@ pip install "koreaaitel[mcp]"
 ```
 
 ```python
-from clawops.agent import ClawOpsAgent, OpenAIRealtime
-from clawops.agent.mcp import MCPServerStdio, MCPServerHTTP
+from koreaaitel.agent import ClawOpsAgent, OpenAIRealtime
+from koreaaitel.agent.mcp import MCPServerStdio, MCPServerHTTP
 import asyncio
 
 agent = ClawOpsAgent(
@@ -185,7 +185,7 @@ provider = TracerProvider()
 provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter()))
 trace.set_tracer_provider(provider)
 
-from clawops.agent.tracing import TracingConfig
+from koreaaitel.agent.tracing import TracingConfig
 
 agent = ClawOpsAgent(
     ...,
@@ -201,11 +201,11 @@ agent = ClawOpsAgent(
 ## REST API 사용법
 
 ```python
-from clawops import ClawOps
+from koreaaitel import ClawOps
 
 client = ClawOps(
-    api_key="sk_...",          # 또는 CLAWOPS_API_KEY 환경변수 사용
-    account_id="AC1a2b3c4d",   # 또는 CLAWOPS_ACCOUNT_ID 환경변수 사용
+    api_key="sk_...",          # 또는 KOREAAITEL_API_KEY 환경변수 사용
+    account_id="AC1a2b3c4d",   # 또는 KOREAAITEL_ACCOUNT_ID 환경변수 사용
 )
 ```
 
@@ -367,7 +367,7 @@ python examples/number_lifecycle_replay.py
 문자는 등록해 승인된 발신번호로만 보낼 수 있습니다. 승인되지 않은 번호를 `from_` 으로 보내면 `400 from_not_registered` 입니다.
 
 ```python
-from clawops import ConflictError
+from koreaaitel import ConflictError
 
 # 등록된 발신번호·유예 기간인 번호·회선 수 한도
 res = client.sender_numbers.list()
@@ -602,7 +602,7 @@ other.messages.list()
 ## 비동기 사용법
 
 ```python
-from clawops import AsyncClawOps
+from koreaaitel import AsyncClawOps
 
 # async context manager 사용
 async with AsyncClawOps(api_key="sk_...", account_id="AC1a2b3c4d") as client:
@@ -640,7 +640,7 @@ client.webhooks.verify(
 ## 에러 처리
 
 ```python
-from clawops import ClawOps, BadRequestError, AuthenticationError, NotFoundError
+from koreaaitel import ClawOps, BadRequestError, AuthenticationError, NotFoundError
 
 client = ClawOps()
 
@@ -661,7 +661,7 @@ except NotFoundError as e:
 같은 상태 코드에 여러 사유가 몰립니다 — `422` 만 해도 수신거부·할당량 초과·템플릿 미승인이 섞입니다. 메시지 문구는 바뀌지만 `code` 는 계약입니다.
 
 ```python
-from clawops import BadRequestError, UnprocessableEntityError
+from koreaaitel import BadRequestError, UnprocessableEntityError
 
 try:
     client.messages.create(to=..., from_=..., kakao={...})
@@ -731,9 +731,9 @@ client = ClawOps(
 
 | 변수                 | 설명                   | 필수 여부                                   |
 | -------------------- | ---------------------- | ------------------------------------------- |
-| `CLAWOPS_API_KEY`    | API 키 (`sk_...`)      | 예 (생성자에 전달하지 않은 경우)            |
-| `CLAWOPS_ACCOUNT_ID` | 기본 계정 ID (`AC...`) | 예 (생성자에 전달하지 않은 경우)            |
-| `CLAWOPS_BASE_URL`   | API 기본 URL           | 아니오 (기본값: `https://api.koreaaitel.com`) |
+| `KOREAAITEL_API_KEY`    | API 키 (`sk_...`)      | 예 (생성자에 전달하지 않은 경우)            |
+| `KOREAAITEL_ACCOUNT_ID` | 기본 계정 ID (`AC...`) | 예 (생성자에 전달하지 않은 경우)            |
+| `KOREAAITEL_BASE_URL`   | API 기본 URL           | 아니오 (기본값: `https://api.koreaaitel.com`) |
 | `OPENAI_API_KEY`     | OpenAI API 키          | OpenAI Realtime 사용 시                     |
 | `GOOGLE_API_KEY`     | Google API 키          | Gemini Realtime 사용 시                     |
 

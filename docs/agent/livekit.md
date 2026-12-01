@@ -20,8 +20,8 @@ import asyncio
 from livekit.agents import Agent, AgentSession
 from livekit.plugins import cartesia, openai
 
-from clawops.agent import ClawOpsAgent
-from clawops.agent.livekit import LiveKitSession
+from koreaaitel.agent import ClawOpsAgent
+from koreaaitel.agent.livekit import LiveKitSession
 
 
 async def create(call):          # 통화당 1회 호출
@@ -73,9 +73,9 @@ managed 연결을 위해 `MediaProfile.PCM_S16LE_16000`도 처리합니다. 이 
 8kHz 경로를 유지합니다.
 
 ```python
-from clawops.agent.media import MediaProfile
-from clawops.agent.livekit import LiveKitSession
-from clawops.agent import MediaWebSocket
+from koreaaitel.agent.media import MediaProfile
+from koreaaitel.agent.livekit import LiveKitSession
+from koreaaitel.agent import MediaWebSocket
 
 profile = MediaProfile.PCM_S16LE_16000
 session = LiveKitSession(create, media_profile=profile)

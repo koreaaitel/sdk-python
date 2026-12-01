@@ -36,7 +36,7 @@ pip show clawops | grep Version
 
 ```python
 import asyncio
-from clawops.agent import ClawOpsAgent
+from koreaaitel.agent import ClawOpsAgent
 
 agent = ClawOpsAgent(from_="07012345678", session=my_session)
 
@@ -103,7 +103,7 @@ spec:
           image: my-registry/my-agent:v1
           command: ["python", "-u", "app.py"] # 3번 참고
           env:
-            - name: CLAWOPS_API_KEY
+            - name: KOREAAITEL_API_KEY
               valueFrom:
                 secretKeyRef:
                   name: clawops

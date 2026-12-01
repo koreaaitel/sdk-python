@@ -39,14 +39,14 @@ Expected: 기존 테스트 모두 PASS (baseline)
 ```python
 def test_session_protocol_has_prewarm():
     """Session Protocol 에 prewarm() 가 정의되어 있어야 한다."""
-    from clawops.agent.pipeline._base import Session
+    from koreaaitel.agent.pipeline._base import Session
     # Protocol 의 속성은 __annotations__ 가 아니라 dir() 로 확인
     assert "prewarm" in dir(Session)
 
 
 def test_session_protocol_has_attach():
     """Session Protocol 에 attach(call) 이 정의되어 있어야 한다."""
-    from clawops.agent.pipeline._base import Session
+    from koreaaitel.agent.pipeline._base import Session
     assert "attach" in dir(Session)
 ```
 
@@ -126,7 +126,7 @@ prewarm 중에는 실제 `CallSession` 이 없으므로 `send_audio` 호출을 �
 
 ```python
 import pytest
-from clawops.agent.pipeline._buffering_call import _BufferingCall
+from koreaaitel.agent.pipeline._buffering_call import _BufferingCall
 
 
 @pytest.mark.asyncio
@@ -246,7 +246,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from clawops.agent.pipeline.realtime._openai import OpenAIRealtime
+from koreaaitel.agent.pipeline.realtime._openai import OpenAIRealtime
 
 
 def _make_mock_connection() -> MagicMock:
@@ -457,7 +457,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from clawops.agent.pipeline.realtime._gemini import GeminiRealtime
+from koreaaitel.agent.pipeline.realtime._gemini import GeminiRealtime
 
 
 @pytest.mark.asyncio
@@ -587,7 +587,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from clawops.agent.pipeline._pipeline_session import PipelineSession
+from koreaaitel.agent.pipeline._pipeline_session import PipelineSession
 
 
 @pytest.mark.asyncio
@@ -687,7 +687,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from clawops.agent.pipeline.realtime._openai import OpenAIRealtime
+from koreaaitel.agent.pipeline.realtime._openai import OpenAIRealtime
 
 
 @pytest.mark.asyncio
@@ -768,7 +768,7 @@ LLM WS 가 leak 되지 않도록 명시적 close + 2s timeout."
 @pytest.mark.asyncio
 async def test_outbound_ready_triggers_prewarm() -> None:
     """outbound_ready 이벤트 수신 시 session.prewarm() 이 백그라운드로 시작된다."""
-    from clawops.agent._agent import ClawOpsAgent
+    from koreaaitel.agent._agent import ClawOpsAgent
     # ... 기존 테스트의 agent fixture 패턴 따름
     agent = _build_test_agent()  # 기존 helper 가 있으면 사용
     session_mock = AsyncMock()
@@ -893,9 +893,9 @@ import pytest
 @pytest.mark.asyncio
 async def test_outbound_ready_to_attach_full_flow() -> None:
     """outbound_ready → prewarm 시작 → media WS 연결 → attach → audio flush."""
-    from clawops.agent._agent import ClawOpsAgent
-    from clawops.agent.pipeline.realtime._openai import OpenAIRealtime
-    from clawops.agent.pipeline._buffering_call import _BufferingCall
+    from koreaaitel.agent._agent import ClawOpsAgent
+    from koreaaitel.agent.pipeline.realtime._openai import OpenAIRealtime
+    from koreaaitel.agent.pipeline._buffering_call import _BufferingCall
 
     # OpenAIRealtime mock connection
     mock_conn = MagicMock()

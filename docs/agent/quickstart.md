@@ -22,13 +22,13 @@ pip install "koreaaitel[agent-all]"
 pip install "koreaaitel[livekit]"
 ```
 
-기존 `pip install clawops`도 지원합니다. `koreaaitel`로 설치해도 Python 코드는 `import clawops`를 사용합니다.
+Python 코드는 `import koreaaitel`, 환경변수는 `KOREAAITEL_*` 를 씁니다. 이전 이름(`pip install clawops`·`import clawops`·`CLAWOPS_*`)도 그대로 동작합니다.
 
 ## 환경변수
 
 ```bash
-export CLAWOPS_API_KEY="sk_..."
-export CLAWOPS_ACCOUNT_ID="AC..."
+export KOREAAITEL_API_KEY="sk_..."
+export KOREAAITEL_ACCOUNT_ID="AC..."
 export OPENAI_API_KEY="sk-..."           # OpenAI Realtime / OpenAILLM
 export ANTHROPIC_API_KEY="..."           # AnthropicLLM
 export GOOGLE_API_KEY="..."              # Gemini Realtime / GeminiLLM (Google AI)
@@ -50,7 +50,7 @@ export ELEVENLABS_API_KEY="..."          # Pipeline: ElevenLabsTTS
 ## 최소 예제
 
 ```python
-from clawops.agent import ClawOpsAgent, OpenAIRealtime
+from koreaaitel.agent import ClawOpsAgent, OpenAIRealtime
 import asyncio
 
 agent = ClawOpsAgent(
@@ -68,7 +68,7 @@ asyncio.run(agent.serve())  # Ctrl+C로 종료
 ## 설정 옵션
 
 ```python
-from clawops.agent import ClawOpsAgent, OpenAIRealtime
+from koreaaitel.agent import ClawOpsAgent, OpenAIRealtime
 
 agent = ClawOpsAgent(
     # 필수
@@ -103,7 +103,7 @@ agent = ClawOpsAgent(
 ### Gemini Realtime 사용 시
 
 ```python
-from clawops.agent import ClawOpsAgent, GeminiRealtime
+from koreaaitel.agent import ClawOpsAgent, GeminiRealtime
 
 agent = ClawOpsAgent(
     from_="07012341234",
@@ -123,7 +123,7 @@ Gemini Live API의 음성 감지 세부 설정을 `realtime_input_config`로 전
 구조는 [google-genai SDK의 `RealtimeInputConfig`](https://ai.google.dev/gemini-api/docs/live-api/capabilities#configure-automatic-vad)를 그대로 따릅니다.
 
 ```python
-from clawops.agent import ClawOpsAgent, GeminiRealtime
+from koreaaitel.agent import ClawOpsAgent, GeminiRealtime
 
 agent = ClawOpsAgent(
     from_="07012341234",
@@ -328,7 +328,7 @@ async def on_start(call):
 ## 발신 (Outbound Call)
 
 ```python
-from clawops.agent import ClawOpsAgent, OpenAIRealtime
+from koreaaitel.agent import ClawOpsAgent, OpenAIRealtime
 import asyncio
 
 async def main():
@@ -380,7 +380,7 @@ finally:
 
 SDK ID 연결은 발신 전용입니다. 계정의 기존 번호로 수신하는 에이전트는 `from_`을 사용하고, 공용 010이 필요한 통화에만 `await agent.call(to, caller_id_mode="shared-010")`을 호출하세요. 그때 `call.from_number`에는 기존 계정 번호, `call.presented_from`에는 이번 통화에 배정된 공용 010이 들어갑니다.
 
-설정을 딕셔너리로 보관할 때는 `clawops.agent.ClawOpsAgentOptions`를 사용하세요. REST의 `client.calls.create()`에 넘길 공용 010 요청은 `clawops.types.Shared010CallCreateParams`로 선언할 수 있습니다. 타입 검사기가 연결 대상 누락과 동시에 사용할 수 없는 옵션을 확인합니다.
+설정을 딕셔너리로 보관할 때는 `koreaaitel.agent.ClawOpsAgentOptions`를 사용하세요. REST의 `client.calls.create()`에 넘길 공용 010 요청은 `clawops.types.Shared010CallCreateParams`로 선언할 수 있습니다. 타입 검사기가 연결 대상 누락과 동시에 사용할 수 없는 옵션을 확인합니다.
 
 ### 발신 결과 확인하기
 
@@ -425,9 +425,9 @@ async def on_failed(call, reason):
 프로세스가 이미 종료됐거나 다른 서버에서 결과를 확인해야 한다면 통화 조회 API 를 쓰세요.
 
 ```python
-from clawops import AsyncClawOps
+from koreaaitel import AsyncClawOps
 
-async with AsyncClawOps() as client:          # CLAWOPS_API_KEY / CLAWOPS_ACCOUNT_ID 사용
+async with AsyncClawOps() as client:          # KOREAAITEL_API_KEY / KOREAAITEL_ACCOUNT_ID 사용
     call = await client.calls.get(session.call_id)
     print(call.status)                        # ended_status 와 같은 값
 ```
@@ -458,7 +458,7 @@ SDK 의 _active_sessions 에 callId 가 없습니다.
 ## 에러 처리
 
 ```python
-from clawops.agent import AgentConnectionError, AgentError, ClawOpsAgent, OpenAIRealtime
+from koreaaitel.agent import AgentConnectionError, AgentError, ClawOpsAgent, OpenAIRealtime
 import asyncio
 
 agent = ClawOpsAgent(
