@@ -10,6 +10,9 @@ OpenAI Realtime 과 다른 점(OpenAI 「Live conversations」·「Delegation」
 - **도구는 백엔드 Responses 모델이 부른다.** 음성 모델은 도구를 보지 못하고 일을 위임한다
   (``delegation.type = "responses"``). 도구 결과는 ``response.item.create`` 로 돌려주고,
   그 응답이 끝나고 모든 호출에 결과가 있을 때 ``response.create`` 한 번으로 이어 간다.
+  ``delegation="client"`` 면 백엔드 모델 없이 위임을 앱이 받는다(``session.delegation.created``).
+  위임에는 할 일이 적혀 오지 않는다 — 할 일은 대화 그 자체다. 앱은 같은 ``delegation_id`` 로
+  ``session.commentary.append``(말할 결과)·``session.thinking.append``(말하지 않을 맥락)를 넣어 답한다.
 - **지침은 시작 뒤 못 바꾼다.** 덧붙이기만 된다(``session.instructions.append`` 등, 각 500토큰).
 - **출력은 실시간 속도의 연속 스트림이다.** 100ms 조각을 말하는 속도 그대로 보내고, 쉬는 동안에도
   무음 조각을 보낸다. 이 세션은 소리가 있는 구간(발화)만 통화로 흘려 보내고, 발화가 0.8초 넘게
@@ -31,7 +34,7 @@ import sys
 import time
 import uuid
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, Literal, Union
+from typing import TYPE_CHECKING, Any, Awaitable, Callable, Literal, Union
 
 import aiohttp
 
@@ -53,6 +56,9 @@ GPTLiveModel = Union[Literal["gpt-live-1.1", "gpt-live-1"], str]
 GPTLiveVoice = Union[Literal["noeul", "marin", "cedar", "beacon", "cinder", "stone", "vesper"], str]
 """GPT-Live 음성. ``noeul`` 이 한국어 음성이다. 목록은 OpenAI 문서를 따르고, 없는 이름은 OpenAI 가
 ``forbidden`` 으로 거절한다(SDK 는 검사하지 않는다)."""
+
+GPTLiveDelegationMode = Literal["responses", "client"]
+"""위임된 일을 누가 맡나. ``responses``: OpenAI 백엔드 모델이 도구를 부른다. ``client``: 앱이 받는다."""
 
 DEFAULT_URL = "wss://api.openai.com/v1/live/sessions"
 DEFAULT_MODEL = "gpt-live-1.1"
@@ -111,6 +117,8 @@ GREETING_DIRECTIVE = (
     "다른 이야기는 하지 마십시오. 지침에 첫 인사가 없으면 짧게 인사하고 용건을 여쭤보십시오."
 )
 GREETING_ASK = "지금 첫 인사를 하십시오."
+# client 위임 처리기가 예외로 끝났을 때 넣는 결과 — 모델이 결과를 기다린 채 남지 않게.
+_DELEGATION_FAILED = "요청을 처리하지 못했습니다. 지금은 확인할 수 없다고 짧게 안내하십시오."
 
 
 def _dtmf_instruction(digits: str) -> str:
@@ -213,6 +221,77 @@ class GPTLiveError(Exception):
     """GPT-Live 세션을 시작하지 못했거나 되살리지 못했다."""
 
 
+# client 위임에서 음성 모델에 알리는 기본 기능. 할 일은 대화로 넘어가므로 앱이 무엇을 맡는지 한 줄로 알린다.
+CLIENT_DELEGATION_CAPABILITY = "업무 처리: 확인된 정보가 필요한 질문과, 실제로 처리해야 하는 요청을 맡는다."
+# client 위임에서도 앱이 GPTLiveDelegation.hang_up()·transfer() 로 실행할 수 있는 내장 기능.
+_CLIENT_BUILTINS = (BuiltinTool.HANG_UP, BuiltinTool.TRANSFER_CALL)
+
+
+class GPTLiveDelegation:
+    """``delegation="client"`` 에서 음성 모델이 앱에 맡긴 일 하나.
+
+    할 일은 적혀 오지 않는다 — 대화가 곧 할 일이다. ``transcript``(위임한 순간 발신자가 말하던 턴)와
+    ``history``(그 전까지의 대화)를 보고 처리한 뒤, 결과를 :meth:`append_commentary` 로 넣으면 음성 모델이
+    자기 말로 전한다. 같은 위임에 여러 번 넣을 수 있다(진행 상황 → 결과).
+
+    ::
+
+        async def handle(d: GPTLiveDelegation) -> None:
+            await d.append_commentary("일정을 확인하고 있다고 알려 주십시오.")
+            answer = await my_agent.run(d.transcript, history=d.history)
+            await d.append_commentary(answer)
+    """
+
+    def __init__(
+        self,
+        session: GPTLive,
+        delegation_id: str,
+        transcript: str,
+        history: list[dict[str, str]],
+        generation: int,
+    ) -> None:
+        self.id = delegation_id
+        """OpenAI 가 준 위임 ID."""
+        self.transcript = transcript
+        """위임한 순간 발신자가 말하던 턴(아직 ``history`` 에 들어가지 않은 말). 없으면 빈 문자열."""
+        self.history = history
+        """그 전까지의 대화. ``{"role": "user"|"assistant"|"developer", "text": ...}`` 목록(오래된 것부터)."""
+        self._session = session
+        self._generation = generation
+
+    @property
+    def call(self) -> Any:
+        """지금 통화(:class:`~clawops.agent.CallSession`). 받기 전(prewarm)이면 버퍼 통화다."""
+        return self._session._call
+
+    @property
+    def _live_id(self) -> str | None:
+        # 재연결로 세션이 바뀌면 옛 위임 ID 는 서비스가 거절한다 — ID 없이 넣으면 모델이 그냥 말한다.
+        return self.id if self._generation == self._session._generation else None
+
+    async def append_commentary(self, text: str) -> None:
+        """음성 모델이 자기 말로 한 번 전할 내용(결과·진행 상황). 500토큰까지."""
+        self._session._history.append(("developer", _tool_result_note("위임 결과", text)))
+        await self._session._append("session.commentary.append", text, self._live_id)
+
+    async def append_thinking(self, text: str) -> None:
+        """말하지 않고 알고만 있을 맥락. 이후 답에 반영된다. 500토큰까지."""
+        self._session._history.append(("developer", _tool_result_note("위임 맥락", text)))
+        await self._session._append("session.thinking.append", text, self._live_id)
+
+    async def hang_up(self) -> None:
+        """모델이 작별 인사를 마치고 발신자에게 다 들린 뒤 통화를 끊는다."""
+        await self._session._run_builtin("hang_up", {})
+
+    async def transfer(self, to: str, **kwargs: Any) -> str:
+        """안내 말을 마친 뒤 통화를 넘긴다. 인자는 내장 도구 ``transfer_call`` 과 같다(``to``·``mode`` 등)."""
+        return await self._session._run_builtin("transfer_call", {"to": to, **kwargs})
+
+
+DelegationHandler = Callable[[GPTLiveDelegation], Awaitable[None]]
+"""``delegation="client"`` 의 위임 처리기."""
+
+
 @dataclass
 class _Speech:
     text: str = ""
@@ -248,6 +327,16 @@ class GPTLive:
 
     ``@agent.tool``·MCP·내장 도구는 백엔드 모델(``backend_model``)이 부른다. 음성 모델 지침에는
     그 도구 목록으로 만든 위임 정책이 붙는다(``delegation_policy=False`` 로 끈다).
+
+    ``delegation="client"`` 면 백엔드 모델을 쓰지 않고 위임을 ``on_delegation`` 이 받는다::
+
+        async def handle(d: GPTLiveDelegation) -> None:
+            await d.append_commentary(await my_agent.run(d.transcript, history=d.history))
+
+        session = GPTLive(system_prompt="...", delegation="client", on_delegation=handle)
+
+    이때 ``@agent.tool``·MCP 도구는 부를 길이 없어 등록하면 시작할 때 오류다. 끊기·전환은
+    :meth:`GPTLiveDelegation.hang_up`·:meth:`GPTLiveDelegation.transfer` 로 한다.
     """
 
     def __init__(
@@ -264,6 +353,8 @@ class GPTLive:
         delegation_policy: bool = True,
         max_reconnects: int = 3,
         url: str = DEFAULT_URL,
+        delegation: GPTLiveDelegationMode = "responses",
+        on_delegation: DelegationHandler | None = None,
         tool_registry: ToolRegistry | None = None,
         recorder: AudioRecorder | None = None,
     ) -> None:
@@ -282,7 +373,16 @@ class GPTLive:
             max_reconnects: 통화 중 연결이 끊겼을 때 대화 기록을 다시 실어 새 세션을 여는 최대 횟수.
                 다 쓰면 통화를 끊는다.
             url: GPT-Live WebSocket 주소(프록시·리전 엔드포인트용).
+            delegation: 위임된 일을 누가 맡나. ``responses``(기본)는 OpenAI 백엔드 모델이 도구를 부르고,
+                ``client`` 는 ``on_delegation`` 이 받는다(``backend_*`` 설정은 쓰지 않는다).
+            on_delegation: ``delegation="client"`` 의 위임 처리기. 위임마다 따로 돈다.
         """
+        if delegation not in ("responses", "client"):
+            raise ValueError(f"delegation must be 'responses' or 'client', got {delegation!r}")
+        if delegation == "client" and on_delegation is None:
+            raise ValueError("delegation='client' requires on_delegation")
+        if delegation == "responses" and on_delegation is not None:
+            raise ValueError("on_delegation is only used with delegation='client'")
         if api_key is None:
             api_key = os.environ.get("OPENAI_API_KEY", "")
         if not api_key:
@@ -298,6 +398,8 @@ class GPTLive:
         self._delegation_policy = delegation_policy
         self._max_reconnects = max(0, max_reconnects)
         self._url = url
+        self._delegation: GPTLiveDelegationMode = delegation
+        self._on_delegation = on_delegation
         self._tools = tool_registry or ToolRegistry()
         self._builtin_tools: set[BuiltinTool] | None = None
         self._recorder = recorder
@@ -381,21 +483,46 @@ class GPTLive:
             "toolCount": 0,
             "mcpServerCount": 0,
             "builtinTools": [],
-            "backend": {"model": self._backend_model, "tokens": backend_tokens},
+            "delegation": self._delegation,
+            "backend": {
+                "model": self._backend_model if self._delegation == "responses" else None,
+                "tokens": backend_tokens,
+            },
             "usage": {"voiceSeconds": self._usage.total_voice_seconds, "reconnects": self._reconnects},
         }
 
     # ── 설정 조립 ─────────────────────────────────────────────
 
     def _tool_schemas(self) -> list[dict[str, Any]]:
+        if self._delegation == "client":
+            return []  # 도구를 부를 백엔드가 없다
         schemas = self._tools.to_openai_tools()
         schemas.extend(get_builtin_tool_schemas(self._builtin_tools, fmt="realtime"))
         return schemas
+
+    def _check_client_tools(self) -> None:
+        """client 위임엔 도구 채널이 없다 — 등록된 도구가 조용히 영영 안 불리지 않게 시작을 막는다."""
+        if self._delegation != "client":
+            return
+        names = [str(s.get("name")) for s in self._tools.to_openai_tools()]
+        if names:
+            raise GPTLiveError(
+                f"delegation='client' 에는 도구를 부를 백엔드가 없어 {names} 이(가) 불리지 않는다. "
+                "도구 등록(@agent.tool·MCP)을 빼고 on_delegation 에서 직접 처리하거나, "
+                "delegation='responses' 로 백엔드 모델이 도구를 부르게 하라."
+            )
 
     def _voice_instructions(self, schemas: list[dict[str, Any]]) -> str:
         base = (self._system_prompt or "").strip()
         if not self._delegation_policy:
             return base
+        if self._delegation == "client":
+            caps = [CLIENT_DELEGATION_CAPABILITY]
+            for tool in _CLIENT_BUILTINS:
+                if self._builtin_tools is None or tool in self._builtin_tools:
+                    caps.append(_BUILTIN_CAPABILITIES[tool.value])
+            policy = delegation_policy(caps)
+            return f"{base}\n\n{policy}" if base else policy
         caps = ["복잡한 판단: 여러 조건을 따져야 하는 질문을 정리한다."]
         for schema in schemas:
             name = str(schema.get("name"))
@@ -441,7 +568,9 @@ class GPTLive:
                 "format": {"type": "audio/pcmu", "rate": 8000},
                 "output": {"voice": self._voice},
             },
-            "delegation": {"type": "responses", "responses": self._responses_config(schemas)},
+            "delegation": {"type": "client"}
+            if self._delegation == "client"
+            else {"type": "responses", "responses": self._responses_config(schemas)},
         }
         if items:
             session["input"] = items
@@ -457,6 +586,7 @@ class GPTLive:
         """
         from .._buffering_call import _BufferingCall
 
+        self._check_client_tools()
         self._reset_call_state()
         self._call = _BufferingCall()
         self._llm_span_ctx = llm_session_span(self._model, voice=self._voice)
@@ -624,6 +754,12 @@ class GPTLive:
 
     async def _resync_tools(self) -> None:
         """prewarm 뒤 도구(MCP 등)가 바뀌었으면 백엔드 도구를 갱신한다(시작 뒤에도 바꿀 수 있는 유일한 설정)."""
+        if self._delegation == "client":
+            try:
+                self._check_client_tools()
+            except GPTLiveError as e:  # 통화는 이미 열렸다 — 끊지 않고 알린다
+                log.error("%s", e)
+            return
         schemas = self._tool_schemas()
         names = [str(s.get("name", "")) for s in schemas]
         if names == self._sent_tool_names:
@@ -760,6 +896,8 @@ class GPTLive:
             self._on_transcript("user", event)
         elif etype == "response.event":
             self._on_response_event(event)
+        elif etype == "session.delegation.created":
+            self._on_delegation_created(event)
         elif etype == "session.started":
             self._session_id = (event.get("session") or {}).get("id")
             self._started.set()
@@ -963,16 +1101,65 @@ class GPTLive:
         for calls in self._running.values():
             calls.discard(call_id)
 
+    async def _run_builtin(self, name: str, args: dict[str, Any]) -> str:
+        """내장 도구 실행. 끊기·전환은 모델이 말을 마치고 발신자에게 다 들린 뒤에 한다.
+
+        hang_up 은 끊었으면 빈 문자열을 돌려준다(받기 전이면 그 사실을 글로 돌려준다).
+        """
+        call: Any = self._call
+        if call is None:
+            return ""
+        record = getattr(getattr(call, "metrics", None), "record_tool_call", None)
+        if record is not None:
+            record()
+        if name in ("hang_up", "transfer_call"):
+            await self._wait_agent_quiet()
+        result = await execute_builtin_tool(name, args, call)
+        if name == "hang_up" and result == "":
+            log.info("GPT-Live hang_up: 발화 종료 뒤 끊었다")
+        return result if result is not None else ""
+
+    # ── client 위임 ───────────────────────────────────────────
+
+    def _on_delegation_created(self, event: dict[str, Any]) -> None:
+        info = event.get("delegation") or {}
+        if self._delegation != "client" or info.get("target") not in (None, "client"):
+            return  # responses 위임의 알림 — 일은 response.event 로 온다
+        d_id = info.get("id")
+        if not d_id:
+            log.warning("GPT-Live 위임에 id 가 없어 답할 수 없다")
+            return
+        speech = self._speech.get("user")
+        delegation = GPTLiveDelegation(
+            self,
+            str(d_id),
+            speech.text.strip() if speech is not None else "",
+            [{"role": role, "text": text} for role, text in self._history],
+            self._generation,
+        )
+        log.info("GPT-Live 위임(client): %s", d_id)
+        task = asyncio.create_task(self._run_delegation(delegation))
+        self._tool_tasks.add(task)
+        task.add_done_callback(self._tool_tasks.discard)
+
+    async def _run_delegation(self, delegation: GPTLiveDelegation) -> None:
+        handler = self._on_delegation
+        if handler is None:
+            return
+        try:
+            await handler(delegation)
+        except asyncio.CancelledError:
+            return
+        except Exception as e:  # noqa: BLE001 — 답 없는 위임은 모델이 결과를 기다린 채 남는다
+            log.error("GPT-Live 위임 처리기 실패(%s): %r", delegation.id, e)
+            await delegation.append_commentary(_DELEGATION_FAILED)
+
     async def _execute_tool(self, name: str, args: dict[str, Any], call: Any) -> str:
         if name in BUILTIN_TOOL_NAMES and call is not None:
-            call.metrics.record_tool_call()
-            if name in ("hang_up", "transfer_call"):
-                await self._wait_agent_quiet()
-            result = await execute_builtin_tool(name, args, call)
+            result = await self._run_builtin(name, args)
             if name == "hang_up" and result == "":
-                log.info("GPT-Live hang_up: 발화 종료 뒤 끊었다")
                 raise _HungUp()
-            return result if result is not None else ""
+            return result
         if name not in self._tools:
             log.error("Unknown tool: %s", name)
             return json.dumps({"error": f"Unknown tool: {name}"})
