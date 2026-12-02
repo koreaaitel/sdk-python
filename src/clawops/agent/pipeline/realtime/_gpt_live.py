@@ -150,6 +150,16 @@ def ulaw_rms(chunk: bytes) -> float:
     return math.sqrt(total / len(chunk))
 
 
+# 내장 도구를 음성 모델에 알릴 때 쓰는 기능 이름(관리형 에이전트와 같은 문장). 영어 도구 설명보다 이쪽이
+# 위임을 일으킨다 — 실측에서 영어 설명만으로는 작별 인사 뒤 통화 종료를 맡기지 않았다.
+_BUILTIN_CAPABILITIES = {
+    "hang_up": "통화 종료: 대화가 끝났을 때 전화를 끊는다.",
+    "transfer_call": "담당자 연결: 다른 번호나 SIP 주소로 통화를 넘긴다.",
+    "collect_dtmf": "키패드 입력 받기: 고객이 전화 키패드로 누르는 번호를 받는다.",
+    "send_dtmf": "키패드 신호 보내기: 자동응답(ARS) 메뉴에서 번호를 누른다.",
+}
+
+
 def delegation_policy(capabilities: list[str]) -> str:
     """음성 모델 지침에 붙이는 위임 정책. 음성 모델은 도구를 보지 못하므로 무엇을 맡길지 알려 준다.
 
@@ -173,6 +183,11 @@ def delegation_policy(capabilities: list[str]) -> str:
         "\n"
         "백엔드 결과가 필요한 답은 위임한 뒤에 하십시오. 기다리는 동안 결과를 추측하지 말고, "
         "백엔드가 끝났다고 알리기 전에는 처리됐다고 말하지 마십시오."
+        + (
+            "\n대화가 끝나 작별 인사를 할 때는 인사와 함께 백엔드에 통화 종료를 맡기십시오. 직접 끊을 수는 없습니다."
+            if any(c.startswith("통화 종료:") for c in capabilities)
+            else ""
+        )
     )
 
 
@@ -382,9 +397,13 @@ class GPTLive:
         if not self._delegation_policy:
             return base
         caps = ["복잡한 판단: 여러 조건을 따져야 하는 질문을 정리한다."]
-        for s in schemas:
-            desc = str(s.get("description") or "").strip().splitlines()
-            caps.append(f"{s.get('name')}: {desc[0] if desc else ''}".rstrip(": "))
+        for schema in schemas:
+            name = str(schema.get("name"))
+            label = _BUILTIN_CAPABILITIES.get(name)
+            if label is None:
+                desc = str(schema.get("description") or "").strip().splitlines()
+                label = f"{name}: {desc[0]}" if desc and desc[0] else name
+            caps.append(label)
         policy = delegation_policy(caps)
         return f"{base}\n\n{policy}" if base else policy
 

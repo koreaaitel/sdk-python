@@ -557,3 +557,18 @@ async def test_stop_flushes_open_transcripts(server: FakeServer) -> None:
     await asyncio.sleep(0.05)
     await s.stop()
     assert ("transcript", "user", "끊을게요") in call.events
+
+
+async def test_builtin_tools_listed_as_korean_capabilities(server: FakeServer) -> None:
+    from clawops.agent._builtin_tools import BuiltinTool
+
+    s = make(server, greeting=False)
+    s.set_builtin_tools({BuiltinTool.HANG_UP})
+    await s.prewarm()
+    try:
+        instr = server.sent("session.start")[0]["session"]["instructions"]
+        assert "- 통화 종료: 대화가 끝났을 때 전화를 끊는다." in instr
+        assert "작별 인사를 할 때는 인사와 함께 백엔드에 통화 종료를 맡기십시오" in instr
+        assert "End the phone call" not in instr
+    finally:
+        await s.stop()

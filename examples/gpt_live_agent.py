@@ -25,7 +25,7 @@ import asyncio
 import logging
 import os
 
-from koreaaitel.agent import ClawOpsAgent, GPTLive
+from koreaaitel.agent import BuiltinTool, ClawOpsAgent, GPTLive
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("gpt-live-example")
@@ -51,7 +51,7 @@ def main() -> None:
             voice="noeul",  # 한국어 음성(기본값)
             backend_model="gpt-5.6-luna",  # 도구를 부르는 백엔드 모델(기본값)
         ),
-        builtin_tools=["hang_up"],
+        builtin_tools=[BuiltinTool.HANG_UP],
     )
 
     @agent.tool
