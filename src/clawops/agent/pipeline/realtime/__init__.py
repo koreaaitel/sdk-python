@@ -6,14 +6,15 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from ._openai import OpenAIRealtime
     from ._gemini import GeminiRealtime
-    from ._gpt_live import GPTLive
+    from ._gpt_live import GPTLive, GPTLiveDelegation
 
-__all__ = ["OpenAIRealtime", "GeminiRealtime", "GPTLive"]
+__all__ = ["OpenAIRealtime", "GeminiRealtime", "GPTLive", "GPTLiveDelegation"]
 
 _LAZY = {
     "OpenAIRealtime": "._openai",
     "GeminiRealtime": "._gemini",
     "GPTLive": "._gpt_live",
+    "GPTLiveDelegation": "._gpt_live",
 }
 
 

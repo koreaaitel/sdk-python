@@ -572,3 +572,159 @@ async def test_builtin_tools_listed_as_korean_capabilities(server: FakeServer) -
         assert "End the phone call" not in instr
     finally:
         await s.stop()
+
+
+# ── client 위임 ─────────────────────────────────────────────
+
+
+def test_client_delegation_requires_handler() -> None:
+    with pytest.raises(ValueError, match="on_delegation"):
+        GPTLive(api_key="sk-test", delegation="client")
+
+    async def handle(d: Any) -> None:
+        del d
+
+    with pytest.raises(ValueError, match="only used"):
+        GPTLive(api_key="sk-test", on_delegation=handle)
+    with pytest.raises(ValueError, match="delegation must be"):
+        GPTLive(api_key="sk-test", delegation="decisions", on_delegation=handle)  # type: ignore[arg-type]
+
+
+async def test_client_start_event_shape(server: FakeServer) -> None:
+    async def handle(d: Any) -> None:
+        del d
+
+    s = make(server, system_prompt="사내 비서입니다.", delegation="client", on_delegation=handle)
+    await s.prewarm()
+    try:
+        start = server.sent("session.start")[0]["session"]
+        assert start["delegation"] == {"type": "client"}
+        assert start["instructions"].startswith("사내 비서입니다.")
+        assert gl.CLIENT_DELEGATION_CAPABILITY in start["instructions"]
+        assert "통화 종료:" in start["instructions"]
+        assert "담당자 연결:" in start["instructions"]
+        assert "키패드" not in start["instructions"]  # client 에선 DTMF 를 맡을 길이 없다
+        tel = s.get_telemetry()
+        assert tel["delegation"] == "client"
+        assert tel["backend"]["model"] is None
+    finally:
+        await s.stop()
+
+
+async def test_client_delegation_rejects_registered_tools(server: FakeServer) -> None:
+    reg = ToolRegistry()
+
+    async def lookup(q: str) -> str:
+        """조회한다."""
+        return q
+
+    reg.register(lookup)
+
+    async def handle(d: Any) -> None:
+        del d
+
+    s = make(server, delegation="client", on_delegation=handle, tool_registry=reg)
+    with pytest.raises(GPTLiveError, match="lookup"):
+        await s.prewarm()
+    await s.stop()
+    assert server.connections == []
+
+
+async def test_client_delegation_round_trip(server: FakeServer) -> None:
+    got: list[Any] = []
+
+    async def handle(d: gl.GPTLiveDelegation) -> None:
+        got.append(d)
+        await d.append_thinking("일정 DB 조회 중")
+        await d.append_commentary("내일 오후 3시에 회의가 있습니다.")
+
+    s = make(server, greeting=False, delegation="client", on_delegation=handle)
+    await s.prewarm()
+    call = FakeCall()
+    await s.attach(call)  # type: ignore[arg-type]
+    try:
+        s._history.append(("assistant", "무엇을 도와드릴까요?"))
+        await server.push({"type": "session.input_transcript.delta", "delta": "내일 일정 ", "start_ms": 0, "end_ms": 500})
+        await server.push({"type": "session.input_transcript.delta", "delta": "알려 줘", "start_ms": 500, "end_ms": 900})
+        await server.push({"type": "session.delegation.created", "delegation": {"id": "dlg_1", "target": "client"}})
+        said = await server.wait_for("session.commentary.append")
+        thought = server.sent("session.thinking.append")
+        assert thought[0]["delegation_id"] == "dlg_1"
+        assert thought[0]["content"] == "일정 DB 조회 중"
+        assert said[0]["delegation_id"] == "dlg_1"
+        assert said[0]["content"] == "내일 오후 3시에 회의가 있습니다."
+        d = got[0]
+        assert d.id == "dlg_1"
+        assert d.transcript == "내일 일정 알려 줘"
+        assert d.history == [{"role": "assistant", "text": "무엇을 도와드릴까요?"}]
+        assert d.call is call
+        assert server.sent("response.create") == []
+    finally:
+        await s.stop()
+
+
+async def test_client_delegation_handler_failure_answers(server: FakeServer) -> None:
+    async def handle(d: Any) -> None:
+        raise RuntimeError("boom")
+
+    s = make(server, greeting=False, delegation="client", on_delegation=handle)
+    await s.prewarm()
+    try:
+        await server.push({"type": "session.delegation.created", "delegation": {"id": "dlg_x", "target": "client"}})
+        said = await server.wait_for("session.commentary.append")
+        assert said[0]["delegation_id"] == "dlg_x"
+        assert said[0]["content"] == gl._DELEGATION_FAILED
+    finally:
+        await s.stop()
+
+
+async def test_client_delegation_hang_up_waits_then_hangs_up(server: FakeServer) -> None:
+    async def handle(d: gl.GPTLiveDelegation) -> None:
+        await d.append_commentary("작별 인사를 하십시오.")
+        await d.hang_up()
+
+    s = make(server, greeting=False, delegation="client", on_delegation=handle)
+    await s.prewarm()
+    call = FakeCall()
+    await s.attach(call)  # type: ignore[arg-type]
+    try:
+        await server.push({"type": "session.delegation.created", "delegation": {"id": "dlg_bye", "target": "client"}})
+        await asyncio.wait_for(call.hung_up.wait(), 3)
+        assert call.played_waits == 1
+    finally:
+        await s.stop()
+
+
+async def test_client_delegation_after_reconnect_drops_stale_id(server: FakeServer) -> None:
+    release = asyncio.Event()
+
+    async def handle(d: gl.GPTLiveDelegation) -> None:
+        await release.wait()
+        await d.append_commentary("결과")
+
+    s = make(server, greeting=False, delegation="client", on_delegation=handle)
+    await s.prewarm()
+    try:
+        await server.push({"type": "session.delegation.created", "delegation": {"id": "dlg_old", "target": "client"}})
+        await asyncio.sleep(0.05)
+        await server.connections[0].close()
+        await asyncio.wait_for(_until(lambda: len(server.received) == 2 and s._started.is_set()), 3)
+        release.set()
+        said = await server.wait_for("session.commentary.append", conn=1)
+        assert said[0]["delegation_id"] is None
+        assert server.sent("session.start", conn=1)[0]["session"]["delegation"] == {"type": "client"}
+    finally:
+        await s.stop()
+
+
+async def test_responses_mode_ignores_delegation_created(server: FakeServer) -> None:
+    s = make(server, greeting=False)
+    s.set_builtin_tools(set())
+    await s.prewarm()
+    try:
+        await server.push({"type": "session.delegation.created", "delegation": {"id": "d", "target": "responses"}})
+        await asyncio.sleep(0.05)
+        assert server.sent("session.commentary.append") == []
+        assert s.get_telemetry()["delegation"] == "responses"
+    finally:
+        await s.stop()
