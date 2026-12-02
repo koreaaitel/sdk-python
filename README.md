@@ -428,7 +428,7 @@ client.numbers.delete("07012340001")
 
 ### 070 발급부터 반납까지 재현
 
-한국에이아이통신의 [070 수명주기 예제](examples/number_lifecycle_replay.py)를 실행하면 Python SDK에서 번호 발급, VoiceML 착신 설정, 같은 통화의 서명된 수신·종료 폼 검증, 발신 접수·상태 조회, 번호 반납을 한 번에 확인할 수 있습니다.
+한국AI통신(koreaaitel.com)의 [070 수명주기 예제](examples/number_lifecycle_replay.py)를 실행하면 Python SDK에서 번호 발급, VoiceML 착신 설정, 같은 통화의 서명된 수신·종료 폼 검증, 발신 접수·상태 조회, 번호 반납을 한 번에 확인할 수 있습니다.
 
 ```bash
 python -m pip install koreaaitel
