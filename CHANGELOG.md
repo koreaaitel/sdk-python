@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.82.0 (2026-12-02)
+
+### Added
+- **`GPTLive`** — OpenAI GPT-Live(듣는 동시에 말하는 전이중 음성 모델)를 `ClawOpsAgent` 세션으로 쓸 수 있습니다. 기본 모델 `gpt-live-1.1`, 기본 음성 `noeul`(한국어). 전화 음성(μ-law 8kHz)을 변환 없이 주고받고, `@agent.tool`·MCP·내장 도구는 백엔드 Responses 모델(기본 `gpt-5.6-luna`)이 부릅니다. 끊기·전환은 모델이 말을 마치고 재생이 끝난 뒤 실행하고, 연결이 끊기면 대화 기록을 다시 실어 이어 갑니다.
+- 미디어 WebSocket 에 `playout` 이벤트(`MediaWebSocket.send_playout_profile`)를 추가했습니다. `GPTLive` 가 통화 서버에 실시간 속도 출력용 재생 프로파일을 알리는 데 씁니다. 이 이벤트를 모르는 서버는 무시합니다.
+
 ## 0.78.0 (2026-11-19)
 
 ### Added
