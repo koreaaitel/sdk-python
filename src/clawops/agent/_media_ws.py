@@ -133,6 +133,7 @@ class MediaWebSocket:
         self._send_task: asyncio.Task[None] | None = None
         self._mark_waiters: dict[str, asyncio.Event] = {}
         self._last_audio_at = 0.0
+        self._playout_profile: str | None = None
 
     async def connect(self) -> None:
         if self._expected_media_profile is not None:
@@ -144,6 +145,8 @@ class MediaWebSocket:
             heartbeat=MEDIA_WS_HEARTBEAT_S,
         )
         log.info("Media WS connected: %s", _redact_url(self._url))
+        if self._playout_profile is not None:
+            await self._ws.send_str(json.dumps({"event": "playout", "playout": {"profile": self._playout_profile}}))
         self._send_task = asyncio.create_task(self._send_loop())
 
         try:
@@ -211,6 +214,17 @@ class MediaWebSocket:
                 "event": "mark",
                 "mark": {"name": name},
             }))
+
+    async def send_playout_profile(self, profile: str) -> None:
+        """통화 서버에 이 통화의 재생 프로파일을 알린다(``{"event":"playout"}``).
+
+        ``live`` = GPT-Live 처럼 출력을 실시간 속도로 보내는 모델용 — 서버가 쉬는 구간을 조금씩 늘려
+        재생 버퍼를 다시 채운다. 이 이벤트를 모르는 서버는 무시한다.
+        """
+        # 통화 시작 순서상 세션이 이 요청을 연결 전에 부른다 — 기억해 뒀다가 연결되자마자 보낸다.
+        self._playout_profile = profile
+        if self._ws and not self._ws.closed:
+            await self._ws.send_str(json.dumps({"event": "playout", "playout": {"profile": profile}}))
 
     async def send_dtmf(self, digit: str) -> None:
         """단일 DTMF digit을 전송한다."""

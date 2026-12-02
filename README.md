@@ -101,6 +101,43 @@ agent = ClawOpsAgent(
 동시 통화 한도 자체는 계정 요금제가 정한다(Trial 2 · Individual 5 · Business 15). SDK 쪽 격리와는
 별개이므로, 회선을 여러 개 운영하더라도 프로세스를 나눌 필요는 없다.
 
+### OpenAI GPT-Live (전이중 음성 모델)
+
+`GPTLive` 는 듣는 동시에 말하는 OpenAI GPT-Live 에 직접 붙는 세션이다. 언제 말을 시작하고 멈출지,
+발신자가 끼어들면 어떻게 할지를 모델이 스스로 정한다. 전화 음성(μ-law 8kHz)을 변환 없이 주고받는다.
+
+```python
+from koreaaitel.agent import ClawOpsAgent, GPTLive
+
+agent = ClawOpsAgent(
+    from_="07012341234",
+    session_factory=lambda: GPTLive(
+        system_prompt="클로숍 카페 상담원입니다. 첫 인사는 「클로숍 카페입니다」입니다.",
+        model="gpt-live-1.1",   # 기본값. "gpt-live-1" 도 된다
+        voice="noeul",          # 한국어 음성(기본값)
+    ),
+)
+
+@agent.tool
+async def get_business_hours(day: str) -> str:
+    """요일별 영업시간을 알려준다."""
+    return "오전 9시부터 오후 6시까지"
+```
+
+- **도구는 백엔드 모델이 부른다.** 음성 모델은 대화만 하고, 확인이 필요한 일은 백엔드
+  Responses 모델(`backend_model`, 기본 `gpt-5.6-luna`·추론 `low`)에 맡긴다. `@agent.tool`·MCP·내장
+  도구(`hang_up`·`transfer_call` 등)는 그대로 쓴다. 음성 모델 지침 끝에는 도구 목록으로 만든 위임
+  규칙이 붙는다(`delegation_policy=False` 로 끈다). 백엔드 지침은 `backend_instructions` 로 따로 줄 수 있다.
+- **끊기·전환은 말이 끝난 뒤 실행한다.** 백엔드가 `hang_up`·`transfer_call` 을 부르는 순간 음성 모델은
+  아직 작별·연결 안내를 말하는 중일 수 있어서, 말이 멈추고 발신자에게 다 재생된 뒤 실행한다(최대 12초).
+- **지침·음성은 통화 중에 못 바꾼다.** 키패드 입력은 즉시 지시로 넘겨 모델이 하던 말을 멈추고 응대한다.
+- **연결이 끊기면 대화 기록을 다시 실어 새 세션으로 이어 간다**(`max_reconnects`, 기본 3회). 다 실패하면 통화를 끊는다.
+- **요금**: GPT-Live 음성(분당 과금)과 백엔드 모델 토큰은 OpenAI 가 직접 청구한다. 통화가 끝나면
+  `session.get_telemetry()["usage"]`·`["backend"]` 에 음성 초와 백엔드 토큰이 남는다.
+- 대본을 글자 그대로 읽게 할 수는 없다(모델이 자기 말로 말한다). 정확한 문구가 필요하면 `PipelineSession` 을 쓴다.
+
+예제: [`examples/gpt_live_agent.py`](examples/gpt_live_agent.py)
+
 ### Call Transfer (통화 전환)
 
 AI가 통화 중 다른 번호로 전환할 수 있습니다. Blind(즉시)와 Warm(안내 후) 모드를 지원합니다.
@@ -742,7 +779,7 @@ client = ClawOps(
 | `KOREAAITEL_API_KEY`    | API 키 (`sk_...`)      | 예 (생성자에 전달하지 않은 경우)            |
 | `KOREAAITEL_ACCOUNT_ID` | 기본 계정 ID (`AC...`) | 예 (생성자에 전달하지 않은 경우)            |
 | `KOREAAITEL_BASE_URL`   | API 기본 URL           | 아니오 (기본값: `https://api.koreaaitel.com`) |
-| `OPENAI_API_KEY`     | OpenAI API 키          | OpenAI Realtime 사용 시                     |
+| `OPENAI_API_KEY`     | OpenAI API 키          | OpenAI Realtime·GPT-Live 사용 시            |
 | `GOOGLE_API_KEY`     | Google API 키          | Gemini Realtime 사용 시                     |
 
 ## 문서

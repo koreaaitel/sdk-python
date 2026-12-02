@@ -23,7 +23,7 @@ from .tts import ElevenLabsTTS, TypecastTTS
 from ._pipeline_session import PipelineSession
 
 if TYPE_CHECKING:
-    from .realtime import OpenAIRealtime, GeminiRealtime
+    from .realtime import OpenAIRealtime, GeminiRealtime, GPTLive
 
 __all__ = [
     "Session",
@@ -37,11 +37,13 @@ __all__ = [
     "PipelineSession",
     "OpenAIRealtime",
     "GeminiRealtime",
+    "GPTLive",
 ]
 
 _LAZY = {
     "OpenAIRealtime": ".realtime",
     "GeminiRealtime": ".realtime",
+    "GPTLive": ".realtime",
 }
 
 

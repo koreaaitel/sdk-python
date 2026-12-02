@@ -15,7 +15,7 @@ from ._tool import ToolRegistry, function_tool
 from .pipeline import Session
 
 if TYPE_CHECKING:
-    from .pipeline import OpenAIRealtime, GeminiRealtime
+    from .pipeline import OpenAIRealtime, GeminiRealtime, GPTLive
 
 # **낡은 준비 표시를 import 시점에 지운다.**
 #
@@ -48,11 +48,13 @@ __all__ = [
     "Session",
     "OpenAIRealtime",
     "GeminiRealtime",
+    "GPTLive",
 ]
 
 _LAZY = {
     "OpenAIRealtime": ".pipeline",
     "GeminiRealtime": ".pipeline",
+    "GPTLive": ".pipeline",
 }
 
 
