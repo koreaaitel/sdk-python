@@ -25,7 +25,7 @@ SDK_CAPABILITIES = ("retire",)
 
 def get_sdk_info() -> dict[str, Any]:
     return {
-        "name": "koreaaitel-python",
+        "name": "clawops-python",  # 서버(agent-gateway TAKEOVER_SAFE_MIN·텔레메트리)가 보는 값 — 0.x 와 같게 둔다
         "version": __version__,
         "runtime": f"python/{sys.version.split()[0]}",
         "os": f"{sys.platform}/{platform.machine()}",
