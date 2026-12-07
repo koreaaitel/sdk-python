@@ -44,6 +44,9 @@ dev = [
     "pytest>=7.0",
     "pytest-asyncio>=0.21",
     "respx>=0.20",
+    # tests/test_legacy_clawops_package.py 가 두 wheel(koreaaitel·clawops)을 네트워크 없이 빌드한다.
+    "build>=1.0",
+    "hatchling",
     "mypy>=1.0",
     "ruff>=0.1",
     "aiohttp>=3.9.0,<4",

@@ -44,7 +44,7 @@ jobs:
             tests/typing
 
   package-install:
-    name: Install koreaaitel wheel
+    name: Install koreaaitel·clawops wheels
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -52,18 +52,33 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install build
+      # 옛 이름 clawops 는 koreaaitel 을 설치하는 얇은 패키지로 계속 나간다(scripts/build_clawops.py).
+      # 0.x 사용자의 설치 명령·import 가 1.0 에서도 그대로 돌아야 한다.
       - run: |
           packages="$(mktemp -d)"
           python -m build --wheel --outdir "$packages"
+          python scripts/build_clawops.py "$packages"
           version="$(python -c 'from runpy import run_path; print(run_path("src/koreaaitel/_version.py")["__version__"])')"
-          for package in koreaaitel 'koreaaitel[agent]'; do
+          for package in koreaaitel 'koreaaitel[agent]' clawops 'clawops[agent]'; do
             venv="$(mktemp -d)"
             python -m venv "$venv"
             "$venv/bin/python" -m pip install --find-links "$packages" "$package==$version"
             "$venv/bin/python" -m pip check
             "$venv/bin/python" -c 'from koreaaitel import KAT, AsyncKAT'
-            if [[ "$package" == 'koreaaitel[agent]' ]]; then
+            if [[ "$package" == 'koreaaitel[agent]' || "$package" == 'clawops[agent]' ]]; then
               "$venv/bin/python" -c 'import koreaaitel.agent; from importlib.metadata import version; assert version("koreaaitel") == koreaaitel.__version__'
+            fi
+            if [[ "$package" == clawops* ]]; then
+              "$venv/bin/python" -c '
+          import clawops, koreaaitel
+          from importlib.metadata import version
+          from clawops import ClawOps, AsyncClawOps
+          assert clawops.KAT is koreaaitel.KAT and ClawOps is koreaaitel.KAT
+          assert version("clawops") == version("koreaaitel") == clawops.__version__
+          '
+            fi
+            if [[ "$package" == 'clawops[agent]' ]]; then
+              "$venv/bin/python" -c 'import clawops.agent, koreaaitel.agent; from clawops.agent import ClawOpsAgent; assert clawops.agent is koreaaitel.agent and ClawOpsAgent is koreaaitel.agent.KATAgent'
             fi
           done
 

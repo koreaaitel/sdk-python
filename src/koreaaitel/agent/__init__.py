@@ -4,6 +4,7 @@ from __future__ import annotations
 import importlib
 from typing import TYPE_CHECKING
 
+from .._compat import legacy_attr as _legacy_attr
 from .._exceptions import AgentAuthRejectedError, AgentConnectionError, AgentError
 from ._agent import KATAgent, KATAgentOptions, ToolConfig
 from ._deploy_checks import clear_stale_ready_marker
@@ -16,6 +17,10 @@ from .pipeline import Session
 
 if TYPE_CHECKING:
     from .pipeline import OpenAIRealtime, GeminiRealtime, GPTLive, GPTLiveDelegation
+
+    # 0.x 이름. __all__ 에는 없고 계속 동작만 한다(실행 중에는 아래 __getattr__ 가 경고와 함께 같은 객체를 준다).
+    ClawOpsAgent = KATAgent
+    ClawOpsAgentOptions = KATAgentOptions
 
 # **낡은 준비 표시를 import 시점에 지운다.**
 #
@@ -64,4 +69,4 @@ def __getattr__(name: str):
     if name in _LAZY:
         mod = importlib.import_module(_LAZY[name], __name__)
         return getattr(mod, name)
-    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    return _legacy_attr(__name__, name)

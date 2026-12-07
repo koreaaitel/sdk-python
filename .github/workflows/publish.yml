@@ -53,3 +53,23 @@ jobs:
           gh release create "v${VERSION}" dist/* \
             --title "v${VERSION}" \
             --generate-notes
+
+  # 옛 PyPI 이름 clawops 를 얇은 패키지로 계속 낸다 — koreaaitel==<같은 버전> 을 설치하고
+  # `import clawops` 를 koreaaitel 로 잇는다(scripts/build_clawops.py). 0.x 사용자는 설치 명령을 안 바꿔도 된다.
+  # PyPI 의 clawops 프로젝트에 이 저장소·이 워크플로(publish.yml)가 신뢰 게시자로 등록돼 있어야 한다.
+  publish-clawops:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - run: pip install build
+      - run: python scripts/build_clawops.py dist-clawops
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1
+        with:
+          packages-dir: dist-clawops

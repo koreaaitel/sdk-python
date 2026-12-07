@@ -12,7 +12,7 @@ import re
 import signal
 import time
 import inspect
-from typing import Any, Awaitable, Callable, Literal, TypedDict, TypeVar, Union, overload
+from typing import TYPE_CHECKING, Any, Awaitable, Callable, Literal, TypedDict, TypeVar, Union, overload
 
 from typing_extensions import Required, TypeAlias, Unpack
 
@@ -1799,3 +1799,11 @@ class KATAgent:
             session_obj = self._call_sessions.get(call.call_id)
             if session_obj:
                 await session_obj.feed_dtmf(digits)
+
+
+if not TYPE_CHECKING:
+    # 0.x 이름(ClawOpsAgent·ClawOpsAgentOptions)으로 이 모듈을 직접 import 하던 코드도 계속 동작한다(경고만).
+    from .._compat import legacy_attr as _legacy_attr
+
+    def __getattr__(name):
+        return _legacy_attr(__name__, name)

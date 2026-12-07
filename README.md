@@ -23,7 +23,7 @@ pip install "koreaaitel[agent,openai,deepgram,elevenlabs,mcp]"
 pip install "koreaaitel[agent-all]"
 ```
 
-Python 코드는 `import koreaaitel`, 환경변수는 `KAT_*` 를 씁니다. 1.0 에서 이전 패키지 `clawops` 는 `koreaaitel` 로 합쳐졌고 클래스 이름이 `KAT` 로 바뀌었습니다 — 옮기는 법은 CHANGELOG 의 1.0.0 항목을 보세요. 이전 환경변수(`KOREAAITEL_*`·`CLAWOPS_*`)는 계속 읽습니다.
+Python 코드는 `import koreaaitel`, 환경변수는 `KAT_*` 를 씁니다. 1.0 에서 패키지 이름이 `koreaaitel`, 클래스 이름이 `KAT` 로 바뀌었지만 **옮기지 않아도 그대로 동작합니다** — `pip install clawops`·`import clawops`·`ClawOps`·`ClawOpsAgent` 같은 옛 이름과 옛 환경변수(`KOREAAITEL_*`·`CLAWOPS_*`)는 계속 쓸 수 있고 옛 클래스 이름은 경고만 냅니다. 새 프로젝트에는 새 이름을 권장합니다(CHANGELOG 의 1.0.0 항목).
 
 ## AI Agent (음성 에이전트)
 

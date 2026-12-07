@@ -43,7 +43,7 @@ agent = KATAgent(
 | 옵션 | 타입 | 기본값 | 설명 |
 |------|------|--------|------|
 | `enabled` | `bool` | `True` | Tracing 활성화 여부 |
-| `service_name` | `str` | `"kat-agent"` | OTEL 서비스 이름 |
+| `service_name` | `str` | `"clawops-agent"` | OTEL 서비스 이름 |
 | `tracer_provider` | `TracerProvider \| None` | `None` | 커스텀 TracerProvider |
 
 ## Span 구조

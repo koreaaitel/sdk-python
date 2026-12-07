@@ -50,7 +50,7 @@ import asyncio
 import logging
 import sys
 import time
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from livekit import rtc
 from livekit.agents.voice import io
@@ -537,3 +537,11 @@ class KATAudioOutput(io.AudioOutput):
                 # pause 의 clear 가 되돌려 준 옛 mark — 재생 완료가 아니다. 재개 후 다시 건다.
                 continue
             return False
+
+
+if not TYPE_CHECKING:
+    # 0.x 이름(ClawOpsAudioInput·ClawOpsAudioOutput)으로 이 모듈을 직접 import 하던 코드도 계속 동작한다(경고만).
+    from ..._compat import legacy_attr as _legacy_attr
+
+    def __getattr__(name):
+        return _legacy_attr(__name__, name)

@@ -11,7 +11,7 @@ class TestTracingConfig:
 
         config = TracingConfig()
         assert config.enabled is True
-        assert config.service_name == "kat-agent"
+        assert config.service_name == "clawops-agent"
         assert config.tracer_provider is None
 
     def test_custom_values(self):
@@ -525,7 +525,7 @@ class TestSetupTracing:
 
             assert spans_mod._enabled is True
             assert spans_mod._tracer is mock_tracer
-            mock_otel.get_tracer.assert_called_once_with("koreaaitel.agent")
+            mock_otel.get_tracer.assert_called_once_with("clawops.agent")
 
         # Cleanup
         spans_mod._enabled = False
@@ -563,7 +563,7 @@ class TestSetupTracing:
 
         assert spans_mod._enabled is True
         assert spans_mod._tracer is mock_tracer
-        mock_provider.get_tracer.assert_called_once_with("koreaaitel.agent")
+        mock_provider.get_tracer.assert_called_once_with("clawops.agent")
 
         # Cleanup
         spans_mod._enabled = False

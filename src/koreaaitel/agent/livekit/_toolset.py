@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from typing import Any, Awaitable, Callable
+from typing import TYPE_CHECKING, Any, Awaitable, Callable
 
 from livekit.agents.llm import StopResponse, ToolFlag, Toolset, function_tool
 from livekit.agents.voice.events import RunContext
@@ -27,6 +27,9 @@ from .._session import CallSession, DtmfCollectorBusy
 from .._transfer_tool import TRANSFER_INITIATED, is_call_over, wait_for_transfer_result
 
 log = logging.getLogger("koreaaitel.agent.livekit")
+
+TOOLSET_ID = "clawops_phone"
+"""내장 전화 도구 툴셋 id(0.x 와 같음)."""
 
 # hang_up 의 대기 상한(호출 시점부터 모든 대기 합계). TTS 가 멈추거나 재생 완료 신호가 안 와도 통화는 끊는다.
 HANG_UP_PLAYOUT_CAP_S = 15.0
@@ -108,7 +111,8 @@ class KATPhoneTools(Toolset):
                 continue
             tools.append(function_tool(handler, name=name, description=description, flags=flags))
 
-        super().__init__(id="kat_phone", tools=tools)
+        # id 는 0.x 그대로다 — agent.tools 에서 이 id 로 툴셋을 찾던 코드가 1.0 에서도 맞아야 한다.
+        super().__init__(id=TOOLSET_ID, tools=tools)
 
     def set_call(self, call: CallSession) -> None:
         """prewarm -> attach 시 실제 통화로 교체한다."""
@@ -408,3 +412,11 @@ def _log_transfer_result(task: Any) -> None:
     exc = task.exception()
     if exc is not None:
         log.error(f"transfer failed: {exc}")
+
+
+if not TYPE_CHECKING:
+    # 0.x 이름(ClawOpsPhoneTools)으로 이 모듈을 직접 import 하던 코드도 계속 동작한다(경고만).
+    from ..._compat import legacy_attr as _legacy_attr
+
+    def __getattr__(name):
+        return _legacy_attr(__name__, name)

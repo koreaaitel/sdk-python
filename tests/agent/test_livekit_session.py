@@ -165,7 +165,7 @@ async def test_user_livekit_tools_survive_builtin_injection() -> None:
 
     ids = [t.id for t in agent.tools]
     assert "check_reservation" in ids, "유저 도구가 사라졌다"
-    assert "kat_phone" in ids, "내장 전화 도구가 안 붙었다"
+    assert "clawops_phone" in ids, "내장 전화 도구가 안 붙었다"
     await lk.stop()
 
 

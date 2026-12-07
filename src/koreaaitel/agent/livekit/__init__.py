@@ -27,10 +27,17 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from ..._compat import legacy_attr as _legacy_attr
+
 if TYPE_CHECKING:
     from ._io import KATAudioInput, KATAudioOutput
     from ._session import LiveKitSession
     from ._toolset import KATPhoneTools
+
+    # 0.x 이름. __all__ 에는 없고 계속 동작만 한다(실행 중에는 아래 __getattr__ 가 경고와 함께 같은 객체를 준다).
+    ClawOpsPhoneTools = KATPhoneTools
+    ClawOpsAudioInput = KATAudioInput
+    ClawOpsAudioOutput = KATAudioOutput
 
 __all__ = [
     "LiveKitSession",
@@ -51,7 +58,7 @@ def __getattr__(name: str) -> Any:
     """livekit-agents 미설치 시 ImportError 를 명확한 메시지로 바꾼다."""
     module = _LAZY.get(name)
     if module is None:
-        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+        return _legacy_attr(__name__, name)
 
     import importlib
 

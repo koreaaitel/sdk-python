@@ -15,6 +15,9 @@ if TYPE_CHECKING:
 
 log = logging.getLogger("koreaaitel.agent")
 
+TRACER_NAME = "clawops.agent"
+"""OpenTelemetry 계측 범위 이름(0.x 와 같음)."""
+
 _enabled: bool = False
 _tracer: Any | None = None
 
@@ -36,10 +39,12 @@ def setup_tracing(config: TracingConfig) -> None:
         return
 
     _enabled = True
+    # 계측 범위(instrumentation scope) 이름은 0.x 그대로 둔다 — 이 이름으로 span 을 거르던
+    # 대시보드·수집기 규칙이 1.0 에서도 그대로 맞아야 한다.
     if config.tracer_provider is not None:
-        _tracer = config.tracer_provider.get_tracer("koreaaitel.agent")
+        _tracer = config.tracer_provider.get_tracer(TRACER_NAME)
     else:
-        _tracer = _otel_trace.get_tracer("koreaaitel.agent")
+        _tracer = _otel_trace.get_tracer(TRACER_NAME)
 
 
 @contextmanager

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Any, Literal, Optional, Union
+from typing import TYPE_CHECKING, Any, Literal, Optional, Union
 
 import httpx
 
@@ -271,3 +271,11 @@ class AgentAuthRejectedError(AgentConnectionError):
         self.message = message
         self.status = status
         self.code = code
+
+
+if not TYPE_CHECKING:
+    # 0.x 이름(ClawOpsError·ClawOpsErrorCode)으로 이 모듈을 직접 import 하던 코드도 계속 동작한다(경고만).
+    from ._compat import legacy_attr as _legacy_attr
+
+    def __getattr__(name):
+        return _legacy_attr(__name__, name)
