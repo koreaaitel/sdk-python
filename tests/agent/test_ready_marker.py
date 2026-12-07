@@ -159,3 +159,18 @@ class TestDefaultPaths:
         assert new.exists()
         assert len(caplog.records) == 1
         assert "/proc/1/nope/clawops-ready" in caplog.records[0].getMessage()
+
+    @pytest.mark.skipif(os.name == "nt", reason="POSIX 심볼릭 링크")
+    def test_심볼릭_링크를_따라가지_않는다(self, defaults, tmp_path, caplog):
+        import logging
+
+        new, old = defaults
+        victim = tmp_path / "victim"
+        victim.write_text("original")
+        old.symlink_to(victim)
+        with caplog.at_level(logging.WARNING, logger="koreaaitel.agent"):
+            dc.write_ready_marker()
+        assert victim.read_text() == "original"
+        assert new.exists()
+        assert len(caplog.records) == 1
+        assert str(old) in caplog.records[0].getMessage()

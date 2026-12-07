@@ -46,6 +46,18 @@ def _ready_file_paths() -> List[str]:
     return [value] if value else []
 
 
+def _write_marker_file(path: str, content: str) -> None:
+    """심볼릭 링크를 따라가지 않고 쓴다.
+
+    ``/tmp`` 는 공유 디렉터리라, 고정 경로에 누가 링크를 심어 두면 그 대상 파일을 덮어쓰게 된다.
+    링크면 ``OSError`` (ELOOP) 가 나고, 부르는 쪽이 다른 쓰기 실패와 똑같이 경고만 남긴다.
+    """
+    flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_NOFOLLOW", 0)
+    fd = os.open(path, flags, 0o644)
+    with os.fdopen(fd, "w") as fh:
+        fh.write(content)
+
+
 # import 시점에 지운 낡은 표시의 경로. 로거가 준비된 뒤에 알리려고 잠시 담아 둔다.
 _stale_cleared: Optional[str] = None
 
@@ -168,8 +180,7 @@ def write_ready_marker() -> None:
     content = f"pid={os.getpid()} since={int(time.time())}\n"
     for path in _ready_file_paths():
         try:
-            with open(path, "w") as fh:
-                fh.write(content)
+            _write_marker_file(path, content)
         except OSError as err:
             # read-only rootfs 등 — 표시를 못 남기는 것이 기동을 막을 이유는 아니다.
             # 다만 조용히 넘기면 프로브가 영영 안 붙는데 아무도 모른다. 경로마다 따로 알린다.
