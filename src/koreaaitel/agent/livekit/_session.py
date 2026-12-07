@@ -10,6 +10,8 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 import asyncio
 import contextlib
 import logging
@@ -438,3 +440,11 @@ def _make_raw_handler(registry: ToolRegistry, name: str) -> Callable[..., Awaita
 
     handler.__name__ = name
     return handler
+
+
+if not TYPE_CHECKING:
+    # 0.x 에서 이 모듈을 거쳐 ClawOpsAudioInput·ClawOpsAudioOutput·ClawOpsPhoneTools 를 가져오던 코드도 계속 동작한다(경고만).
+    from ..._compat import legacy_attr as _legacy_attr
+
+    def __getattr__(name):
+        return _legacy_attr(__name__, name)

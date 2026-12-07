@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 import base64
 import hashlib
 import hmac
@@ -59,3 +61,11 @@ class Webhooks:
         data_to_sign = url + sorted_params
         digest = hmac.new(signing_key.encode("utf-8"), data_to_sign.encode("utf-8"), hashlib.sha256).digest()
         return base64.b64encode(digest).decode("utf-8")
+
+
+if not TYPE_CHECKING:
+    # 0.x 에서 이 모듈을 거쳐 ClawOpsError 를 가져오던 코드도 계속 동작한다(경고만).
+    from ._compat import legacy_attr as _legacy_attr
+
+    def __getattr__(name):
+        return _legacy_attr(__name__, name)

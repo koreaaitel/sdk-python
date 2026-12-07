@@ -107,7 +107,7 @@ class SyncAPIClient:
             "Authorization": f"Bearer {self._api_key}",
             "Content-Type": "application/json",
             "Accept": "application/json",
-            "User-Agent": f"koreaaitel-python/{__version__}",
+            "User-Agent": f"koreaaitel-python/{__version__} clawops-python/{__version__}",  # RFC 9110 product 여럿 — 옛 토큰 유지
         }
         if extra_headers:
             headers.update(extra_headers)
@@ -355,7 +355,7 @@ class AsyncAPIClient:
             "Authorization": f"Bearer {self._api_key}",
             "Content-Type": "application/json",
             "Accept": "application/json",
-            "User-Agent": f"koreaaitel-python/{__version__}",
+            "User-Agent": f"koreaaitel-python/{__version__} clawops-python/{__version__}",  # RFC 9110 product 여럿 — 옛 토큰 유지
         }
         if extra_headers:
             headers.update(extra_headers)

@@ -177,3 +177,14 @@ def test_caplog_on_new_name(caplog: pytest.LogCaptureFixture) -> None:
     with caplog.at_level(logging.INFO, logger="koreaaitel.agent"):
         logging.getLogger("koreaaitel.agent").info("hello")
     assert "hello" in caplog.text
+
+
+def test_legacy_names_reachable_through_incidental_modules():
+    """0.84.0 에서 다른 모듈을 거쳐 보이던 옛 이름(webhooks·livekit._session)도 같은 객체다."""
+    import importlib
+    import warnings
+
+    import koreaaitel
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", DeprecationWarning)
+        assert importlib.import_module("koreaaitel.webhooks").ClawOpsError is koreaaitel.KATError
