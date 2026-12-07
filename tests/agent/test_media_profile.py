@@ -13,6 +13,7 @@ from clawops.agent.media import MediaProfile
     [
         (MediaProfile.MULAW_8000, 8000, 160, b"\xff"),
         (MediaProfile.PCM_S16LE_16000, 16000, 640, b"\0"),
+        (MediaProfile.PCM_S16LE_24000, 24000, 960, b"\0"),
     ],
 )
 def test_wire_contract(profile, rate, size, silence):
