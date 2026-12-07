@@ -28,14 +28,23 @@ from .._env import _env
 log = logging.getLogger("koreaaitel.agent")
 
 # 준비 표시 파일의 기본 경로. 배포 문서가 지시하는 그 경로다.
-DEFAULT_READY_FILE = "/tmp/clawops-ready"
-"""배포된 프로브(``cat /tmp/clawops-ready``)가 이 경로를 보므로 1.0 에서도 바꾸지 않는다."""
+DEFAULT_READY_FILE = "/tmp/kat-ready"
+LEGACY_READY_FILE = "/tmp/clawops-ready"
+"""이전 기본 경로. 이미 배포된 프로브(``cat /tmp/clawops-ready``)가 이 경로를 보므로
+기본 설정에서는 새 경로와 **함께** 쓰고 지운다."""
 
 
-def _ready_file_env() -> str:
-    """준비 표시 경로. ``KAT_READY_FILE`` (이전 이름 ``CLAWOPS_READY_FILE``), 빈 값이면 끈다."""
+def _ready_file_paths() -> List[str]:
+    """준비 표시 경로들.
+
+    ``KAT_READY_FILE`` (이전 이름 ``KOREAAITEL_READY_FILE``·``CLAWOPS_READY_FILE``) 로 지정하면
+    그 경로 하나만, 빈 값이면 끈다(빈 목록). 지정하지 않으면 새 기본 경로와 이전 기본 경로 둘 다.
+    """
     value = _env("READY_FILE")
-    return DEFAULT_READY_FILE if value is None else value
+    if value is None:
+        return [DEFAULT_READY_FILE, LEGACY_READY_FILE]
+    return [value] if value else []
+
 
 # import 시점에 지운 낡은 표시의 경로. 로거가 준비된 뒤에 알리려고 잠시 담아 둔다.
 _stale_cleared: Optional[str] = None
@@ -156,22 +165,21 @@ def write_ready_marker() -> None:
 
     내용에 pid 와 기동 시각을 적는다 — 낡은 마커를 만났을 때 누가 남긴 것인지 보인다.
     """
-    path = _ready_file_env()
-    if not path:
-        return
-    try:
-        with open(path, "w") as fh:
-            fh.write(f"pid={os.getpid()} since={int(time.time())}\n")
-    except OSError as err:
-        # read-only rootfs 등 — 표시를 못 남기는 것이 기동을 막을 이유는 아니다.
-        # 다만 조용히 넘기면 프로브가 영영 안 붙는데 아무도 모른다.
-        log.warning(
-            "준비 표시를 남기지 못했다 (%s): %s — readinessProbe 를 쓰고 있다면 그 프로브는 "
-            "영영 통과하지 못한다. 쓰기 가능한 볼륨(emptyDir 등)을 마운트하거나 "
-            "KAT_READY_FILE 로 경로를 옮길 것.",
-            path,
-            err,
-        )
+    content = f"pid={os.getpid()} since={int(time.time())}\n"
+    for path in _ready_file_paths():
+        try:
+            with open(path, "w") as fh:
+                fh.write(content)
+        except OSError as err:
+            # read-only rootfs 등 — 표시를 못 남기는 것이 기동을 막을 이유는 아니다.
+            # 다만 조용히 넘기면 프로브가 영영 안 붙는데 아무도 모른다. 경로마다 따로 알린다.
+            log.warning(
+                "준비 표시를 남기지 못했다 (%s): %s — readinessProbe 가 이 경로를 본다면 그 "
+                "프로브는 영영 통과하지 못한다. 쓰기 가능한 볼륨(emptyDir 등)을 마운트하거나 "
+                "KAT_READY_FILE 로 경로를 옮길 것.",
+                path,
+                err,
+            )
 
 
 def remove_ready_marker() -> None:
@@ -179,15 +187,13 @@ def remove_ready_marker() -> None:
 
     이걸 지우는 것이 프로브를 떨어뜨려 오케스트레이터가 이 인스턴스를 뒤로 뺀다.
     """
-    path = _ready_file_env()
-    if not path:
-        return
-    try:
-        os.unlink(path)
-    except FileNotFoundError:
-        return
-    except OSError as err:
-        log.debug("준비 표시 삭제 실패 (%s): %s", path, err)
+    for path in _ready_file_paths():
+        try:
+            os.unlink(path)
+        except FileNotFoundError:
+            continue
+        except OSError as err:
+            log.debug("준비 표시 삭제 실패 (%s): %s", path, err)
 
 
 def clear_stale_ready_marker() -> None:
@@ -196,24 +202,27 @@ def clear_stale_ready_marker() -> None:
     지우는 시점이 중요하다 — 애플리케이션이 표시를 만들기 **전**, 즉 연결을 시작하는
     순간이어야 한다. 그 뒤에 지우면 방금 만든 표시를 지운다.
 
-    ``KAT_READY_FILE`` 로 경로를 바꾸고, 빈 값이면 끈다.
+    ``KAT_READY_FILE`` 로 경로를 바꾸고, 빈 값이면 끈다. 기본 설정이면 새 경로와 이전 경로
+    둘 다 정리한다.
     """
-    path = _ready_file_env()
-    if not path:
-        return
     global _stale_cleared
-    try:
-        os.unlink(path)
-    except FileNotFoundError:
-        return
-    except OSError as err:
-        # read-only rootfs 등 — 진단이 기동을 막으면 안 된다.
-        log.debug("준비 표시 정리 실패 (%s): %s", path, err)
+    cleared: List[str] = []
+    for path in _ready_file_paths():
+        try:
+            os.unlink(path)
+        except FileNotFoundError:
+            continue
+        except OSError as err:
+            # read-only rootfs 등 — 진단이 기동을 막으면 안 된다.
+            log.debug("준비 표시 정리 실패 (%s): %s", path, err)
+            continue
+        cleared.append(path)
+    if not cleared:
         return
     # 여기는 **import 시점**이라 애플리케이션이 logging 을 설정하기 전일 수 있다. 그때 남긴
     # 경고는 아무 핸들러에도 닿지 않고 묻힌다 — 그래서 사실만 담아 두고, 로거가 준비된
     # connect() 에서 꺼내 알린다.
-    _stale_cleared = path
+    _stale_cleared = ", ".join(cleared)
 
 
 def take_stale_clear_notice() -> Optional[str]:

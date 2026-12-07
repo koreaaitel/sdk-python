@@ -43,6 +43,21 @@ NON_RETRYABLE_CLOSE_CODES = frozenset({CLOSE_REPLACED, CLOSE_OWNERSHIP_LOST})
 # 있었다(고객은 모른 채). 일시적 실패(429 재연결 제한·5xx·네트워크)는 지금처럼 재연결한다.
 REJECTED_HANDSHAKE_STATUSES = frozenset({400, 401, 403})
 
+# 거절 사유 헤더. 새 이름을 먼저 보고, 없으면 이전 이름을 본다(서버는 한동안 둘 다 보낸다).
+ERROR_CODE_HEADERS = ("X-KAT-Error-Code", "X-ClawOps-Error-Code")
+
+
+def _rejection_code(headers: Any) -> str | None:
+    """거절 응답 헤더에서 사유 코드를 꺼낸다. 헤더 이름 대소문자는 가리지 않는다."""
+    if not headers:
+        return None
+    lowered = {str(k).lower(): v for k, v in headers.items()}
+    for name in ERROR_CODE_HEADERS:
+        value = lowered.get(name.lower())
+        if value:
+            return str(value)
+    return None
+
 
 def _rejection_message(
     status: int,
@@ -272,7 +287,7 @@ class ControlWebSocket:
                     # 429·5xx 등 — 자리가 실제로 비어 있을 수 있다. 재연결한다.
                     log.warning(f"Control WS error: {type(e).__name__}: {e}")
                 else:
-                    code = e.headers.get("X-ClawOps-Error-Code") if e.headers else None
+                    code = _rejection_code(e.headers)
                     err = AgentAuthRejectedError(
                         _rejection_message(
                             e.status,

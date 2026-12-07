@@ -50,7 +50,8 @@ asyncio.run(main())
 
 `serve()` 는 종료 신호를 받을 때까지 돌아오지 않습니다. 신호를 받으면 진행 중이던 통화를 마치고 스스로 반환합니다.
 
-준비 상태 표시(`/tmp/clawops-ready`)도 **SDK 가 직접 만들고 지웁니다.** 애플리케이션에서 손대실 것이 없습니다.
+준비 상태 표시(`/tmp/kat-ready`)도 **SDK 가 직접 만들고 지웁니다.** 애플리케이션에서 손대실 것이 없습니다.
+이전 경로 `/tmp/clawops-ready` 도 함께 만들어져 기존 프로브는 그대로 동작합니다.
 
 ---
 
@@ -110,7 +111,7 @@ spec:
                   key: api-key
           readinessProbe:
             exec:
-              command: ["cat", "/tmp/clawops-ready"]
+              command: ["cat", "/tmp/kat-ready"]
             periodSeconds: 2
             failureThreshold: 30
 ```
@@ -135,7 +136,7 @@ spec:
       "command": ["python", "-u", "app.py"],
       "stopTimeout": 120,
       "healthCheck": {
-        "command": ["CMD-SHELL", "cat /tmp/clawops-ready || exit 1"],
+        "command": ["CMD-SHELL", "cat /tmp/kat-ready || exit 1"],
         "interval": 5,
         "retries": 12,
         "startPeriod": 60
@@ -199,7 +200,7 @@ kubectl get deploy my-agent -o jsonpath='{.spec.template.spec.terminationGracePe
 # 600
 
 kubectl get deploy my-agent -o jsonpath='{.spec.template.spec.containers[0].readinessProbe}{"\n"}'
-# {"exec":{"command":["cat","/tmp/clawops-ready"]},...}   ← 비어 있으면 프로브가 없는 것입니다
+# {"exec":{"command":["cat","/tmp/kat-ready"]},...}   ← 비어 있으면 프로브가 없는 것입니다
 ```
 
 ---
@@ -258,7 +259,7 @@ completed, forced = await agent.drain()   # 상한 없음: 통화가 끝날 때�
 
 ### read-only 파일시스템
 
-SDK 가 준비 표시를 `/tmp/clawops-ready` 에 씁니다. `/tmp` 가 읽기 전용이면 표시를 남기지 못해 **프로브가 영영 통과하지 못합니다**(기동 로그에 경고가 찍힙니다).
+SDK 가 준비 표시를 `/tmp/kat-ready`(와 이전 경로 `/tmp/clawops-ready`)에 씁니다. `/tmp` 가 읽기 전용이면 표시를 남기지 못해 **프로브가 영영 통과하지 못합니다**(기동 로그에 경고가 찍힙니다).
 
 ```yaml
           volumeMounts:

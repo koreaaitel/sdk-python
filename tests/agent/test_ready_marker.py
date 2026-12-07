@@ -99,3 +99,63 @@ async def _probe(port: int, path: str = "/healthz") -> str:
     writer.close()
     await writer.wait_closed()
     return data.decode()
+
+
+class TestDefaultPaths:
+    """기본 설정이면 새 경로(`/tmp/kat-ready`)와 이전 경로(`/tmp/clawops-ready`)에 **둘 다** 쓴다.
+
+    이전 경로를 보는 고객 프로브가 1.0 으로 올려도 그대로 통과해야 한다.
+    """
+
+    @pytest.fixture
+    def defaults(self, tmp_path, monkeypatch):
+        for prefix in ("KAT_", "KOREAAITEL_", "CLAWOPS_"):
+            monkeypatch.delenv(prefix + "READY_FILE", raising=False)
+        new, old = tmp_path / "kat-ready", tmp_path / "clawops-ready"
+        monkeypatch.setattr(dc, "DEFAULT_READY_FILE", str(new))
+        monkeypatch.setattr(dc, "LEGACY_READY_FILE", str(old))
+        return new, old
+
+    def test_기본_경로는_새_경로다(self):
+        assert dc.DEFAULT_READY_FILE == "/tmp/kat-ready"
+        assert dc.LEGACY_READY_FILE == "/tmp/clawops-ready"
+
+    def test_둘_다_쓰고_둘_다_지운다(self, defaults):
+        new, old = defaults
+        dc.write_ready_marker()
+        assert new.exists() and old.exists()
+        dc.remove_ready_marker()
+        assert not new.exists() and not old.exists()
+
+    def test_경로를_지정하면_그_하나만(self, defaults, tmp_path, monkeypatch):
+        new, old = defaults
+        custom = tmp_path / "custom-ready"
+        monkeypatch.setenv("KAT_READY_FILE", str(custom))
+        dc.write_ready_marker()
+        assert custom.exists()
+        assert not new.exists() and not old.exists()
+
+    def test_이전_이름_env_로_지정해도_그_하나만(self, defaults, tmp_path, monkeypatch):
+        new, old = defaults
+        custom = tmp_path / "legacy-env-ready"
+        monkeypatch.setenv("CLAWOPS_READY_FILE", str(custom))
+        dc.write_ready_marker()
+        assert custom.exists()
+        assert not new.exists() and not old.exists()
+
+    def test_빈_값이면_둘_다_안_쓴다(self, defaults, monkeypatch):
+        new, old = defaults
+        monkeypatch.setenv("KAT_READY_FILE", "")
+        dc.write_ready_marker()
+        assert not new.exists() and not old.exists()
+
+    def test_한쪽을_못_써도_다른_쪽은_쓰고_경고는_그_경로만(self, defaults, monkeypatch, caplog):
+        import logging
+
+        new, _old = defaults
+        monkeypatch.setattr(dc, "LEGACY_READY_FILE", "/proc/1/nope/clawops-ready")
+        with caplog.at_level(logging.WARNING, logger="koreaaitel.agent"):
+            dc.write_ready_marker()
+        assert new.exists()
+        assert len(caplog.records) == 1
+        assert "/proc/1/nope/clawops-ready" in caplog.records[0].getMessage()

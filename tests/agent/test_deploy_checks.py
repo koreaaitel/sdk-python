@@ -124,6 +124,30 @@ class TestReadyMarker:
         dc.clear_stale_ready_marker()
         assert marker.exists()
 
+    def test_기본_설정이면_새_경로와_이전_경로_둘_다_정리한다(self, tmp_path, monkeypatch):
+        for prefix in ("KAT_", "KOREAAITEL_", "CLAWOPS_"):
+            monkeypatch.delenv(prefix + "READY_FILE", raising=False)
+        new, old = tmp_path / "kat-ready", tmp_path / "clawops-ready"
+        new.touch()
+        old.touch()
+        monkeypatch.setattr(dc, "DEFAULT_READY_FILE", str(new))
+        monkeypatch.setattr(dc, "LEGACY_READY_FILE", str(old))
+        dc.clear_stale_ready_marker()
+        assert not new.exists() and not old.exists()
+        notice = dc.take_stale_clear_notice()
+        assert notice is not None and str(new) in notice and str(old) in notice
+
+    def test_이전_경로만_남아_있어도_정리한다(self, tmp_path, monkeypatch):
+        for prefix in ("KAT_", "KOREAAITEL_", "CLAWOPS_"):
+            monkeypatch.delenv(prefix + "READY_FILE", raising=False)
+        new, old = tmp_path / "kat-ready", tmp_path / "clawops-ready"
+        old.touch()
+        monkeypatch.setattr(dc, "DEFAULT_READY_FILE", str(new))
+        monkeypatch.setattr(dc, "LEGACY_READY_FILE", str(old))
+        dc.clear_stale_ready_marker()
+        assert not old.exists()
+        assert dc.take_stale_clear_notice() == str(old)
+
     def test_지울_수_없어도_기동을_막지_않는다(self, monkeypatch):
         monkeypatch.setenv("KAT_READY_FILE", "/proc/1/ready")  # 지울 수 없는 경로
         dc.clear_stale_ready_marker()  # 예외가 나가면 안 된다

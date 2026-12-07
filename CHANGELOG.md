@@ -24,7 +24,8 @@
 ### Changed
 - 환경변수 접두사가 **`KAT_`** 가 됩니다(`KAT_API_KEY`·`KAT_ACCOUNT_ID`·`KAT_BASE_URL`·`KAT_READY_FILE`·`KAT_GEMINI_DEBUG`·`KAT_TAIL_PAD`). 이전 이름 `KOREAAITEL_*`·`CLAWOPS_*` 도 계속 읽으며, 여럿 있으면 `KAT_` → `KOREAAITEL_` → `CLAWOPS_` 순서로 씁니다.
 - `AsyncKAT` 도 `KAT` 와 똑같이 이전 환경변수 이름을 읽습니다(전에는 `CLAWOPS_*` 만 읽었습니다).
-- 준비 표시 파일 기본 경로 `/tmp/clawops-ready` 는 이미 배포된 프로브가 보고 있어 그대로 둡니다.
+- 준비 표시 파일 기본 경로에 새 경로 **`/tmp/kat-ready`** 가 추가됩니다. 이전 경로 `/tmp/clawops-ready` 도 함께 만들고 지우므로 그 경로를 보는 기존 프로브는 그대로 동작합니다. `KAT_READY_FILE`(또는 이전 이름)로 경로를 지정하면 그 경로 하나만 씁니다.
+- control 연결 거절 사유 헤더 **`X-KAT-Error-Code`** 를 먼저 읽습니다. 이전 이름 `X-ClawOps-Error-Code` 도 계속 받습니다.
 - 패키지 라이선스 표기를 LICENSE 원문과 같은 MIT 로 바로잡았습니다.
 
 ### 옮기는 법

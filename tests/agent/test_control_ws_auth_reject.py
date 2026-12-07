@@ -15,15 +15,17 @@ from aiohttp import web
 
 from koreaaitel.agent import AgentAuthRejectedError
 from koreaaitel.agent._agent import KATAgent
-from koreaaitel.agent._control_ws import ControlWebSocket
+from koreaaitel.agent._control_ws import ControlWebSocket, _rejection_code
 
 
 class _RejectingServer:
     """control 경로에 정해 둔 상태로 거절한다. 시도 횟수를 센다."""
 
-    def __init__(self, status: int, code: str | None) -> None:
+    def __init__(self, status: int, code: str | None, headers: dict[str, str] | None = None) -> None:
         self.status = status
         self.code = code
+        # 사유 헤더를 직접 정하고 싶을 때(새 이름·이전 이름·둘 다). 없으면 새 이름 하나로 보낸다.
+        self.headers = headers
         self.attempts = 0
         self._runner: web.AppRunner | None = None
         self.port = 0
@@ -33,7 +35,10 @@ class _RejectingServer:
 
         async def handler(_request: web.Request) -> web.Response:
             self.attempts += 1
-            headers = {"X-ClawOps-Error-Code": self.code} if self.code else {}
+            if self.headers is not None:
+                headers = self.headers
+            else:
+                headers = {"X-KAT-Error-Code": self.code} if self.code else {}
             body = f'{{"error":"{self.code}"}}' if self.code else ""
             return web.Response(status=self.status, headers=headers, text=body)
 
@@ -190,3 +195,43 @@ async def test_rejection_while_serving_ends_serve_with_the_error() -> None:
     assert info.value is err
     assert drained == [{"release_slot": True}]
     assert agent._ready is False
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("headers", "expected"),
+    [
+        ({"X-KAT-Error-Code": "api_key_invalid"}, "api_key_invalid"),
+        # 이전 이름만 주는 서버(구버전)도 그대로 읽는다.
+        ({"X-ClawOps-Error-Code": "api_key_invalid"}, "api_key_invalid"),
+        # 둘 다 오면 새 이름이 이긴다.
+        ({"X-KAT-Error-Code": "number_not_owned", "X-ClawOps-Error-Code": "api_key_invalid"}, "number_not_owned"),
+    ],
+)
+async def test_rejection_code_header_new_and_legacy(headers: dict[str, str], expected: str) -> None:
+    server = _RejectingServer(403, None, headers=headers)
+    await server.start()
+    rejected: list[AgentAuthRejectedError] = []
+    ws = _client(server, rejected)
+    task = asyncio.create_task(ws.connect())
+    try:
+        with pytest.raises(AgentAuthRejectedError) as info:
+            await ws.wait_connected(timeout=5)
+        assert info.value.code == expected
+    finally:
+        task.cancel()
+        await server.stop()
+
+
+@pytest.mark.parametrize(
+    ("headers", "expected"),
+    [
+        ({"x-kat-error-code": "a"}, "a"),
+        ({"X-CLAWOPS-ERROR-CODE": "b"}, "b"),
+        ({"x-clawops-error-code": "old", "X-Kat-Error-Code": "new"}, "new"),
+        ({}, None),
+        (None, None),
+    ],
+)
+def test_rejection_code_ignores_header_case(headers: dict[str, str] | None, expected: str | None) -> None:
+    assert _rejection_code(headers) == expected
