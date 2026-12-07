@@ -4,8 +4,8 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from kat.agent import KATAgent, IncomingCall
-from kat.agent._session import CallSession
+from koreaaitel.agent import KATAgent, IncomingCall
+from koreaaitel.agent._session import CallSession
 
 
 def _agent() -> KATAgent:

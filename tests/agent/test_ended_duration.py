@@ -14,8 +14,8 @@
 """
 import pytest
 
-from kat.agent._agent import KATAgent
-from kat.agent._session import CallSession
+from koreaaitel.agent._agent import KATAgent
+from koreaaitel.agent._session import CallSession
 
 
 class DummySession:
@@ -92,7 +92,7 @@ def test_grace_runs_before_the_session_is_popped():
     세션은 원래 자리에 그대로 있다.
     """
     import inspect
-    import kat.agent._agent as agent_mod
+    import koreaaitel.agent._agent as agent_mod
 
     flat = " ".join(inspect.getsource(agent_mod.KATAgent._start_call_session).split())
 
@@ -143,7 +143,7 @@ async def test_grace_lets_call_end_read_the_server_value():
 async def test_grace_gives_up_when_the_frame_never_comes():
     """제어 연결이 죽어 프레임이 안 오면 상한만큼 기다렸다가 그냥 진행한다."""
     import asyncio
-    import kat.agent._agent as agent_mod
+    import koreaaitel.agent._agent as agent_mod
 
     agent, call = make_agent_with_call()
     original = agent_mod.TERMINAL_FRAME_GRACE_S
@@ -177,7 +177,7 @@ def test_media_teardown_actually_waits_for_the_terminal_frame():
     _await_server_terminal 을 직접 불렀으니까). 호출부를 잃으면 기능이 통째로 죽는다.
     """
     import inspect
-    import kat.agent._agent as agent_mod
+    import koreaaitel.agent._agent as agent_mod
 
     src = inspect.getsource(agent_mod.KATAgent._start_call_session)
     flat = " ".join(src.split())

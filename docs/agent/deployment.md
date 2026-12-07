@@ -18,11 +18,11 @@
 ## 1. SDK 설치
 
 ```bash
-pip install "kat-sdk[agent]"
+pip install "koreaaitel[agent]"
 ```
 
 ```bash
-pip show kat | grep Version
+pip show koreaaitel | grep Version
 # Version: 0.55.0     ← 이 이상이어야 합니다
 ```
 
@@ -36,7 +36,7 @@ pip show kat | grep Version
 
 ```python
 import asyncio
-from kat.agent import KATAgent
+from koreaaitel.agent import KATAgent
 
 agent = KATAgent(from_="07012345678", session=my_session)
 

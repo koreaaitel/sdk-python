@@ -7,9 +7,9 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from typing_extensions import assert_type
 
-    from kat import AsyncKAT, KAT
-    from kat.agent import CallSession, KATAgent, KATAgentOptions, Session
-    from kat.types import Call, CallCreateParams, CallerIdMode, Shared010CallCreateParams
+    from koreaaitel import AsyncKAT, KAT
+    from koreaaitel.agent import CallSession, KATAgent, KATAgentOptions, Session
+    from koreaaitel.types import Call, CallCreateParams, CallerIdMode, Shared010CallCreateParams
 
     # `to` 는 Required 다. 빠지면 타입 에러여야 한다.
     _missing_required: CallCreateParams = {  # type: ignore[typeddict-item]

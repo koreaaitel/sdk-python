@@ -1,10 +1,10 @@
 import httpx
 import respx
 
-from kat._base_client import SyncAPIClient
-from kat._models import BaseModel
-from kat.pagination import SyncPage
-from kat.types.shared import PaginationMeta
+from koreaaitel._base_client import SyncAPIClient
+from koreaaitel._models import BaseModel
+from koreaaitel.pagination import SyncPage
+from koreaaitel.types.shared import PaginationMeta
 
 
 class Item(BaseModel):

@@ -1,5 +1,5 @@
-from kat.types.call_params import CallCreateParams, CallListParams, CallUpdateParams
-from kat.types.number_params import NumberCreateParams, NumberUpdateParams
+from koreaaitel.types.call_params import CallCreateParams, CallListParams, CallUpdateParams
+from koreaaitel.types.number_params import NumberCreateParams, NumberUpdateParams
 
 
 def test_call_create_params_structure():

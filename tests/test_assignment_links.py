@@ -2,9 +2,9 @@ import httpx
 import pytest
 import respx
 
-from kat._base_client import SyncAPIClient
-from kat.resources.assignment_links import AssignmentLinks
-from kat.types.assignment_link import AssignmentLink, AssignmentLinkCreateResponse
+from koreaaitel._base_client import SyncAPIClient
+from koreaaitel.resources.assignment_links import AssignmentLinks
+from koreaaitel.types.assignment_link import AssignmentLink, AssignmentLinkCreateResponse
 
 BASE = "https://api.claw-ops.com"
 ACCOUNT = "AC1a2b3c4d"

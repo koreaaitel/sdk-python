@@ -2,11 +2,11 @@
 
 ## 1.0.0 (2026-12-07)
 
-패키지 이름이 **KAT** 로 바뀌었습니다. 기능 변화는 없고 이름만 바뀝니다.
+패키지를 **`koreaaitel`** 하나로 합치고, 클라이언트 이름을 **KAT** 로 바꿨습니다. 기능 변화는 없습니다.
 
 ### Breaking
-- **PyPI 이름 `clawops`·`koreaaitel` → `kat-sdk`.** 이전 두 이름은 0.84.0 이 마지막이며 더 이상 새 버전이 나오지 않습니다.
-- **import 이름 `clawops`·`koreaaitel` → `kat`.** 하위 모듈도 같습니다(`kat.agent`, `kat.agent.livekit`, `kat.agent.pipeline` …).
+- **PyPI 이름은 `koreaaitel` 하나입니다.** 지금까지 같은 내용으로 함께 나가던 `clawops` 는 0.84.0 이 마지막이며 더 이상 새 버전이 나오지 않습니다.
+- **import 이름은 `koreaaitel` 입니다.** `import clawops` 는 없어졌습니다(이미 `import koreaaitel` 을 쓰셨다면 그대로입니다). 하위 모듈도 같습니다(`koreaaitel.agent`, `koreaaitel.agent.livekit`, `koreaaitel.agent.pipeline` …).
 - **클래스 이름의 `ClawOps` → `KAT`.**
 
   | 이전 | 1.0 |
@@ -19,25 +19,26 @@
   | `ClawOpsPhoneTools` | `KATPhoneTools` |
   | `ClawOpsAudioInput`·`ClawOpsAudioOutput` | `KATAudioInput`·`KATAudioOutput` |
 
-- 로거 이름 `clawops.*` → `kat.*`, OpenTelemetry tracer·기본 service name `clawops.agent`·`clawops-agent` → `kat.agent`·`kat-agent`, LiveKit 툴셋 id `clawops_phone` → `kat_phone`, User-Agent `clawops-python/` → `kat-python/`.
+- 로거·OpenTelemetry tracer 이름 `clawops.*` → `koreaaitel.*`, 기본 service name `clawops-agent` → `kat-agent`, LiveKit 툴셋 id `clawops_phone` → `kat_phone`, User-Agent `clawops-python/` → `koreaaitel-python/`.
 
 ### Changed
 - 환경변수 접두사가 **`KAT_`** 가 됩니다(`KAT_API_KEY`·`KAT_ACCOUNT_ID`·`KAT_BASE_URL`·`KAT_READY_FILE`·`KAT_GEMINI_DEBUG`·`KAT_TAIL_PAD`). 이전 이름 `KOREAAITEL_*`·`CLAWOPS_*` 도 계속 읽으며, 여럿 있으면 `KAT_` → `KOREAAITEL_` → `CLAWOPS_` 순서로 씁니다.
 - `AsyncKAT` 도 `KAT` 와 똑같이 이전 환경변수 이름을 읽습니다(전에는 `CLAWOPS_*` 만 읽었습니다).
 - 준비 표시 파일 기본 경로 `/tmp/clawops-ready` 는 이미 배포된 프로브가 보고 있어 그대로 둡니다.
+- 패키지 라이선스 표기를 LICENSE 원문과 같은 MIT 로 바로잡았습니다.
 
 ### 옮기는 법
 ```bash
-pip uninstall -y clawops koreaaitel
-pip install "kat-sdk[agent]"   # 쓰던 extras 그대로
+pip uninstall -y clawops
+pip install "koreaaitel[agent]"   # 쓰던 extras 그대로
 ```
 ```python
 # 이전
 from clawops import ClawOps
 from clawops.agent import ClawOpsAgent
 # 1.0
-from kat import KAT
-from kat.agent import KATAgent
+from koreaaitel import KAT
+from koreaaitel.agent import KATAgent
 ```
 
 ## 0.84.0 (2026-12-07)

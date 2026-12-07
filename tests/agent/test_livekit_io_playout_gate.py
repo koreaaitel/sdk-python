@@ -13,14 +13,14 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-pytest.importorskip("livekit.agents", reason="kat-sdk[livekit] 미설치")
+pytest.importorskip("livekit.agents", reason="koreaaitel[livekit] 미설치")
 
 from livekit import rtc
 from livekit.agents.voice import io
 
-from kat.agent._session import CallSession
-from kat.agent.livekit import _io
-from kat.agent.livekit._io import SAMPLE_RATE, KATAudioOutput
+from koreaaitel.agent._session import CallSession
+from koreaaitel.agent.livekit import _io
+from koreaaitel.agent.livekit._io import SAMPLE_RATE, KATAudioOutput
 
 
 class _HoldingMediaWs:

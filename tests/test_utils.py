@@ -1,4 +1,4 @@
-from kat._utils import to_camel_case, strip_not_given, PropertyInfo
+from koreaaitel._utils import to_camel_case, strip_not_given, PropertyInfo
 
 
 def test_to_camel_case_simple():

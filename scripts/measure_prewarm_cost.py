@@ -14,7 +14,7 @@
 콘솔에서 별도 확인이 필요하다.
 
 전제:
-    - CLAWOPS_API_KEY, CLAWOPS_ACCOUNT_ID, OPENAI_API_KEY 환경변수 설정
+    - KAT_API_KEY, KAT_ACCOUNT_ID, OPENAI_API_KEY 환경변수 설정
     - --to 는 응답 가능한 staging 테스트 번호여야 함
 """
 from __future__ import annotations
@@ -42,14 +42,14 @@ class _CaptureHandler(logging.Handler):
 def _setup_logging() -> None:
     handler = _CaptureHandler()
     handler.setLevel(logging.INFO)
-    logging.getLogger("kat.agent").addHandler(handler)
-    logging.getLogger("kat.agent").setLevel(logging.INFO)
+    logging.getLogger("koreaaitel.agent").addHandler(handler)
+    logging.getLogger("koreaaitel.agent").setLevel(logging.INFO)
 
 
 async def _run_one_call(to: str, prewarm_enabled: bool, timeout: int = 60) -> dict[str, Any]:
     """한 통화 실행 → 결과 dict 리턴."""
-    from kat.agent import KATAgent
-    from kat.agent.pipeline.realtime._openai import OpenAIRealtime
+    from koreaaitel.agent import KATAgent
+    from koreaaitel.agent.pipeline.realtime._openai import OpenAIRealtime
 
     session = OpenAIRealtime(
         api_key=os.environ["OPENAI_API_KEY"],
@@ -57,7 +57,7 @@ async def _run_one_call(to: str, prewarm_enabled: bool, timeout: int = 60) -> di
         greeting=True,
     )
     agent = KATAgent(
-        from_=os.environ["CLAWOPS_FROM_NUMBER"],
+        from_=os.environ["KAT_FROM_NUMBER"],
         session=session,
         prewarm_enabled=prewarm_enabled,
     )

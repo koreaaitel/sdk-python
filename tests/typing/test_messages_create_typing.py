@@ -14,8 +14,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from kat import AsyncKAT, KAT
-    from kat.types.message_params import BrandSendParam, KakaoSendParam
+    from koreaaitel import AsyncKAT, KAT
+    from koreaaitel.types.message_params import BrandSendParam, KakaoSendParam
 
     client: KAT
     aclient: AsyncKAT

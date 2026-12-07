@@ -5,7 +5,7 @@ GPT-Live 는 듣는 동시에 말하고, 언제 말을 시작하고 멈출지 �
 백엔드 Responses 모델(기본 gpt-5.6-luna)이 부른다 — ``@agent.tool`` 은 그대로 쓰면 된다.
 
 ── 설치 ──────────────────────────────────────────────────────────
-    pip install 'kat-sdk[agent]'
+    pip install 'koreaaitel[agent]'
 
 ── 환경변수 ──────────────────────────────────────────────────────
     export KAT_API_KEY="sk_..."        # 필수
@@ -25,7 +25,7 @@ import asyncio
 import logging
 import os
 
-from kat.agent import BuiltinTool, KATAgent, GPTLive
+from koreaaitel.agent import BuiltinTool, KATAgent, GPTLive
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("gpt-live-example")

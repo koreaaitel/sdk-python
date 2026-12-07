@@ -2,10 +2,10 @@ import httpx
 import pytest
 import respx
 
-from kat._base_client import SyncAPIClient, AsyncAPIClient
-from kat._constants import DEFAULT_BASE_URL, DEFAULT_TIMEOUT
-from kat._exceptions import AuthenticationError, KATError, NotFoundError
-from kat._models import BaseModel
+from koreaaitel._base_client import SyncAPIClient, AsyncAPIClient
+from koreaaitel._constants import DEFAULT_BASE_URL, DEFAULT_TIMEOUT
+from koreaaitel._exceptions import AuthenticationError, KATError, NotFoundError
+from koreaaitel._models import BaseModel
 
 
 class DummyResponse(BaseModel):
@@ -25,7 +25,7 @@ class TestSyncAPIClient:
         client = self._make_client()
         headers = client._build_headers()
         assert headers["Authorization"] == "Bearer sk_test_key"
-        assert "kat-python/" in headers["User-Agent"]
+        assert "koreaaitel-python/" in headers["User-Agent"]
         assert headers["Content-Type"] == "application/json"
         client.close()
 

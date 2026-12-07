@@ -1,6 +1,6 @@
 """Replay the Korean 070 voice API with the real SDK and an in-memory HTTP service.
 
-Install with `python -m pip install kat-sdk`, then run this file with Python.
+Install with `python -m pip install koreaaitel`, then run this file with Python.
 Every number and credential in the example is synthetic.
 """
 
@@ -13,7 +13,7 @@ import json
 
 import httpx
 
-from kat import KAT, WebhookVerificationError
+from koreaaitel import KAT, WebhookVerificationError
 
 API_ORIGIN = "https://number-replay.invalid"
 ACCOUNT = "AC_example"

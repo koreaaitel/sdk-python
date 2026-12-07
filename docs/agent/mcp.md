@@ -5,19 +5,19 @@ MCP(Model Context Protocol) 서버를 연결하여 AI에게 외부 도구를 제
 ## 설치
 
 ```bash
-pip install "kat-sdk[mcp]"
+pip install "koreaaitel[mcp]"
 
 # 또는 agent와 함께
-pip install "kat-sdk[agent,mcp]"
+pip install "koreaaitel[agent,mcp]"
 ```
 
-> `mcp` 패키지 없이 `mcp_servers`를 설정하면 `AgentError: MCP 서버를 사용하려면 pip install kat-sdk[mcp] 를 실행하세요.` 에러가 발생합니다.
+> `mcp` 패키지 없이 `mcp_servers`를 설정하면 `AgentError: MCP 서버를 사용하려면 pip install koreaaitel[mcp] 를 실행하세요.` 에러가 발생합니다.
 
 ## 사용법
 
 ```python
-from kat.agent import KATAgent, OpenAIRealtime
-from kat.agent.mcp import MCPServerHTTP, MCPServerStdio
+from koreaaitel.agent import KATAgent, OpenAIRealtime
+from koreaaitel.agent.mcp import MCPServerHTTP, MCPServerStdio
 
 agent = KATAgent(
     from_="07012341234",

@@ -12,9 +12,9 @@ pytest.importorskip("livekit.agents")
 from livekit import rtc
 from livekit.agents import Agent, AgentSession
 
-from kat.agent.livekit import LiveKitSession, _io
-from kat.agent.livekit._io import KATAudioInput, KATAudioOutput
-from kat.agent.media import MediaProfile
+from koreaaitel.agent.livekit import LiveKitSession, _io
+from koreaaitel.agent.livekit._io import KATAudioInput, KATAudioOutput
+from koreaaitel.agent.media import MediaProfile
 from tests.agent.test_livekit_io import _FakeMediaWs, _make_call, _sent_chunks
 
 P = MediaProfile.PCM_S16LE_16000

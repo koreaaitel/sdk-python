@@ -1,8 +1,8 @@
 from datetime import datetime, timedelta
 
-from kat.types.call import Call, CallControlResponse, TransferLeg
-from kat.types.number import PhoneNumber, NumberListItem
-from kat.types.shared import PaginationMeta
+from koreaaitel.types.call import Call, CallControlResponse, TransferLeg
+from koreaaitel.types.number import PhoneNumber, NumberListItem
+from koreaaitel.types.shared import PaginationMeta
 
 
 def test_call_from_api_response():

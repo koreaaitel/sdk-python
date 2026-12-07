@@ -13,9 +13,9 @@ import asyncio
 import pytest
 from aiohttp import web
 
-from kat.agent import AgentAuthRejectedError
-from kat.agent._agent import KATAgent
-from kat.agent._control_ws import ControlWebSocket
+from koreaaitel.agent import AgentAuthRejectedError
+from koreaaitel.agent._agent import KATAgent
+from koreaaitel.agent._control_ws import ControlWebSocket
 
 
 class _RejectingServer:

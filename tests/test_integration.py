@@ -7,7 +7,7 @@ import httpx
 import pytest
 import respx
 
-from kat import KAT, AsyncKAT, NotFoundError
+from koreaaitel import KAT, AsyncKAT, NotFoundError
 
 BASE = "https://api.koreaaitel.com"
 ACCOUNT = "AC1a2b3c4d"

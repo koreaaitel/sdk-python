@@ -5,12 +5,12 @@ import httpx
 import pytest
 import respx
 
-from kat._base_client import AsyncAPIClient, SyncAPIClient
-from kat._exceptions import ConflictError
-from kat.resources.numbers import Numbers
-from kat.resources.sender_numbers import AsyncSenderNumbers, SenderNumbers
-from kat.types.number import ProvisionedPhoneNumber
-from kat.types.sender_number import SenderNumber, SenderNumberList
+from koreaaitel._base_client import AsyncAPIClient, SyncAPIClient
+from koreaaitel._exceptions import ConflictError
+from koreaaitel.resources.numbers import Numbers
+from koreaaitel.resources.sender_numbers import AsyncSenderNumbers, SenderNumbers
+from koreaaitel.types.number import ProvisionedPhoneNumber
+from koreaaitel.types.sender_number import SenderNumber, SenderNumberList
 
 BASE = "https://api.koreaaitel.com"
 ACCOUNT = "AC1a2b3c4d"

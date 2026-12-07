@@ -9,9 +9,9 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from kat.agent import KATAgent
-from kat.agent._tool import ToolRegistry
-from kat.agent.pipeline.realtime._openai import OpenAIRealtime
+from koreaaitel.agent import KATAgent
+from koreaaitel.agent._tool import ToolRegistry
+from koreaaitel.agent.pipeline.realtime._openai import OpenAIRealtime
 
 
 def _make_mock_connection() -> MagicMock:
@@ -109,11 +109,11 @@ async def test_builtin_tool_before_answer_returns_result_instead_of_crashing() -
     회귀 대상: _BufferingCall 에 hangup 이 없어 AttributeError 가 나고, tool 결과가
     영영 돌아가지 않아 모델이 응답을 멈춘 채로 통화가 시작됐다.
     """
-    from kat.agent.pipeline._builtin_tool_schemas import (
+    from koreaaitel.agent.pipeline._builtin_tool_schemas import (
         CALL_NOT_READY_RESULT,
         execute_builtin_tool,
     )
-    from kat.agent.pipeline._buffering_call import _BufferingCall
+    from koreaaitel.agent.pipeline._buffering_call import _BufferingCall
 
     for name, args in [
         ("hang_up", {}),

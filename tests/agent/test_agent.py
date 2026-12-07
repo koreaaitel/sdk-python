@@ -3,9 +3,9 @@ import asyncio
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from kat._exceptions import AgentError
-from kat.agent import KATAgent
-from kat.agent.pipeline.realtime._openai import OpenAIRealtime
+from koreaaitel._exceptions import AgentError
+from koreaaitel.agent import KATAgent
+from koreaaitel.agent.pipeline.realtime._openai import OpenAIRealtime
 
 
 def _make_session(**kwargs):
@@ -104,7 +104,7 @@ def test_agent_from_env(monkeypatch):
 
 
 def test_agent_missing_api_key():
-    from kat._exceptions import AgentError
+    from koreaaitel._exceptions import AgentError
     with pytest.raises(AgentError, match="api_key"):
         KATAgent(
             from_="07012341234",
@@ -115,7 +115,7 @@ def test_agent_missing_api_key():
 def test_agent_missing_session():
     # session / session_factory 둘 다 없으면 AgentError. 예전에는 session 이 필수 kwarg 라
     # TypeError 였다 — 지금은 둘 중 하나를 고르는 문제라 SDK 예외로 안내한다.
-    from kat._exceptions import AgentError
+    from koreaaitel._exceptions import AgentError
 
     with pytest.raises(AgentError, match="session_factory"):
         KATAgent(
@@ -142,7 +142,7 @@ async def test_outbound_ready_triggers_prewarm():
     )
 
     # 미리 active_session 등록 (call() 메서드 우회)
-    from kat.agent._session import CallSession
+    from koreaaitel.agent._session import CallSession
 
     call = CallSession(
         call_id="C1",
@@ -190,7 +190,7 @@ async def test_ringing_triggers_prewarm():
         session=session_mock,
     )
 
-    from kat.agent._session import CallSession
+    from koreaaitel.agent._session import CallSession
 
     call = CallSession(
         call_id="CR1",
@@ -231,7 +231,7 @@ async def test_outbound_ready_does_not_double_prewarm_after_ringing():
     )
     agent._safe_start_call_session = AsyncMock()  # type: ignore[method-assign]
 
-    from kat.agent._session import CallSession
+    from koreaaitel.agent._session import CallSession
 
     call = CallSession(
         call_id="CR2",
@@ -473,7 +473,7 @@ async def test_prewarm_disabled_skips_prewarm():
     )
     agent._safe_start_call_session = AsyncMock()  # type: ignore[method-assign]
 
-    from kat.agent._session import CallSession
+    from koreaaitel.agent._session import CallSession
 
     call = CallSession(
         call_id="C3",
@@ -589,7 +589,7 @@ def _terminal_agent():
 
 
 async def _register_outbound(agent, call_id):
-    from kat.agent._session import CallSession
+    from koreaaitel.agent._session import CallSession
 
     call = CallSession(
         call_id=call_id,

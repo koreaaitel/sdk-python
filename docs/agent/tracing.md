@@ -5,7 +5,7 @@
 ## 설치
 
 ```bash
-pip install "kat-sdk[tracing]"
+pip install "koreaaitel[tracing]"
 
 # + exporter
 pip install opentelemetry-sdk opentelemetry-exporter-otlp
@@ -23,8 +23,8 @@ provider = TracerProvider()
 provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter()))
 trace.set_tracer_provider(provider)
 
-from kat.agent import KATAgent, OpenAIRealtime
-from kat.agent.tracing import TracingConfig
+from koreaaitel.agent import KATAgent, OpenAIRealtime
+from koreaaitel.agent.tracing import TracingConfig
 
 agent = KATAgent(
     from_="07012341234",

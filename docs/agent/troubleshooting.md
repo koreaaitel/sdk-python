@@ -22,7 +22,7 @@ Control WS 거절(403 api_key_invalid) — 재연결하지 않는다: API 키가
 | `number_missing` | 번호가 전달되지 않음 | `from_` 을 설정합니다 |
 
 ```python
-from kat.agent import AgentAuthRejectedError
+from koreaaitel.agent import AgentAuthRejectedError
 
 try:
     await agent.serve()
@@ -208,7 +208,7 @@ session = await agent.call("01012345678")   # 같은 프로세스에서 발신
 
 ```python
 import logging
-logging.getLogger("kat.agent").setLevel(logging.DEBUG)
+logging.getLogger("koreaaitel.agent").setLevel(logging.DEBUG)
 ```
 
 ---
@@ -219,5 +219,5 @@ logging.getLogger("kat.agent").setLevel(logging.DEBUG)
 
 - Python 버전 (`python --version`)
 - OS 및 환경 (macOS, Linux, Docker, Windows WSL 등)
-- 설치된 패키지 버전 (`pip show kat aiohttp certifi`)
+- 설치된 패키지 버전 (`pip show koreaaitel aiohttp certifi`)
 - 디버그 로그 출력

@@ -6,7 +6,7 @@
 ## 설치
 
 ```bash
-pip install "kat-sdk[livekit]"
+pip install "koreaaitel[livekit]"
 pip install 'livekit-plugins-openai' 'livekit-plugins-cartesia'   # 쓰는 플러그인만
 ```
 
@@ -20,8 +20,8 @@ import asyncio
 from livekit.agents import Agent, AgentSession
 from livekit.plugins import cartesia, openai
 
-from kat.agent import KATAgent
-from kat.agent.livekit import LiveKitSession
+from koreaaitel.agent import KATAgent
+from koreaaitel.agent.livekit import LiveKitSession
 
 
 async def create(call):          # 통화당 1회 호출
@@ -73,9 +73,9 @@ managed 연결을 위해 `MediaProfile.PCM_S16LE_16000`도 처리합니다. 이 
 8kHz 경로를 유지합니다.
 
 ```python
-from kat.agent.media import MediaProfile
-from kat.agent.livekit import LiveKitSession
-from kat.agent import MediaWebSocket
+from koreaaitel.agent.media import MediaProfile
+from koreaaitel.agent.livekit import LiveKitSession
+from koreaaitel.agent import MediaWebSocket
 
 profile = MediaProfile.PCM_S16LE_16000
 session = LiveKitSession(create, media_profile=profile)

@@ -12,15 +12,15 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-pytest.importorskip("livekit.agents", reason="kat-sdk[livekit] 미설치")
+pytest.importorskip("livekit.agents", reason="koreaaitel[livekit] 미설치")
 
 from livekit import rtc
 from livekit.agents import Agent, AgentSession, llm, tts
 from livekit.agents.llm import ChatChunk, ChoiceDelta, FunctionToolCall
 from livekit.agents.voice.io import AudioOutput, AudioOutputCapabilities
 
-from kat.agent._session import CallSession
-from kat.agent.livekit._toolset import KATPhoneTools
+from koreaaitel.agent._session import CallSession
+from koreaaitel.agent.livekit._toolset import KATPhoneTools
 
 SR = 16000
 FAREWELL_S = 0.8
@@ -146,7 +146,7 @@ async def test_hang_up_happens_after_farewell_is_played() -> None:
 
 async def test_tool_only_hang_up_asks_for_farewell_then_hangs_up() -> None:
     """말 없이 hang_up 만 부른 응답: 인사 한 문장을 시키고, 그게 재생된 뒤 끊는다."""
-    from kat.agent.livekit._toolset import HANG_UP_FAREWELL_PROMPT
+    from koreaaitel.agent.livekit._toolset import HANG_UP_FAREWELL_PROMPT
 
     timeline, agent = await _run([(None, True), ("네, 좋은 하루 보내세요.", False)])
     assert timeline.count("hangup") == 1, timeline
@@ -164,7 +164,7 @@ async def test_farewell_turn_that_calls_hang_up_again_hangs_up_once() -> None:
 
 async def test_earlier_step_speech_does_not_count_as_farewell() -> None:
     """「확인해 볼게요」 → 조회 도구 → 말 없이 hang_up: 앞 단계의 말은 작별 인사가 아니다."""
-    from kat.agent.livekit._toolset import HANG_UP_FAREWELL_PROMPT
+    from koreaaitel.agent.livekit._toolset import HANG_UP_FAREWELL_PROMPT
 
     timeline, agent = await _run(
         [("확인해 볼게요.", "lookup_hours"), (None, True), ("네, 좋은 하루 보내세요.", False)]

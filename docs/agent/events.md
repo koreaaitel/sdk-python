@@ -55,7 +55,7 @@ async def on_failed(call, reason):
 세션·미디어가 열리지 않으며 `call_start`/`call_end` 등 이벤트도 발화되지 않습니다.
 
 ```python
-from kat.agent import IncomingCall
+from koreaaitel.agent import IncomingCall
 
 @agent.on_incoming
 async def screen(call: IncomingCall):

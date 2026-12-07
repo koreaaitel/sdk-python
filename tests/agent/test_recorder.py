@@ -6,7 +6,7 @@ import wave
 from pathlib import Path
 from unittest.mock import patch
 
-from kat.agent._recorder import AudioRecorder, _mix_samples, _wav_header
+from koreaaitel.agent._recorder import AudioRecorder, _mix_samples, _wav_header
 
 
 def test_wav_header_format():

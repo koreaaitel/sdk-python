@@ -2,10 +2,10 @@ import httpx
 import pytest
 import respx
 
-from kat import KAT, AsyncKAT
-from kat.resources.calls import Calls, AsyncCalls
-from kat.resources.numbers import Numbers, AsyncNumbers
-from kat._exceptions import KATError
+from koreaaitel import KAT, AsyncKAT
+from koreaaitel.resources.calls import Calls, AsyncCalls
+from koreaaitel.resources.numbers import Numbers, AsyncNumbers
+from koreaaitel._exceptions import KATError
 
 BASE = "https://api.koreaaitel.com"
 

@@ -6,8 +6,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import aiohttp
 import pytest
 
-from kat.agent.pipeline.tts._elevenlabs import ElevenLabsTTS
-from kat.agent.pipeline._base import TTS
+from koreaaitel.agent.pipeline.tts._elevenlabs import ElevenLabsTTS
+from koreaaitel.agent.pipeline._base import TTS
 
 
 def test_elevenlabs_tts_implements_protocol():
@@ -46,7 +46,7 @@ async def test_elevenlabs_tts_synthesize():
     async def fake_text():
         yield "안녕하세요"
 
-    with patch("kat.agent.pipeline.tts._elevenlabs.aiohttp.ClientSession", return_value=mock_session):
+    with patch("koreaaitel.agent.pipeline.tts._elevenlabs.aiohttp.ClientSession", return_value=mock_session):
         result = []
         async for audio_chunk in tts.synthesize(fake_text()):
             result.append(audio_chunk)

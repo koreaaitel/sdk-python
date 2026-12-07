@@ -3,11 +3,11 @@ import httpx
 import pytest
 import respx
 
-from kat._base_client import AsyncAPIClient, SyncAPIClient
-from kat._exceptions import APITimeoutError, ServiceUnavailableError
-from kat.resources.calls import AsyncCalls, Calls
-from kat.types.call import Call, CallControlResponse
-from kat.types.transcript import TranscriptRequestAccepted, TranscriptStatus
+from koreaaitel._base_client import AsyncAPIClient, SyncAPIClient
+from koreaaitel._exceptions import APITimeoutError, ServiceUnavailableError
+from koreaaitel.resources.calls import AsyncCalls, Calls
+from koreaaitel.types.call import Call, CallControlResponse
+from koreaaitel.types.transcript import TranscriptRequestAccepted, TranscriptStatus
 
 BASE = "https://api.koreaaitel.com"
 ACCOUNT = "AC1a2b3c4d"

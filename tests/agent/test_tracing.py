@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock, patch, MagicMock
 
 class TestTracingConfig:
     def test_default_values(self):
-        from kat.agent.tracing import TracingConfig
+        from koreaaitel.agent.tracing import TracingConfig
 
         config = TracingConfig()
         assert config.enabled is True
@@ -15,7 +15,7 @@ class TestTracingConfig:
         assert config.tracer_provider is None
 
     def test_custom_values(self):
-        from kat.agent.tracing import TracingConfig
+        from koreaaitel.agent.tracing import TracingConfig
 
         config = TracingConfig(enabled=False, service_name="my-agent")
         assert config.enabled is False
@@ -24,14 +24,14 @@ class TestTracingConfig:
 
 class TestAttributes:
     def test_call_attributes_exist(self):
-        from kat.agent.tracing._attributes import CALL_ID, CALL_FROM, CALL_TO
+        from koreaaitel.agent.tracing._attributes import CALL_ID, CALL_FROM, CALL_TO
 
         assert CALL_ID == "call.id"
         assert CALL_FROM == "call.from"
         assert CALL_TO == "call.to"
 
     def test_gen_ai_attributes_exist(self):
-        from kat.agent.tracing._attributes import (
+        from koreaaitel.agent.tracing._attributes import (
             GEN_AI_SYSTEM,
             GEN_AI_REQUEST_MODEL,
             GEN_AI_RESPONSE_ID,
@@ -42,7 +42,7 @@ class TestAttributes:
         assert GEN_AI_RESPONSE_ID == "gen_ai.response.id"
 
     def test_mcp_attributes_exist(self):
-        from kat.agent.tracing._attributes import (
+        from koreaaitel.agent.tracing._attributes import (
             MCP_SERVER_TYPE,
             MCP_TOOL_NAME,
             MCP_TOOL_IS_ERROR,
@@ -53,7 +53,7 @@ class TestAttributes:
         assert MCP_TOOL_IS_ERROR == "mcp.tool.is_error"
 
     def test_tool_attributes_exist(self):
-        from kat.agent.tracing._attributes import TOOL_NAME, TOOL_SOURCE
+        from koreaaitel.agent.tracing._attributes import TOOL_NAME, TOOL_SOURCE
 
         assert TOOL_NAME == "tool.name"
         assert TOOL_SOURCE == "tool.source"
@@ -63,37 +63,37 @@ class TestSpansNoOtel:
     """opentelemetry 미설치 시 no-op 동작 테스트."""
 
     def test_call_span_noop_without_otel(self):
-        from kat.agent.tracing._spans import call_span
+        from koreaaitel.agent.tracing._spans import call_span
 
-        with patch("kat.agent.tracing._spans._tracer", None):
+        with patch("koreaaitel.agent.tracing._spans._tracer", None):
             with call_span("test-call-id") as span:
                 assert span is None
 
     def test_tool_span_noop_without_otel(self):
-        from kat.agent.tracing._spans import tool_call_span
+        from koreaaitel.agent.tracing._spans import tool_call_span
 
-        with patch("kat.agent.tracing._spans._tracer", None):
+        with patch("koreaaitel.agent.tracing._spans._tracer", None):
             with tool_call_span("my_tool", "local") as span:
                 assert span is None
 
     def test_mcp_connect_span_noop_without_otel(self):
-        from kat.agent.tracing._spans import mcp_connect_span
+        from koreaaitel.agent.tracing._spans import mcp_connect_span
 
-        with patch("kat.agent.tracing._spans._tracer", None):
+        with patch("koreaaitel.agent.tracing._spans._tracer", None):
             with mcp_connect_span("stdio", command="npx") as span:
                 assert span is None
 
     def test_mcp_call_tool_span_noop_without_otel(self):
-        from kat.agent.tracing._spans import mcp_call_tool_span
+        from koreaaitel.agent.tracing._spans import mcp_call_tool_span
 
-        with patch("kat.agent.tracing._spans._tracer", None):
+        with patch("koreaaitel.agent.tracing._spans._tracer", None):
             with mcp_call_tool_span("get_weather") as span:
                 assert span is None
 
     def test_llm_session_span_noop_without_otel(self):
-        from kat.agent.tracing._spans import llm_session_span
+        from koreaaitel.agent.tracing._spans import llm_session_span
 
-        with patch("kat.agent.tracing._spans._tracer", None):
+        with patch("koreaaitel.agent.tracing._spans._tracer", None):
             with llm_session_span("gpt-realtime-2") as span:
                 assert span is None
 
@@ -111,11 +111,11 @@ class TestSpansWithMockTracer:
         return tracer, mock_span
 
     def test_call_span_creates_span(self):
-        from kat.agent.tracing._spans import call_span
+        from koreaaitel.agent.tracing._spans import call_span
 
         tracer, mock_span = self._make_mock_tracer()
-        with patch("kat.agent.tracing._spans._tracer", tracer), \
-             patch("kat.agent.tracing._spans._enabled", True):
+        with patch("koreaaitel.agent.tracing._spans._tracer", tracer), \
+             patch("koreaaitel.agent.tracing._spans._enabled", True):
             with call_span("call-123", from_number="+8210") as span:
                 assert span is mock_span
 
@@ -126,11 +126,11 @@ class TestSpansWithMockTracer:
         assert kwargs["attributes"]["call.from"] == "+8210"
 
     def test_tool_span_creates_span(self):
-        from kat.agent.tracing._spans import tool_call_span
+        from koreaaitel.agent.tracing._spans import tool_call_span
 
         tracer, mock_span = self._make_mock_tracer()
-        with patch("kat.agent.tracing._spans._tracer", tracer), \
-             patch("kat.agent.tracing._spans._enabled", True):
+        with patch("koreaaitel.agent.tracing._spans._tracer", tracer), \
+             patch("koreaaitel.agent.tracing._spans._enabled", True):
             with tool_call_span("get_weather", "mcp") as span:
                 assert span is mock_span
 
@@ -140,11 +140,11 @@ class TestSpansWithMockTracer:
         assert kwargs["attributes"]["tool.source"] == "mcp"
 
     def test_mcp_connect_span_creates_span(self):
-        from kat.agent.tracing._spans import mcp_connect_span
+        from koreaaitel.agent.tracing._spans import mcp_connect_span
 
         tracer, mock_span = self._make_mock_tracer()
-        with patch("kat.agent.tracing._spans._tracer", tracer), \
-             patch("kat.agent.tracing._spans._enabled", True):
+        with patch("koreaaitel.agent.tracing._spans._tracer", tracer), \
+             patch("koreaaitel.agent.tracing._spans._enabled", True):
             with mcp_connect_span("stdio", command="npx") as span:
                 assert span is mock_span
 
@@ -154,11 +154,11 @@ class TestSpansWithMockTracer:
         assert kwargs["attributes"]["mcp.server.command"] == "npx"
 
     def test_mcp_call_tool_span_creates_span(self):
-        from kat.agent.tracing._spans import mcp_call_tool_span
+        from koreaaitel.agent.tracing._spans import mcp_call_tool_span
 
         tracer, mock_span = self._make_mock_tracer()
-        with patch("kat.agent.tracing._spans._tracer", tracer), \
-             patch("kat.agent.tracing._spans._enabled", True):
+        with patch("koreaaitel.agent.tracing._spans._tracer", tracer), \
+             patch("koreaaitel.agent.tracing._spans._enabled", True):
             with mcp_call_tool_span("search") as span:
                 assert span is mock_span
 
@@ -167,11 +167,11 @@ class TestSpansWithMockTracer:
         assert kwargs["attributes"]["mcp.tool.name"] == "search"
 
     def test_llm_session_span_creates_span(self):
-        from kat.agent.tracing._spans import llm_session_span
+        from koreaaitel.agent.tracing._spans import llm_session_span
 
         tracer, mock_span = self._make_mock_tracer()
-        with patch("kat.agent.tracing._spans._tracer", tracer), \
-             patch("kat.agent.tracing._spans._enabled", True):
+        with patch("koreaaitel.agent.tracing._spans._tracer", tracer), \
+             patch("koreaaitel.agent.tracing._spans._enabled", True):
             with llm_session_span("gpt-realtime-2", voice="marin") as span:
                 assert span is mock_span
 
@@ -197,14 +197,14 @@ class TestTracingExtra:
 
 
 def _make_session():
-    from kat.agent.pipeline.realtime._openai import OpenAIRealtime
+    from koreaaitel.agent.pipeline.realtime._openai import OpenAIRealtime
     return OpenAIRealtime(api_key="sk-test")
 
 
 class TestAgentTracingParam:
     def test_agent_accepts_tracing_config(self):
-        from kat.agent import KATAgent
-        from kat.agent.tracing import TracingConfig
+        from koreaaitel.agent import KATAgent
+        from koreaaitel.agent.tracing import TracingConfig
 
         agent = KATAgent(
             api_key="test",
@@ -217,7 +217,7 @@ class TestAgentTracingParam:
         assert agent._tracing.enabled is True
 
     def test_agent_tracing_default_none(self):
-        from kat.agent import KATAgent
+        from koreaaitel.agent import KATAgent
 
         agent = KATAgent(
             api_key="test",
@@ -232,8 +232,8 @@ class TestCallSpanInstrumentation:
     @pytest.mark.asyncio
     async def test_start_call_session_uses_call_span_when_tracing(self):
         """_start_call_session이 tracing 활성화 시 call_span을 호출하는지 확인."""
-        from kat.agent._agent import KATAgent
-        from kat.agent.tracing import TracingConfig
+        from koreaaitel.agent._agent import KATAgent
+        from koreaaitel.agent.tracing import TracingConfig
 
         mock_session = AsyncMock()
         mock_session.start = AsyncMock()
@@ -258,8 +258,8 @@ class TestCallSpanInstrumentation:
         mock_call._send_clear_fn = None
         mock_call._hangup_fn = None
 
-        with patch("kat.agent._agent.call_span") as mock_span, \
-             patch("kat.agent._agent.MediaWebSocket") as mock_mws:
+        with patch("koreaaitel.agent._agent.call_span") as mock_span, \
+             patch("koreaaitel.agent._agent.MediaWebSocket") as mock_mws:
             mock_span.return_value.__enter__ = MagicMock(return_value=MagicMock())
             mock_span.return_value.__exit__ = MagicMock(return_value=False)
             mock_mws.return_value.connect = AsyncMock()
@@ -278,7 +278,7 @@ class TestCallSpanInstrumentation:
     @pytest.mark.asyncio
     async def test_start_call_session_always_calls_call_span(self):
         """tracing 미설정 시에도 call_span은 항상 호출되지만 no-op으로 동작."""
-        from kat.agent._agent import KATAgent
+        from koreaaitel.agent._agent import KATAgent
 
         mock_session = AsyncMock()
         mock_session.start = AsyncMock()
@@ -302,8 +302,8 @@ class TestCallSpanInstrumentation:
         mock_call._send_clear_fn = None
         mock_call._hangup_fn = None
 
-        with patch("kat.agent._agent.call_span") as mock_span, \
-             patch("kat.agent._agent.MediaWebSocket") as mock_mws:
+        with patch("koreaaitel.agent._agent.call_span") as mock_span, \
+             patch("koreaaitel.agent._agent.MediaWebSocket") as mock_mws:
             mock_span.return_value.__enter__ = MagicMock(return_value=None)
             mock_span.return_value.__exit__ = MagicMock(return_value=False)
             mock_mws.return_value.connect = AsyncMock()
@@ -320,9 +320,9 @@ class TestMCPConnectSpanInstrumentation:
     @pytest.mark.asyncio
     async def test_mcp_connect_uses_span(self):
         """MCP 서버 연결 시 mcp_connect_span이 호출되는지 확인."""
-        from kat.agent._agent import KATAgent
-        from kat.agent.tracing import TracingConfig
-        from kat.agent.mcp import MCPServerStdio
+        from koreaaitel.agent._agent import KATAgent
+        from koreaaitel.agent.tracing import TracingConfig
+        from koreaaitel.agent.mcp import MCPServerStdio
 
         mock_session = AsyncMock()
         mock_session.start = AsyncMock()
@@ -348,10 +348,10 @@ class TestMCPConnectSpanInstrumentation:
         mock_call._send_clear_fn = None
         mock_call._hangup_fn = None
 
-        with patch("kat.agent._agent.call_span") as mock_cs, \
-             patch("kat.agent._agent.mcp_connect_span") as mock_mcs, \
-             patch("kat.agent._agent.MCPClient") as mock_mcp, \
-             patch("kat.agent._agent.MediaWebSocket") as mock_mws:
+        with patch("koreaaitel.agent._agent.call_span") as mock_cs, \
+             patch("koreaaitel.agent._agent.mcp_connect_span") as mock_mcs, \
+             patch("koreaaitel.agent._agent.MCPClient") as mock_mcp, \
+             patch("koreaaitel.agent._agent.MediaWebSocket") as mock_mws:
             mock_cs.return_value.__enter__ = MagicMock(return_value=MagicMock())
             mock_cs.return_value.__exit__ = MagicMock(return_value=False)
             mock_mcs.return_value.__enter__ = MagicMock(return_value=MagicMock())
@@ -374,8 +374,8 @@ class TestMCPConnectSpanInstrumentation:
 class TestMCPCallToolSpanInstrumentation:
     @pytest.mark.asyncio
     async def test_call_tool_uses_span(self):
-        from kat.agent.mcp._client import MCPClient
-        from kat.agent.mcp import MCPServerStdio
+        from koreaaitel.agent.mcp._client import MCPClient
+        from koreaaitel.agent.mcp import MCPServerStdio
 
         server = MCPServerStdio("npx")
         client = MCPClient(server)
@@ -390,7 +390,7 @@ class TestMCPCallToolSpanInstrumentation:
         mock_session.call_tool = AsyncMock(return_value=result_mock)
         client._session = mock_session
 
-        with patch("kat.agent.mcp._client.mcp_call_tool_span") as mock_span:
+        with patch("koreaaitel.agent.mcp._client.mcp_call_tool_span") as mock_span:
             mock_span.return_value.__enter__ = MagicMock(return_value=MagicMock())
             mock_span.return_value.__exit__ = MagicMock(return_value=False)
 
@@ -403,8 +403,8 @@ class TestMCPCallToolSpanInstrumentation:
 class TestToolCallSpanInstrumentation:
     @pytest.mark.asyncio
     async def test_handle_tool_call_uses_span(self):
-        from kat.agent.pipeline.realtime._openai import OpenAIRealtime
-        from kat.agent._tool import ToolRegistry
+        from koreaaitel.agent.pipeline.realtime._openai import OpenAIRealtime
+        from koreaaitel.agent._tool import ToolRegistry
 
         registry = ToolRegistry()
 
@@ -437,7 +437,7 @@ class TestToolCallSpanInstrumentation:
         item.call_id = "call_abc"
         item.arguments = '{"city": "Seoul"}'
 
-        with patch("kat.agent.pipeline.realtime._openai.tool_call_span") as mock_span:
+        with patch("koreaaitel.agent.pipeline.realtime._openai.tool_call_span") as mock_span:
             mock_span.return_value.__enter__ = MagicMock(return_value=MagicMock())
             mock_span.return_value.__exit__ = MagicMock(return_value=False)
 
@@ -449,8 +449,8 @@ class TestToolCallSpanInstrumentation:
 class TestLLMSessionSpanInstrumentation:
     @pytest.mark.asyncio
     async def test_start_creates_llm_session_span(self):
-        from kat.agent.pipeline.realtime._openai import OpenAIRealtime
-        from kat.agent._tool import ToolRegistry
+        from koreaaitel.agent.pipeline.realtime._openai import OpenAIRealtime
+        from koreaaitel.agent._tool import ToolRegistry
 
         registry = ToolRegistry()
         session = OpenAIRealtime(
@@ -463,8 +463,8 @@ class TestLLMSessionSpanInstrumentation:
 
         mock_call = MagicMock()
 
-        with patch("kat.agent.pipeline.realtime._openai.llm_session_span") as mock_span, \
-             patch("kat.agent.pipeline.realtime._openai.AsyncOpenAI") as mock_openai:
+        with patch("koreaaitel.agent.pipeline.realtime._openai.llm_session_span") as mock_span, \
+             patch("koreaaitel.agent.pipeline.realtime._openai.AsyncOpenAI") as mock_openai:
             mock_span_cm = MagicMock()
             mock_span_cm.__enter__ = MagicMock(return_value=MagicMock())
             mock_span_cm.__exit__ = MagicMock(return_value=False)
@@ -496,7 +496,7 @@ class TestSetupTracing:
 
     def test_tracing_disabled_by_default(self):
         """TracingConfig 없이 Agent 생성 시 _enabled=False."""
-        import kat.agent.tracing._spans as spans_mod
+        import koreaaitel.agent.tracing._spans as spans_mod
         # Reset state
         spans_mod._enabled = False
         spans_mod._tracer = None
@@ -509,8 +509,8 @@ class TestSetupTracing:
 
     def test_setup_tracing_enables(self):
         """setup_tracing(TracingConfig(enabled=True))이 _enabled=True로 설정."""
-        import kat.agent.tracing._spans as spans_mod
-        from kat.agent.tracing._config import TracingConfig
+        import koreaaitel.agent.tracing._spans as spans_mod
+        from koreaaitel.agent.tracing._config import TracingConfig
 
         # Ensure clean state
         spans_mod._enabled = False
@@ -525,7 +525,7 @@ class TestSetupTracing:
 
             assert spans_mod._enabled is True
             assert spans_mod._tracer is mock_tracer
-            mock_otel.get_tracer.assert_called_once_with("kat.agent")
+            mock_otel.get_tracer.assert_called_once_with("koreaaitel.agent")
 
         # Cleanup
         spans_mod._enabled = False
@@ -533,8 +533,8 @@ class TestSetupTracing:
 
     def test_setup_tracing_disabled_config(self):
         """TracingConfig(enabled=False)이면 _enabled=False."""
-        import kat.agent.tracing._spans as spans_mod
-        from kat.agent.tracing._config import TracingConfig
+        import koreaaitel.agent.tracing._spans as spans_mod
+        from koreaaitel.agent.tracing._config import TracingConfig
 
         spans_mod._enabled = True
         spans_mod._tracer = MagicMock()
@@ -547,8 +547,8 @@ class TestSetupTracing:
 
     def test_setup_tracing_with_custom_tracer_provider(self):
         """tracer_provider가 지정되면 해당 provider에서 tracer를 가져온다."""
-        import kat.agent.tracing._spans as spans_mod
-        from kat.agent.tracing._config import TracingConfig
+        import koreaaitel.agent.tracing._spans as spans_mod
+        from koreaaitel.agent.tracing._config import TracingConfig
 
         spans_mod._enabled = False
         spans_mod._tracer = None
@@ -563,7 +563,7 @@ class TestSetupTracing:
 
         assert spans_mod._enabled is True
         assert spans_mod._tracer is mock_tracer
-        mock_provider.get_tracer.assert_called_once_with("kat.agent")
+        mock_provider.get_tracer.assert_called_once_with("koreaaitel.agent")
 
         # Cleanup
         spans_mod._enabled = False
@@ -571,8 +571,8 @@ class TestSetupTracing:
 
     def test_setup_tracing_no_otel_installed(self):
         """opentelemetry 미설치 시 enabled=True여도 _enabled=False."""
-        import kat.agent.tracing._spans as spans_mod
-        from kat.agent.tracing._config import TracingConfig
+        import koreaaitel.agent.tracing._spans as spans_mod
+        from koreaaitel.agent.tracing._config import TracingConfig
 
         spans_mod._enabled = False
         spans_mod._tracer = None
@@ -586,7 +586,7 @@ class TestSetupTracing:
 
     def test_span_noop_when_enabled_false(self):
         """_enabled=False일 때 tracer가 있어도 span은 no-op."""
-        import kat.agent.tracing._spans as spans_mod
+        import koreaaitel.agent.tracing._spans as spans_mod
 
         spans_mod._enabled = False
         spans_mod._tracer = MagicMock()
@@ -604,11 +604,11 @@ class TestSetupTracing:
 class TestAgentCallsSetupTracing:
     def test_agent_init_calls_setup_tracing(self):
         """Agent에 TracingConfig을 전달하면 setup_tracing이 호출된다."""
-        from kat.agent._agent import KATAgent
-        from kat.agent.tracing import TracingConfig
+        from koreaaitel.agent._agent import KATAgent
+        from koreaaitel.agent.tracing import TracingConfig
 
         config = TracingConfig(enabled=True)
-        with patch("kat.agent._agent.setup_tracing") as mock_setup:
+        with patch("koreaaitel.agent._agent.setup_tracing") as mock_setup:
             KATAgent(
                 api_key="test",
                 account_id="acc",
@@ -620,8 +620,8 @@ class TestAgentCallsSetupTracing:
 
     def test_agent_init_no_setup_tracing_without_config(self):
         """TracingConfig 미전달 시 setup_tracing이 호출되지 않는다."""
-        with patch("kat.agent._agent.setup_tracing") as mock_setup:
-            from kat.agent._agent import KATAgent
+        with patch("koreaaitel.agent._agent.setup_tracing") as mock_setup:
+            from koreaaitel.agent._agent import KATAgent
             KATAgent(
                 api_key="test",
                 account_id="acc",
@@ -635,8 +635,8 @@ class TestLLMSpanExceptionPropagation:
     @pytest.mark.asyncio
     async def test_cleanup_passes_exception_info_to_span_exit(self):
         """_cleanup이 활성 예외 정보를 span __exit__에 전달하는지 확인."""
-        from kat.agent.pipeline.realtime._openai import OpenAIRealtime
-        from kat.agent._tool import ToolRegistry
+        from koreaaitel.agent.pipeline.realtime._openai import OpenAIRealtime
+        from koreaaitel.agent._tool import ToolRegistry
 
         registry = ToolRegistry()
         session = OpenAIRealtime(

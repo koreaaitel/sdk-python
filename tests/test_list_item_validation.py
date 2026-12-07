@@ -16,8 +16,8 @@ import pydantic
 import pytest
 import respx
 
-from kat import AsyncKAT, KAT
-from kat._exceptions import APIResponseValidationError, KATError
+from koreaaitel import AsyncKAT, KAT
+from koreaaitel._exceptions import APIResponseValidationError, KATError
 
 BASE = "https://api.koreaaitel.com"
 ACCOUNT = "AC1a2b3c4d"

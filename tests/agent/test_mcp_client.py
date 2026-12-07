@@ -7,8 +7,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from kat._exceptions import AgentError
-from kat.agent.mcp import MCPServerHTTP, MCPServerStdio
+from koreaaitel._exceptions import AgentError
+from koreaaitel.agent.mcp import MCPServerHTTP, MCPServerStdio
 
 
 # ---------------------------------------------------------------------------
@@ -52,7 +52,7 @@ class TestMCPClientInit:
     """MCPClient 초기화 테스트."""
 
     def test_init_with_stdio_server(self):
-        from kat.agent.mcp._client import MCPClient
+        from koreaaitel.agent.mcp._client import MCPClient
 
         server = MCPServerStdio("npx", args=["@mcp/server"])
         client = MCPClient(server)
@@ -61,7 +61,7 @@ class TestMCPClientInit:
         assert client.tools == []
 
     def test_init_with_http_server(self):
-        from kat.agent.mcp._client import MCPClient
+        from koreaaitel.agent.mcp._client import MCPClient
 
         server = MCPServerHTTP("https://example.com/mcp")
         client = MCPClient(server)
@@ -75,7 +75,7 @@ class TestMCPClientConnect:
 
     @pytest.mark.asyncio
     async def test_connect_stdio(self):
-        from kat.agent.mcp._client import MCPClient
+        from koreaaitel.agent.mcp._client import MCPClient
 
         server = MCPServerStdio("npx", args=["@mcp/server"])
         client = MCPClient(server)
@@ -93,7 +93,7 @@ class TestMCPClientConnect:
             await self_inner._on_connected(mock_session)
             await self_inner._shutdown.wait()
 
-        with patch("kat.agent.mcp._client._HAS_MCP", True), \
+        with patch("koreaaitel.agent.mcp._client._HAS_MCP", True), \
              patch.object(MCPClient, "_run_stdio", fake_run_stdio):
             await client.connect()
 
@@ -109,7 +109,7 @@ class TestMCPClientConnect:
 
     @pytest.mark.asyncio
     async def test_connect_http(self):
-        from kat.agent.mcp._client import MCPClient
+        from koreaaitel.agent.mcp._client import MCPClient
 
         server = MCPServerHTTP("https://example.com/mcp")
         client = MCPClient(server)
@@ -126,7 +126,7 @@ class TestMCPClientConnect:
             await self_inner._on_connected(mock_session)
             await self_inner._shutdown.wait()
 
-        with patch("kat.agent.mcp._client._HAS_MCP", True), \
+        with patch("koreaaitel.agent.mcp._client._HAS_MCP", True), \
              patch.object(MCPClient, "_run_http", fake_run_http):
             await client.connect()
 
@@ -137,7 +137,7 @@ class TestMCPClientConnect:
 
     @pytest.mark.asyncio
     async def test_connect_lists_multiple_tools(self):
-        from kat.agent.mcp._client import MCPClient
+        from koreaaitel.agent.mcp._client import MCPClient
 
         server = MCPServerStdio("npx")
         client = MCPClient(server)
@@ -152,7 +152,7 @@ class TestMCPClientConnect:
             await self_inner._on_connected(mock_session)
             await self_inner._shutdown.wait()
 
-        with patch("kat.agent.mcp._client._HAS_MCP", True), \
+        with patch("koreaaitel.agent.mcp._client._HAS_MCP", True), \
              patch.object(MCPClient, "_run_stdio", fake_run):
             await client.connect()
 
@@ -169,7 +169,7 @@ class TestMCPClientCallTool:
 
     @pytest.mark.asyncio
     async def test_call_tool_normal(self):
-        from kat.agent.mcp._client import MCPClient
+        from koreaaitel.agent.mcp._client import MCPClient
 
         server = MCPServerStdio("npx")
         client = MCPClient(server)
@@ -183,7 +183,7 @@ class TestMCPClientCallTool:
             await self_inner._on_connected(mock_session)
             await self_inner._shutdown.wait()
 
-        with patch("kat.agent.mcp._client._HAS_MCP", True), \
+        with patch("koreaaitel.agent.mcp._client._HAS_MCP", True), \
              patch.object(MCPClient, "_run_stdio", fake_run):
             await client.connect()
 
@@ -195,7 +195,7 @@ class TestMCPClientCallTool:
 
     @pytest.mark.asyncio
     async def test_call_tool_error_result(self):
-        from kat.agent.mcp._client import MCPClient
+        from koreaaitel.agent.mcp._client import MCPClient
 
         server = MCPServerStdio("npx")
         client = MCPClient(server)
@@ -211,7 +211,7 @@ class TestMCPClientCallTool:
             await self_inner._on_connected(mock_session)
             await self_inner._shutdown.wait()
 
-        with patch("kat.agent.mcp._client._HAS_MCP", True), \
+        with patch("koreaaitel.agent.mcp._client._HAS_MCP", True), \
              patch.object(MCPClient, "_run_stdio", fake_run):
             await client.connect()
 
@@ -222,7 +222,7 @@ class TestMCPClientCallTool:
 
     @pytest.mark.asyncio
     async def test_call_tool_multiple_content_blocks(self):
-        from kat.agent.mcp._client import MCPClient
+        from koreaaitel.agent.mcp._client import MCPClient
 
         server = MCPServerStdio("npx")
         client = MCPClient(server)
@@ -246,7 +246,7 @@ class TestMCPClientCallTool:
             await self_inner._on_connected(mock_session)
             await self_inner._shutdown.wait()
 
-        with patch("kat.agent.mcp._client._HAS_MCP", True), \
+        with patch("koreaaitel.agent.mcp._client._HAS_MCP", True), \
              patch.object(MCPClient, "_run_stdio", fake_run):
             await client.connect()
 
@@ -261,7 +261,7 @@ class TestMCPClientClose:
 
     @pytest.mark.asyncio
     async def test_close_cleans_up(self):
-        from kat.agent.mcp._client import MCPClient
+        from koreaaitel.agent.mcp._client import MCPClient
 
         server = MCPServerStdio("npx")
         client = MCPClient(server)
@@ -274,7 +274,7 @@ class TestMCPClientClose:
             await self_inner._on_connected(mock_session)
             await self_inner._shutdown.wait()
 
-        with patch("kat.agent.mcp._client._HAS_MCP", True), \
+        with patch("koreaaitel.agent.mcp._client._HAS_MCP", True), \
              patch.object(MCPClient, "_run_stdio", fake_run):
             await client.connect()
 
@@ -291,7 +291,7 @@ class TestMCPClientClose:
     @pytest.mark.asyncio
     async def test_close_without_connect(self):
         """close() should be safe to call even without connect()."""
-        from kat.agent.mcp._client import MCPClient
+        from koreaaitel.agent.mcp._client import MCPClient
 
         server = MCPServerStdio("npx")
         client = MCPClient(server)
@@ -303,11 +303,11 @@ class TestMCPClientMissingPackage:
 
     @pytest.mark.asyncio
     async def test_missing_mcp_package_raises_agent_error(self):
-        from kat.agent.mcp._client import MCPClient
+        from koreaaitel.agent.mcp._client import MCPClient
 
         server = MCPServerStdio("npx")
         client = MCPClient(server)
 
-        with patch("kat.agent.mcp._client._HAS_MCP", False):
-            with pytest.raises(AgentError, match="pip install kat-sdk\\[mcp\\]"):
+        with patch("koreaaitel.agent.mcp._client._HAS_MCP", False):
+            with pytest.raises(AgentError, match="pip install koreaaitel\\[mcp\\]"):
                 await client.connect()

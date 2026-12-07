@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from kat.agent import KATAgent, IncomingCall
+from koreaaitel.agent import KATAgent, IncomingCall
 
 
 class _Recorder:
@@ -146,7 +146,7 @@ async def test_hook_raises_accepts_with_warning(sync, caplog):
             raise RuntimeError("boom")
 
     agent.on_incoming(screen)
-    with caplog.at_level(logging.WARNING, logger="kat.agent"):
+    with caplog.at_level(logging.WARNING, logger="koreaaitel.agent"):
         await agent._handle_incoming(_incoming())
         await _settle(agent)
     _assert_accepted(agent, ws)
@@ -164,7 +164,7 @@ async def test_slow_hook_accepts_and_late_reject_is_noop(caplog):
         await call.reject()
         late.set()
 
-    with caplog.at_level(logging.WARNING, logger="kat.agent"):
+    with caplog.at_level(logging.WARNING, logger="koreaaitel.agent"):
         await agent._handle_incoming(_incoming())
         await _settle(agent)
         _assert_accepted(agent, ws)

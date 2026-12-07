@@ -3,9 +3,9 @@ import httpx
 import pytest
 import respx
 
-from kat._base_client import SyncAPIClient
-from kat.resources.numbers import Numbers
-from kat.types.number import PhoneNumber, NumberListItem, NumberUpdateResponse
+from koreaaitel._base_client import SyncAPIClient
+from koreaaitel.resources.numbers import Numbers
+from koreaaitel.types.number import PhoneNumber, NumberListItem, NumberUpdateResponse
 
 BASE = "https://api.koreaaitel.com"
 ACCOUNT = "AC1a2b3c4d"

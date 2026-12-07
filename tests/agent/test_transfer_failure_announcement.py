@@ -14,7 +14,7 @@ node SDK 의 tests/agent/transfer-failure-announcement.test.ts 와 짝이다. �
 """
 import pytest
 
-from kat.agent._session import CallSession
+from koreaaitel.agent._session import CallSession
 
 
 def make_call() -> tuple[CallSession, list[dict]]:

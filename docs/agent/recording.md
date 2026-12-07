@@ -5,7 +5,7 @@
 ## 설정
 
 ```python
-from kat.agent import KATAgent, OpenAIRealtime
+from koreaaitel.agent import KATAgent, OpenAIRealtime
 
 agent = KATAgent(
     from_="07012341234",

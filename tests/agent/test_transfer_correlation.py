@@ -21,9 +21,9 @@ import json
 import aiohttp
 import pytest
 
-from kat._exceptions import AgentConnectionError
-from kat.agent import _control_ws as cw
-from kat.agent._control_ws import ControlWebSocket
+from koreaaitel._exceptions import AgentConnectionError
+from koreaaitel.agent import _control_ws as cw
+from koreaaitel.agent._control_ws import ControlWebSocket
 
 
 class FakeWs:

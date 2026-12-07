@@ -14,8 +14,8 @@ import asyncio
 
 import pytest
 
-from kat.agent._agent import KATAgent
-from kat.agent._session import CallSession
+from koreaaitel.agent._agent import KATAgent
+from koreaaitel.agent._session import CallSession
 
 
 DEBOUNCE_MS = 60

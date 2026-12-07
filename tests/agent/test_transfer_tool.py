@@ -6,9 +6,9 @@ import json
 
 import pytest
 
-from kat.agent._session import CallSession
-from kat.agent._transfer_tool import transfer_result_for_model, wait_for_transfer_result
-from kat.agent.pipeline._builtin_tool_schemas import execute_builtin_tool
+from koreaaitel.agent._session import CallSession
+from koreaaitel.agent._transfer_tool import transfer_result_for_model, wait_for_transfer_result
+from koreaaitel.agent.pipeline._builtin_tool_schemas import execute_builtin_tool
 
 
 def _call(transfer_fn) -> CallSession:

@@ -11,11 +11,11 @@ import json
 
 import pytest
 
-from kat._exceptions import AgentError
-from kat.agent._agent import KATAgent
-from kat.agent._hold_audio import hold_audio_allowed
-from kat.agent._media_ws import MediaWebSocket
-from kat.agent._session import CallSession
+from koreaaitel._exceptions import AgentError
+from koreaaitel.agent._agent import KATAgent
+from koreaaitel.agent._hold_audio import hold_audio_allowed
+from koreaaitel.agent._media_ws import MediaWebSocket
+from koreaaitel.agent._session import CallSession
 
 
 class RecordingSession:
@@ -161,7 +161,7 @@ async def test_자동_전달_로그에_값을_쓰지_않는다(caplog):
     agent = make_agent(passive_dtmf_debounce_ms=5000)
     s = RecordingSession()
     call = attach_call(agent, s)
-    with caplog.at_level(logging.INFO, logger="kat.agent"):
+    with caplog.at_level(logging.INFO, logger="koreaaitel.agent"):
         for d in "4111#":
             agent._on_dtmf_event(call, d)
         await asyncio.sleep(0.05)
@@ -351,7 +351,7 @@ async def test_소켓이_닫히면_재생_끝_대기가_바로_풀린다():
 @pytest.mark.asyncio
 async def test_오디오가_이어서_들어오는_동안엔_mark_를_보내지_않는다():
     """TTS 를 만들면서 조각조각 흘려 보내는 경로에서 큐가 잠깐 빈 틈을 재생 끝으로 보지 않는다."""
-    from kat.agent._media_ws import PLAYOUT_QUIET_S
+    from koreaaitel.agent._media_ws import PLAYOUT_QUIET_S
 
     mws = MediaWebSocket(url="wss://example.invalid/media", on_audio=None, on_start=None, on_stop=None)
     sent_at: list[float] = []

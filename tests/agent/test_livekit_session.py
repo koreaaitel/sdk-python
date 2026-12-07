@@ -13,17 +13,17 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-pytest.importorskip("livekit.agents", reason="kat-sdk[livekit] 미설치")
+pytest.importorskip("livekit.agents", reason="koreaaitel[livekit] 미설치")
 
 from livekit.agents import Agent, AgentSession  # noqa: E402
 from livekit.agents.llm import function_tool  # noqa: E402
 
-from kat.agent._builtin_tools import BuiltinTool  # noqa: E402
-from kat.agent._session import CallSession  # noqa: E402
-from kat.agent._tool import ToolRegistry  # noqa: E402
-from kat.agent.pipeline._base import Session  # noqa: E402
-from kat.agent.pipeline._buffering_call import _BufferingCall  # noqa: E402
-from kat.agent.livekit import LiveKitSession  # noqa: E402
+from koreaaitel.agent._builtin_tools import BuiltinTool  # noqa: E402
+from koreaaitel.agent._session import CallSession  # noqa: E402
+from koreaaitel.agent._tool import ToolRegistry  # noqa: E402
+from koreaaitel.agent.pipeline._base import Session  # noqa: E402
+from koreaaitel.agent.pipeline._buffering_call import _BufferingCall  # noqa: E402
+from koreaaitel.agent.livekit import LiveKitSession  # noqa: E402
 
 
 def _make_call() -> CallSession:
@@ -277,7 +277,7 @@ async def test_empty_transcript_item_is_skipped() -> None:
 
 async def test_delta_output_accumulates_within_segment() -> None:
     """동기화 텍스트 조각은 세그먼트 안에서 누적해 넘기고, flush 뒤에는 새로 시작한다."""
-    from kat.agent.livekit._session import _TranscriptDeltaOutput
+    from koreaaitel.agent.livekit._session import _TranscriptDeltaOutput
 
     got: list[str] = []
     out = _TranscriptDeltaOutput(got.append)
@@ -292,7 +292,7 @@ async def test_delta_output_accumulates_within_segment() -> None:
 
 async def test_synchronizer_text_chain_ends_in_delta_output() -> None:
     """동기화기 텍스트가 버려지지 않고 delta 출력으로 이어져야 한다(종전 next_in_chain_text=None)."""
-    from kat.agent.livekit._session import _TranscriptDeltaOutput
+    from koreaaitel.agent.livekit._session import _TranscriptDeltaOutput
 
     lk = LiveKitSession(_create_fn())
     await lk.start(_make_call())

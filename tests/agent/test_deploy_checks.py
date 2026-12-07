@@ -8,7 +8,7 @@ import logging
 
 import pytest
 
-from kat.agent import _deploy_checks as dc
+from koreaaitel.agent import _deploy_checks as dc
 
 
 def _chain(*cmdlines):
@@ -78,7 +78,7 @@ def test_컨테이너가_아니면_아예_검사하지_않는다(monkeypatch, ca
     # 그러면 정작 진짜일 때 아무도 안 읽는다.
     monkeypatch.setattr(dc, "_in_container", lambda: False)
     monkeypatch.setattr(dc, "find_signal_swallower", lambda: "sh")
-    with caplog.at_level(logging.WARNING, logger="kat.agent"):
+    with caplog.at_level(logging.WARNING, logger="koreaaitel.agent"):
         dc.warn_if_signals_blocked()
     assert caplog.records == []
 
@@ -93,7 +93,7 @@ def test_proc_이_없으면_조용히_넘어간다(monkeypatch):
 
 def test_경고에_고치는_법이_들어간다(fake_proc, caplog):
     fake_proc(["/bin/sh", "-c", "python app.py"], ["python", "app.py"])
-    with caplog.at_level(logging.WARNING, logger="kat.agent"):
+    with caplog.at_level(logging.WARNING, logger="koreaaitel.agent"):
         dc.warn_if_signals_blocked()
     assert len(caplog.records) == 1
     message = caplog.records[0].getMessage()

@@ -11,26 +11,26 @@
 
 ```bash
 # REST API SDK만 사용
-pip install kat-sdk
+pip install koreaaitel
 
 # AI Agent 포함
-pip install "kat-sdk[agent]"
+pip install "koreaaitel[agent]"
 
 # 특정 프로바이더 포함
-pip install "kat-sdk[agent,openai,deepgram,elevenlabs,mcp]"
+pip install "koreaaitel[agent,openai,deepgram,elevenlabs,mcp]"
 
 # 전체 설치
-pip install "kat-sdk[agent-all]"
+pip install "koreaaitel[agent-all]"
 ```
 
-Python 코드는 `import kat`, 환경변수는 `KAT_*` 를 씁니다. 1.0 에서 패키지 이름이 바뀌었습니다 — 이전 패키지(`clawops`·`koreaaitel`)에서 옮기는 법은 CHANGELOG 의 1.0.0 항목을 보세요. 이전 환경변수(`KOREAAITEL_*`·`CLAWOPS_*`)는 계속 읽습니다.
+Python 코드는 `import koreaaitel`, 환경변수는 `KAT_*` 를 씁니다. 1.0 에서 이전 패키지 `clawops` 는 `koreaaitel` 로 합쳐졌고 클래스 이름이 `KAT` 로 바뀌었습니다 — 옮기는 법은 CHANGELOG 의 1.0.0 항목을 보세요. 이전 환경변수(`KOREAAITEL_*`·`CLAWOPS_*`)는 계속 읽습니다.
 
 ## AI Agent (음성 에이전트)
 
 `KATAgent`를 사용하면 한 줄로 인바운드 전화를 AI로 처리할 수 있습니다. ngrok 없이 WebSocket 역방향 연결로 동작합니다.
 
 ```python
-from kat.agent import KATAgent, OpenAIRealtime
+from koreaaitel.agent import KATAgent, OpenAIRealtime
 import asyncio
 
 agent = KATAgent(
@@ -107,7 +107,7 @@ agent = KATAgent(
 발신자가 끼어들면 어떻게 할지를 모델이 스스로 정한다. 전화 음성(μ-law 8kHz)을 변환 없이 주고받는다.
 
 ```python
-from kat.agent import KATAgent, GPTLive
+from koreaaitel.agent import KATAgent, GPTLive
 
 agent = KATAgent(
     from_="07012341234",
@@ -142,7 +142,7 @@ async def get_business_hours(day: str) -> str:
 OpenAI 백엔드 모델은 쓰지 않는다(`backend_*` 설정은 무시된다).
 
 ```python
-from kat.agent import KATAgent, GPTLive, GPTLiveDelegation
+from koreaaitel.agent import KATAgent, GPTLive, GPTLiveDelegation
 
 async def handle(d: GPTLiveDelegation) -> None:
     # 위임에는 할 일이 적혀 오지 않는다 — 대화가 곧 할 일이다.
@@ -173,7 +173,7 @@ agent = KATAgent(
 AI가 통화 중 다른 번호로 전환할 수 있습니다. Blind(즉시)와 Warm(안내 후) 모드를 지원합니다.
 
 ```python
-from kat.agent import KATAgent, OpenAIRealtime, BuiltinTool
+from koreaaitel.agent import KATAgent, OpenAIRealtime, BuiltinTool
 
 agent = KATAgent(
     from_="07012341234",
@@ -196,12 +196,12 @@ async def on_start(call):
 MCP 서버를 연결하여 AI에게 외부 도구를 제공할 수 있습니다.
 
 ```bash
-pip install "kat-sdk[mcp]"
+pip install "koreaaitel[mcp]"
 ```
 
 ```python
-from kat.agent import KATAgent, OpenAIRealtime
-from kat.agent.mcp import MCPServerStdio, MCPServerHTTP
+from koreaaitel.agent import KATAgent, OpenAIRealtime
+from koreaaitel.agent.mcp import MCPServerStdio, MCPServerHTTP
 import asyncio
 
 agent = KATAgent(
@@ -228,8 +228,8 @@ Agent의 내부 동작 (MCP 연결, 도구 등록, 도구 호출 등)을 확인�
 import logging
 logging.basicConfig(level=logging.DEBUG)
 
-# 또는 kat.agent 로거만 DEBUG로:
-logging.getLogger("kat.agent").setLevel(logging.DEBUG)
+# 또는 koreaaitel.agent 로거만 DEBUG로:
+logging.getLogger("koreaaitel.agent").setLevel(logging.DEBUG)
 ```
 
 ### OpenTelemetry Tracing
@@ -237,7 +237,7 @@ logging.getLogger("kat.agent").setLevel(logging.DEBUG)
 통화 흐름, MCP 도구 호출, LLM 세션을 OpenTelemetry로 추적할 수 있습니다.
 
 ```bash
-pip install "kat-sdk[tracing]"
+pip install "koreaaitel[tracing]"
 # + 원하는 exporter
 pip install opentelemetry-sdk opentelemetry-exporter-otlp
 ```
@@ -252,7 +252,7 @@ provider = TracerProvider()
 provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter()))
 trace.set_tracer_provider(provider)
 
-from kat.agent.tracing import TracingConfig
+from koreaaitel.agent.tracing import TracingConfig
 
 agent = KATAgent(
     ...,
@@ -268,7 +268,7 @@ agent = KATAgent(
 ## REST API 사용법
 
 ```python
-from kat import KAT
+from koreaaitel import KAT
 
 client = KAT(
     api_key="sk_...",          # 또는 KAT_API_KEY 환경변수 사용
@@ -431,7 +431,7 @@ client.numbers.delete("07012340001")
 한국AI통신(koreaaitel.com)의 [070 수명주기 예제](examples/number_lifecycle_replay.py)를 실행하면 Python SDK에서 번호 발급, VoiceML 착신 설정, 같은 통화의 서명된 수신·종료 폼 검증, 발신 접수·상태 조회, 번호 반납을 한 번에 확인할 수 있습니다.
 
 ```bash
-python -m pip install kat-sdk
+python -m pip install koreaaitel
 python examples/number_lifecycle_replay.py
 ```
 
@@ -442,7 +442,7 @@ python examples/number_lifecycle_replay.py
 문자는 등록해 승인된 발신번호로만 보낼 수 있습니다. 승인되지 않은 번호를 `from_` 으로 보내면 `400 from_not_registered` 입니다.
 
 ```python
-from kat import ConflictError
+from koreaaitel import ConflictError
 
 # 등록된 발신번호·유예 기간인 번호·회선 수 한도
 res = client.sender_numbers.list()
@@ -677,7 +677,7 @@ other.messages.list()
 ## 비동기 사용법
 
 ```python
-from kat import AsyncKAT
+from koreaaitel import AsyncKAT
 
 # async context manager 사용
 async with AsyncKAT(api_key="sk_...", account_id="AC1a2b3c4d") as client:
@@ -715,7 +715,7 @@ client.webhooks.verify(
 ## 에러 처리
 
 ```python
-from kat import KAT, BadRequestError, AuthenticationError, NotFoundError
+from koreaaitel import KAT, BadRequestError, AuthenticationError, NotFoundError
 
 client = KAT()
 
@@ -736,7 +736,7 @@ except NotFoundError as e:
 같은 상태 코드에 여러 사유가 몰립니다 — `422` 만 해도 수신거부·할당량 초과·템플릿 미승인이 섞입니다. 메시지 문구는 바뀌지만 `code` 는 계약입니다.
 
 ```python
-from kat import BadRequestError, UnprocessableEntityError
+from koreaaitel import BadRequestError, UnprocessableEntityError
 
 try:
     client.messages.create(to=..., from_=..., kakao={...})
@@ -821,7 +821,7 @@ client = KAT(
 
 | 언어 | 패키지 | 저장소 |
 |------|--------|--------|
-| Node.js / TypeScript | [`@teamlearners/kat`](https://www.npmjs.com/package/@teamlearners/kat) | [sdk-node](https://github.com/koreaaitel/sdk-node) |
+| Node.js / TypeScript | [`@koreaaitel/sdk`](https://www.npmjs.com/package/@koreaaitel/sdk) | [sdk-node](https://github.com/koreaaitel/sdk-node) |
 
 ## 요구사항
 

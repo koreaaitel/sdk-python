@@ -18,8 +18,8 @@ import logging
 
 import pytest
 
-from kat._exceptions import AgentError
-from kat.agent._agent import KATAgent
+from koreaaitel._exceptions import AgentError
+from koreaaitel.agent._agent import KATAgent
 
 
 class FakeSession:
@@ -139,7 +139,7 @@ async def test_shared_mode_warns_on_a_second_concurrent_call(caplog):
     """오늘의 조용한 오염을 진단 가능한 것으로 바꾼다."""
     agent = make_agent(factory=False)
 
-    with caplog.at_level(logging.ERROR, logger="kat.agent"):
+    with caplog.at_level(logging.ERROR, logger="koreaaitel.agent"):
         await agent._open_session("CA_a")
         await agent._open_session("CA_b")
 
@@ -152,7 +152,7 @@ async def test_shared_mode_warns_on_a_second_concurrent_call(caplog):
 async def test_shared_mode_does_not_warn_for_sequential_calls(caplog):
     agent = make_agent(factory=False)
 
-    with caplog.at_level(logging.ERROR, logger="kat.agent"):
+    with caplog.at_level(logging.ERROR, logger="koreaaitel.agent"):
         await agent._open_session("CA_a")
         await agent._close_session("CA_a")
         await agent._open_session("CA_b")

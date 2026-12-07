@@ -7,8 +7,8 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-import kat.agent._agent as agent_mod
-from kat.agent import KATAgent, IncomingCall
+import koreaaitel.agent._agent as agent_mod
+from koreaaitel.agent import KATAgent, IncomingCall
 
 
 class _ControlWS:
@@ -248,7 +248,7 @@ async def test_lost_result_after_send_waits_for_server_instead_of_hanging_up():
 
 @pytest.mark.asyncio
 async def test_request_not_sent_hangs_up():
-    from kat._exceptions import AgentConnectionError
+    from koreaaitel._exceptions import AgentConnectionError
 
     agent, ws, _ = _agent([AgentConnectionError("transfer 불가")])
 

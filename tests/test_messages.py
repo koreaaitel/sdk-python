@@ -3,9 +3,9 @@ import httpx
 import pytest
 import respx
 
-from kat._base_client import SyncAPIClient
-from kat.resources.messages import Messages
-from kat.types.message import Message
+from koreaaitel._base_client import SyncAPIClient
+from koreaaitel.resources.messages import Messages
+from koreaaitel.types.message import Message
 
 BASE = "https://api.koreaaitel.com"
 ACCOUNT = "AC1a2b3c4d"
@@ -331,8 +331,8 @@ class TestAtaResponseParsing:
 
 # --- Async Tests ---
 
-from kat._base_client import AsyncAPIClient
-from kat.resources.messages import AsyncMessages
+from koreaaitel._base_client import AsyncAPIClient
+from koreaaitel.resources.messages import AsyncMessages
 
 
 @pytest.fixture

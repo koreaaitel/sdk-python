@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import sys
 
-from kat import BadRequestError, KAT, UnprocessableEntityError
+from koreaaitel import BadRequestError, KAT, UnprocessableEntityError
 
 
 def main(to: str) -> None:

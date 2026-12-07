@@ -4,25 +4,25 @@
 
 ```bash
 # 기본 (OpenAI Realtime 모드)
-pip install "kat-sdk[agent,openai]"
+pip install "koreaaitel[agent,openai]"
 
 # 파이프라인 모드
-pip install "kat-sdk[agent,deepgram,elevenlabs,openai]"    # OpenAI LLM
-pip install "kat-sdk[agent,deepgram,elevenlabs,anthropic-llm]"  # Anthropic LLM
-pip install "kat-sdk[agent,deepgram,elevenlabs,gemini]"    # Gemini LLM
-pip install "kat-sdk[agent,deepgram,elevenlabs,ollama]"        # Ollama (로컬)
+pip install "koreaaitel[agent,deepgram,elevenlabs,openai]"    # OpenAI LLM
+pip install "koreaaitel[agent,deepgram,elevenlabs,anthropic-llm]"  # Anthropic LLM
+pip install "koreaaitel[agent,deepgram,elevenlabs,gemini]"    # Gemini LLM
+pip install "koreaaitel[agent,deepgram,elevenlabs,ollama]"        # Ollama (로컬)
 
 # MCP 서버 지원 포함
-pip install "kat-sdk[agent,mcp]"
+pip install "koreaaitel[agent,mcp]"
 
 # 전체 설치
-pip install "kat-sdk[agent-all]"
+pip install "koreaaitel[agent-all]"
 
 # LiveKit Agents 실행 — docs/agent/livekit.md 참조
-pip install "kat-sdk[livekit]"
+pip install "koreaaitel[livekit]"
 ```
 
-Python 코드는 `import kat`, 환경변수는 `KAT_*` 를 씁니다. 1.0 에서 패키지 이름이 바뀌었습니다 — 이전 패키지(`clawops`·`koreaaitel`)에서 옮기는 법은 CHANGELOG 의 1.0.0 항목을 보세요. 이전 환경변수(`KOREAAITEL_*`·`CLAWOPS_*`)는 계속 읽습니다.
+Python 코드는 `import koreaaitel`, 환경변수는 `KAT_*` 를 씁니다. 1.0 에서 이전 패키지 `clawops` 는 `koreaaitel` 로 합쳐졌고 클래스 이름이 `KAT` 로 바뀌었습니다 — 옮기는 법은 CHANGELOG 의 1.0.0 항목을 보세요. 이전 환경변수(`KOREAAITEL_*`·`CLAWOPS_*`)는 계속 읽습니다.
 
 ## 환경변수
 
@@ -50,7 +50,7 @@ export ELEVENLABS_API_KEY="..."          # Pipeline: ElevenLabsTTS
 ## 최소 예제
 
 ```python
-from kat.agent import KATAgent, OpenAIRealtime
+from koreaaitel.agent import KATAgent, OpenAIRealtime
 import asyncio
 
 agent = KATAgent(
@@ -68,7 +68,7 @@ asyncio.run(agent.serve())  # Ctrl+C로 종료
 ## 설정 옵션
 
 ```python
-from kat.agent import KATAgent, OpenAIRealtime
+from koreaaitel.agent import KATAgent, OpenAIRealtime
 
 agent = KATAgent(
     # 필수
@@ -103,7 +103,7 @@ agent = KATAgent(
 ### Gemini Realtime 사용 시
 
 ```python
-from kat.agent import KATAgent, GeminiRealtime
+from koreaaitel.agent import KATAgent, GeminiRealtime
 
 agent = KATAgent(
     from_="07012341234",
@@ -123,7 +123,7 @@ Gemini Live API의 음성 감지 세부 설정을 `realtime_input_config`로 전
 구조는 [google-genai SDK의 `RealtimeInputConfig`](https://ai.google.dev/gemini-api/docs/live-api/capabilities#configure-automatic-vad)를 그대로 따릅니다.
 
 ```python
-from kat.agent import KATAgent, GeminiRealtime
+from koreaaitel.agent import KATAgent, GeminiRealtime
 
 agent = KATAgent(
     from_="07012341234",
@@ -328,7 +328,7 @@ async def on_start(call):
 ## 발신 (Outbound Call)
 
 ```python
-from kat.agent import KATAgent, OpenAIRealtime
+from koreaaitel.agent import KATAgent, OpenAIRealtime
 import asyncio
 
 async def main():
@@ -380,7 +380,7 @@ finally:
 
 SDK ID 연결은 발신 전용입니다. 계정의 기존 번호로 수신하는 에이전트는 `from_`을 사용하고, 공용 010이 필요한 통화에만 `await agent.call(to, caller_id_mode="shared-010")`을 호출하세요. 그때 `call.from_number`에는 기존 계정 번호, `call.presented_from`에는 이번 통화에 배정된 공용 010이 들어갑니다.
 
-설정을 딕셔너리로 보관할 때는 `kat.agent.KATAgentOptions`를 사용하세요. REST의 `client.calls.create()`에 넘길 공용 010 요청은 `kat.types.Shared010CallCreateParams`로 선언할 수 있습니다. 타입 검사기가 연결 대상 누락과 동시에 사용할 수 없는 옵션을 확인합니다.
+설정을 딕셔너리로 보관할 때는 `koreaaitel.agent.KATAgentOptions`를 사용하세요. REST의 `client.calls.create()`에 넘길 공용 010 요청은 `koreaaitel.types.Shared010CallCreateParams`로 선언할 수 있습니다. 타입 검사기가 연결 대상 누락과 동시에 사용할 수 없는 옵션을 확인합니다.
 
 ### 발신 결과 확인하기
 
@@ -425,7 +425,7 @@ async def on_failed(call, reason):
 프로세스가 이미 종료됐거나 다른 서버에서 결과를 확인해야 한다면 통화 조회 API 를 쓰세요.
 
 ```python
-from kat import AsyncKAT
+from koreaaitel import AsyncKAT
 
 async with AsyncKAT() as client:          # KAT_API_KEY / KAT_ACCOUNT_ID 사용
     call = await client.calls.get(session.call_id)
@@ -458,7 +458,7 @@ SDK 의 _active_sessions 에 callId 가 없습니다.
 ## 에러 처리
 
 ```python
-from kat.agent import AgentConnectionError, AgentError, KATAgent, OpenAIRealtime
+from koreaaitel.agent import AgentConnectionError, AgentError, KATAgent, OpenAIRealtime
 import asyncio
 
 agent = KATAgent(
@@ -490,5 +490,5 @@ asyncio.run(main())
 
 ```python
 import logging
-logging.getLogger("kat.agent").setLevel(logging.DEBUG)
+logging.getLogger("koreaaitel.agent").setLevel(logging.DEBUG)
 ```

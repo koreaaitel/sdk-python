@@ -1,7 +1,7 @@
 import httpx
 import pytest
 
-from kat._exceptions import (
+from koreaaitel._exceptions import (
     KATError,
     APIError,
     APIStatusError,

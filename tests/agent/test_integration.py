@@ -1,10 +1,10 @@
 """전체 Agent 컴포넌트 통합 테스트 (실제 서버 연결 없이)."""
 
 import pytest
-from kat.agent import KATAgent
-from kat.agent._session import CallSession
-from kat.agent._tool import ToolRegistry
-from kat.agent.pipeline.realtime._openai import OpenAIRealtime
+from koreaaitel.agent import KATAgent
+from koreaaitel.agent._session import CallSession
+from koreaaitel.agent._tool import ToolRegistry
+from koreaaitel.agent.pipeline.realtime._openai import OpenAIRealtime
 
 
 def _make_session(**kwargs):
@@ -86,7 +86,7 @@ async def test_call_session_lifecycle():
 
 
 def test_agent_with_mcp_servers():
-    from kat.agent.mcp import MCPServerStdio, MCPServerHTTP
+    from koreaaitel.agent.mcp import MCPServerStdio, MCPServerHTTP
 
     agent = KATAgent(
         api_key="sk_test",
@@ -102,14 +102,14 @@ def test_agent_with_mcp_servers():
 
 
 def test_all_imports():
-    from kat.agent import KATAgent, OpenAIRealtime, GeminiRealtime, Session
-    from kat.agent._tool import ToolRegistry
-    from kat.agent._session import CallSession
-    from kat.agent._audio import pcm16_to_ulaw, ulaw_to_pcm16
-    from kat.agent._control_ws import ControlWebSocket
-    from kat.agent._media_ws import MediaWebSocket
-    from kat.agent.pipeline import STT, LLM, TTS
-    from kat.agent.pipeline.realtime._openai import OpenAIRealtime, OpenAIRealtimeConfig
-    from kat.agent.pipeline.realtime._gemini import GeminiRealtime
-    from kat.agent.mcp import MCPServerHTTP, MCPServerStdio, MCPClient
+    from koreaaitel.agent import KATAgent, OpenAIRealtime, GeminiRealtime, Session
+    from koreaaitel.agent._tool import ToolRegistry
+    from koreaaitel.agent._session import CallSession
+    from koreaaitel.agent._audio import pcm16_to_ulaw, ulaw_to_pcm16
+    from koreaaitel.agent._control_ws import ControlWebSocket
+    from koreaaitel.agent._media_ws import MediaWebSocket
+    from koreaaitel.agent.pipeline import STT, LLM, TTS
+    from koreaaitel.agent.pipeline.realtime._openai import OpenAIRealtime, OpenAIRealtimeConfig
+    from koreaaitel.agent.pipeline.realtime._gemini import GeminiRealtime
+    from koreaaitel.agent.mcp import MCPServerHTTP, MCPServerStdio, MCPClient
     # All imports successful

@@ -16,8 +16,8 @@ import os
 
 import pytest
 
-from kat.agent import _deploy_checks as dc
-from kat.agent._health import start_health_server
+from koreaaitel.agent import _deploy_checks as dc
+from koreaaitel.agent._health import start_health_server
 
 
 @pytest.fixture
@@ -56,7 +56,7 @@ class TestMarkerLifecycle:
         import logging
 
         monkeypatch.setenv("KAT_READY_FILE", "/proc/1/nope/ready")
-        with caplog.at_level(logging.WARNING, logger="kat.agent"):
+        with caplog.at_level(logging.WARNING, logger="koreaaitel.agent"):
             dc.write_ready_marker()  # 예외가 나가면 안 된다
         # 조용히 넘어가면 프로브가 영영 안 붙는데 아무도 모른다.
         assert "readinessProbe" in caplog.text

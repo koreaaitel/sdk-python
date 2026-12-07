@@ -8,11 +8,11 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-pytest.importorskip("livekit.agents", reason="kat-sdk[livekit] 미설치")
+pytest.importorskip("livekit.agents", reason="koreaaitel[livekit] 미설치")
 
-from kat.agent._session import CallSession  # noqa: E402
-from kat.agent.livekit._session import _validate  # noqa: E402
-from kat.agent.livekit._toolset import KATPhoneTools  # noqa: E402
+from koreaaitel.agent._session import CallSession  # noqa: E402
+from koreaaitel.agent.livekit._session import _validate  # noqa: E402
+from koreaaitel.agent.livekit._toolset import KATPhoneTools  # noqa: E402
 
 
 def _make_call() -> CallSession:
@@ -290,7 +290,7 @@ async def test_hang_up_waits_for_farewell_playout() -> None:
 async def test_hang_up_playout_wait_has_a_cap(monkeypatch: pytest.MonkeyPatch) -> None:
     from livekit.agents.llm import StopResponse
 
-    from kat.agent.livekit import _toolset
+    from koreaaitel.agent.livekit import _toolset
 
     monkeypatch.setattr(_toolset, "HANG_UP_PLAYOUT_CAP_S", 0.05)
     tools = KATPhoneTools()
@@ -356,7 +356,7 @@ class _TurnCtx(_PlayoutCtx):
 
 async def test_tool_only_hang_up_survives_closed_call() -> None:
     """인사 도중 상대가 먼저 끊어 닫힌 회선이어도 뒤에서 끊는 태스크가 예외를 흘리지 않는다."""
-    from kat.agent.livekit._toolset import HANG_UP_FAREWELL_PROMPT
+    from koreaaitel.agent.livekit._toolset import HANG_UP_FAREWELL_PROMPT
 
     tools = KATPhoneTools()
     call = _make_call()
@@ -373,7 +373,7 @@ async def test_tool_only_hang_up_survives_closed_call() -> None:
 
 async def test_tool_only_hang_up_asks_for_farewell_and_hangs_up_after_the_turn() -> None:
     """파이프라인·OpenAI realtime: 인사를 시키고, 같은 발화(턴)가 다 재생된 뒤 끊는다."""
-    from kat.agent.livekit._toolset import HANG_UP_FAREWELL_PROMPT
+    from koreaaitel.agent.livekit._toolset import HANG_UP_FAREWELL_PROMPT
 
     tools = KATPhoneTools()
     call = _make_call()
@@ -392,7 +392,7 @@ async def test_auto_reply_realtime_waits_for_the_next_speech_then_hangs_up() -> 
     """도구 응답이 새 발화로 오는 realtime: 그 발화가 생기고 다 재생된 뒤 끊는다(LiveKit EndCallTool 과 같다)."""
     from types import SimpleNamespace
 
-    from kat.agent.livekit._toolset import HANG_UP_FAREWELL_PROMPT
+    from koreaaitel.agent.livekit._toolset import HANG_UP_FAREWELL_PROMPT
 
     tools = KATPhoneTools()
     call = _make_call()
@@ -414,7 +414,7 @@ async def test_auto_reply_realtime_waits_for_the_next_speech_then_hangs_up() -> 
 
 
 async def test_auto_reply_realtime_hangs_up_when_no_reply_comes(monkeypatch: pytest.MonkeyPatch) -> None:
-    from kat.agent.livekit import _toolset
+    from koreaaitel.agent.livekit import _toolset
 
     monkeypatch.setattr(_toolset, "HANG_UP_REPLY_CREATED_TIMEOUT_S", 0.05)
     tools = KATPhoneTools()
@@ -454,7 +454,7 @@ async def test_hang_up_waits_share_one_cap(monkeypatch: pytest.MonkeyPatch) -> N
     """단계 재생 대기가 상한을 다 쓰면 인사를 시키지 않고 끊는다 — 합계가 상한을 넘지 않는다."""
     from livekit.agents.llm import StopResponse
 
-    from kat.agent.livekit import _toolset
+    from koreaaitel.agent.livekit import _toolset
 
     monkeypatch.setattr(_toolset, "HANG_UP_PLAYOUT_CAP_S", 0.05)
     tools = KATPhoneTools()
@@ -466,7 +466,7 @@ async def test_hang_up_waits_share_one_cap(monkeypatch: pytest.MonkeyPatch) -> N
 
 
 def test_farewell_prompt_is_language_neutral_and_skips_a_repeated_goodbye() -> None:
-    from kat.agent.livekit._toolset import HANG_UP_FAREWELL_PROMPT
+    from koreaaitel.agent.livekit._toolset import HANG_UP_FAREWELL_PROMPT
 
     assert "same language as this conversation" in HANG_UP_FAREWELL_PROMPT
     assert "already said goodbye" in HANG_UP_FAREWELL_PROMPT
@@ -475,7 +475,7 @@ def test_farewell_prompt_is_language_neutral_and_skips_a_repeated_goodbye() -> N
 def test_replies_in_new_speech_reads_the_realtime_capability() -> None:
     from types import SimpleNamespace
 
-    from kat.agent.livekit._toolset import _replies_in_new_speech
+    from koreaaitel.agent.livekit._toolset import _replies_in_new_speech
 
     def ctx(auto: bool | None) -> SimpleNamespace:
         if auto is None:  # 파이프라인: realtime 세션이 없다

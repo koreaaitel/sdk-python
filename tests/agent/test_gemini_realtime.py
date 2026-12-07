@@ -4,7 +4,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from kat.agent.pipeline.realtime._gemini import GeminiRealtime
+from koreaaitel.agent.pipeline.realtime._gemini import GeminiRealtime
 
 
 def test_gemini_realtime_init():
@@ -209,7 +209,7 @@ def _capture_connect(session: GeminiRealtime) -> tuple[dict, AsyncMock]:
 )
 def test_default_tool_behavior_by_model(model, expected):
     """3.8-live 는 서버 기본값이 NON_BLOCKING 이라 BLOCKING 을 명시하고, ET 는 NON_BLOCKING 만 받는다."""
-    from kat.agent.pipeline.realtime._gemini import default_tool_behavior
+    from koreaaitel.agent.pipeline.realtime._gemini import default_tool_behavior
 
     assert default_tool_behavior(model) == expected
 
@@ -320,7 +320,7 @@ async def test_tool_behavior_reaches_connect_config():
 
 
 def test_api_version_reaches_genai_client(monkeypatch):
-    import kat.agent.pipeline.realtime._gemini as mod
+    import koreaaitel.agent.pipeline.realtime._gemini as mod
 
     seen: dict = {}
 
@@ -343,7 +343,7 @@ from types import SimpleNamespace
 
 from google.genai import types as genai_types
 
-from kat.agent._tool import ToolRegistry
+from koreaaitel.agent._tool import ToolRegistry
 
 
 def _runtime_session(model: str = "gemini-3.8-live", **kwargs) -> GeminiRealtime:
@@ -400,7 +400,7 @@ def test_registry_rejects_bad_behavior_or_scheduling():
 
 
 def test_agent_tool_decorator_both_forms():
-    from kat.agent import KATAgent
+    from koreaaitel.agent import KATAgent
 
     agent = KATAgent(
         api_key="ck_test",

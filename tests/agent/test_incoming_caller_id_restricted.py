@@ -2,10 +2,10 @@
 from unittest.mock import AsyncMock
 
 import pytest
-from kat.agent import KATAgent
-from kat.agent._session import CallSession
-from kat.agent.pipeline.realtime._openai import OpenAIRealtime
-from kat.types.call import Call
+from koreaaitel.agent import KATAgent
+from koreaaitel.agent._session import CallSession
+from koreaaitel.agent.pipeline.realtime._openai import OpenAIRealtime
+from koreaaitel.types.call import Call
 
 
 def _agent() -> KATAgent:

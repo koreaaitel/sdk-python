@@ -42,7 +42,7 @@ async def search_products(
 `tool_config`로 도구 실행 시 동작을 설정합니다.
 
 ```python
-from kat.agent import KATAgent, ToolConfig
+from koreaaitel.agent import KATAgent, ToolConfig
 
 agent = KATAgent(
     from_="07012341234",
@@ -105,7 +105,7 @@ Agent는 통화 제어를 위한 내장 도구를 기본 제공합니다. `Built
 ### 사용법
 
 ```python
-from kat.agent import KATAgent, BuiltinTool
+from koreaaitel.agent import KATAgent, BuiltinTool
 
 # 기본: 모든 내장 도구 활성화
 agent = KATAgent(

@@ -4,7 +4,7 @@
 LiveKit 서버도 SIP 도 없이, 관용적인 LiveKit 코드를 실제 KAT 번호에 얹는다.
 
 ── 설치 ──────────────────────────────────────────────────────────
-    pip install 'kat-sdk[livekit]'
+    pip install 'koreaaitel[livekit]'
     pip install 'livekit-plugins-openai'
     pip install 'livekit-plugins-xai'        # xAI TTS 를 쓸 때
     pip install 'livekit-plugins-cartesia'   # Cartesia TTS 를 쓸 때
@@ -39,8 +39,8 @@ import os
 from livekit.agents import Agent, AgentSession, RunContext, function_tool
 from livekit.plugins import openai
 
-from kat.agent import KATAgent
-from kat.agent.livekit import LiveKitSession
+from koreaaitel.agent import KATAgent
+from koreaaitel.agent.livekit import LiveKitSession
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("livekit-example")

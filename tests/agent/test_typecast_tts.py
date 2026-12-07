@@ -5,9 +5,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from kat.agent._session import CallSession
-from kat.agent.pipeline import PipelineSession, SpeechEvent, TypecastTTS
-from kat.agent.pipeline.tts import _typecast
+from koreaaitel.agent._session import CallSession
+from koreaaitel.agent.pipeline import PipelineSession, SpeechEvent, TypecastTTS
+from koreaaitel.agent.pipeline.tts import _typecast
 
 
 def _wav(pcm, *, rate=32000, data_size=0xFFFFFFFF):

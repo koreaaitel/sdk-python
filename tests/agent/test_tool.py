@@ -1,6 +1,6 @@
 # tests/agent/test_tool.py
 import pytest
-from kat.agent._tool import ToolRegistry
+from koreaaitel.agent._tool import ToolRegistry
 
 
 def test_function_tool_decorator():
@@ -75,7 +75,7 @@ def test_tool_with_optional_params():
 # --- MCP Integration Tests ---
 
 from unittest.mock import AsyncMock, MagicMock
-from kat._exceptions import AgentError
+from koreaaitel._exceptions import AgentError
 
 
 def _make_mock_client(tools=None):

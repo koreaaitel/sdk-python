@@ -5,7 +5,7 @@ STT, LLM, TTS 제공자를 직접 구현하여 파이프라인 모드에서 사�
 ## Protocol 정의
 
 ```python
-from kat.agent.pipeline import STT, LLM, TTS, SpeechEvent
+from koreaaitel.agent.pipeline import STT, LLM, TTS, SpeechEvent
 ```
 
 ### SpeechEvent
@@ -50,7 +50,7 @@ class STT(Protocol):
 ```python
 import asyncio
 from typing import AsyncIterator
-from kat.agent.pipeline import SpeechEvent
+from koreaaitel.agent.pipeline import SpeechEvent
 
 class WhisperSTT:
     def __init__(self, model: str = "whisper-1"):
@@ -294,11 +294,11 @@ def sample_rate(self) -> int:
 ## 제공자 조합 예시
 
 ```python
-from kat.agent import KATAgent
-from kat.agent.pipeline import PipelineSession, DeepgramSTT
+from koreaaitel.agent import KATAgent
+from koreaaitel.agent.pipeline import PipelineSession, DeepgramSTT
 
 # Deepgram STT + Anthropic Claude LLM + Google TTS
-from kat.agent.pipeline import AnthropicLLM
+from koreaaitel.agent.pipeline import AnthropicLLM
 
 agent = KATAgent(
     from_="07012341234",

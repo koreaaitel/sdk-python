@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - 'src/kat/_version.py'
+      - 'src/koreaaitel/_version.py'
 
 jobs:
   test:
@@ -32,7 +32,7 @@ jobs:
       - name: Extract version
         id: version
         run: |
-          VERSION=$(python -c "exec(open('src/kat/_version.py').read()); print(__version__)")
+          VERSION=$(python -c "exec(open('src/koreaaitel/_version.py').read()); print(__version__)")
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
       - run: pip install build

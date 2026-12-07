@@ -14,17 +14,17 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-livekit_agents = pytest.importorskip("livekit.agents", reason="kat-sdk[livekit] 미설치")
+livekit_agents = pytest.importorskip("livekit.agents", reason="koreaaitel[livekit] 미설치")
 
 from livekit import rtc  # noqa: E402
 from livekit.agents import Agent, AgentSession  # noqa: E402
 from livekit.agents.voice import io  # noqa: E402
 from livekit.agents.voice.transcription import TranscriptSynchronizer  # noqa: E402
 
-from kat.agent._audio import pcm16_to_ulaw  # noqa: E402
-from kat.agent._session import CallSession  # noqa: E402
-from kat.agent.livekit import _io  # noqa: E402
-from kat.agent.livekit._io import (  # noqa: E402
+from koreaaitel.agent._audio import pcm16_to_ulaw  # noqa: E402
+from koreaaitel.agent._session import CallSession  # noqa: E402
+from koreaaitel.agent.livekit import _io  # noqa: E402
+from koreaaitel.agent.livekit._io import (  # noqa: E402
     FRAME_BYTES,
     SAMPLE_RATE,
     KATAudioInput,

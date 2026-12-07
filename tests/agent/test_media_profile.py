@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from kat.agent._media_ws import parse_start_event
-from kat.agent.media import MediaProfile
+from koreaaitel.agent._media_ws import parse_start_event
+from koreaaitel.agent.media import MediaProfile
 
 
 @pytest.mark.parametrize(
@@ -53,7 +53,7 @@ async def test_websocket_gates_prewarm_audio_until_start_format_is_validated(mat
 
     from aiohttp import WSMsgType, web
 
-    from kat.agent._media_ws import MediaWebSocket
+    from koreaaitel.agent._media_ws import MediaWebSocket
 
     observed = []
 

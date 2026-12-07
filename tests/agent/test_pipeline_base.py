@@ -1,7 +1,7 @@
 # tests/agent/test_pipeline_base.py
 import pytest
 from typing import AsyncIterator
-from kat.agent.pipeline._base import STT, TTS
+from koreaaitel.agent.pipeline._base import STT, TTS
 
 
 @pytest.mark.asyncio
