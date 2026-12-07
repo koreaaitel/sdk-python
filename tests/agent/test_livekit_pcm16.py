@@ -12,9 +12,9 @@ pytest.importorskip("livekit.agents")
 from livekit import rtc
 from livekit.agents import Agent, AgentSession
 
-from clawops.agent.livekit import LiveKitSession, _io
-from clawops.agent.livekit._io import ClawOpsAudioInput, ClawOpsAudioOutput
-from clawops.agent.media import MediaProfile
+from kat.agent.livekit import LiveKitSession, _io
+from kat.agent.livekit._io import KATAudioInput, KATAudioOutput
+from kat.agent.media import MediaProfile
 from tests.agent.test_livekit_io import _FakeMediaWs, _make_call, _sent_chunks
 
 P = MediaProfile.PCM_S16LE_16000
@@ -32,8 +32,8 @@ def tone(seconds=1):
 async def test_one_second_5khz_roundtrip_is_bit_exact_without_downsampling():
     pcm = tone()
     call = _make_call(_FakeMediaWs())
-    out = ClawOpsAudioOutput(call, media_profile=P)
-    src = ClawOpsAudioInput(media_profile=P)
+    out = KATAudioOutput(call, media_profile=P)
+    src = KATAudioInput(media_profile=P)
     events = []
     out.on("playback_finished", events.append)
     try:
@@ -66,7 +66,7 @@ async def test_one_second_5khz_roundtrip_is_bit_exact_without_downsampling():
 async def test_partial_sample_aligned_tail_uses_pcm_silence(monkeypatch, pad):
     monkeypatch.setattr(_io, "_TAIL_PAD", pad)
     call = _make_call(_FakeMediaWs())
-    out = ClawOpsAudioOutput(call, media_profile=P)
+    out = KATAudioOutput(call, media_profile=P)
     try:
         pcm = tone()[:642]
         await out.capture_frame(frame(pcm))
@@ -84,7 +84,7 @@ async def test_pause_resume_rewinds_by_time_not_byte_rate(monkeypatch):
     now = [100.0]
     monkeypatch.setattr(_io.time, "monotonic", lambda: now[0])
     call = _make_call(_FakeMediaWs())
-    out = ClawOpsAudioOutput(call, pause=True, media_profile=P)
+    out = KATAudioOutput(call, pause=True, media_profile=P)
     pcm = tone()
     try:
         await out.capture_frame(frame(pcm))
@@ -102,7 +102,7 @@ async def test_pause_resume_rewinds_by_time_not_byte_rate(monkeypatch):
 
 
 async def test_pcm_input_rejects_odd_bytes_and_legacy_entry_point():
-    src = ClawOpsAudioInput(media_profile=P)
+    src = KATAudioInput(media_profile=P)
     with pytest.raises(ValueError, match="complete samples"):
         src.push_audio(b"\0")
     with pytest.raises(ValueError, match="push_ulaw"):
@@ -112,7 +112,7 @@ async def test_pcm_input_rejects_odd_bytes_and_legacy_entry_point():
 @pytest.mark.parametrize("rate,channels", [(8000, 1), (16000, 2)])
 async def test_wrong_livekit_frame_rejected_before_playback(rate, channels):
     call = _make_call()
-    out = ClawOpsAudioOutput(call, media_profile=P)
+    out = KATAudioOutput(call, media_profile=P)
     try:
         bad = rtc.AudioFrame(
             data=b"\0" * 640 * channels, sample_rate=rate, num_channels=channels, samples_per_channel=320
@@ -151,8 +151,8 @@ async def test_24khz_profile_roundtrips_10khz_bit_exact():
     samples = [round(10000 * math.sin(2 * math.pi * 10000 * i / 24000)) for i in range(24000)]
     pcm = struct.pack(f"<{len(samples)}h", *samples)
     call = _make_call(_FakeMediaWs())
-    out = ClawOpsAudioOutput(call, media_profile=p24)
-    src = ClawOpsAudioInput(media_profile=p24)
+    out = KATAudioOutput(call, media_profile=p24)
+    src = KATAudioInput(media_profile=p24)
     assert out.sample_rate == 24000
     await out.capture_frame(rtc.AudioFrame(data=pcm, sample_rate=24000, num_channels=1, samples_per_channel=24000))
     out.flush()

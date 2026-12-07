@@ -1,7 +1,7 @@
 """카카오 알림톡 발송 — 채널 찾기 → 템플릿 고르기 → 발송.
 
 실행:
-    CLAWOPS_API_KEY=sk_... CLAWOPS_ACCOUNT_ID=AC... python examples/kakao_ata_send.py 01012345678
+    KAT_API_KEY=sk_... KAT_ACCOUNT_ID=AC... python examples/kakao_ata_send.py 01012345678
 
 알림톡은 **검수된 템플릿**으로만 나갑니다. 본문을 요청으로 쓰는 게 아니라,
 승인된 템플릿에 변수를 채워 보냅니다. 채널 연결과 템플릿 검수는 콘솔에서
@@ -12,11 +12,11 @@ from __future__ import annotations
 
 import sys
 
-from clawops import BadRequestError, ClawOps, UnprocessableEntityError
+from kat import BadRequestError, KAT, UnprocessableEntityError
 
 
 def main(to: str) -> None:
-    client = ClawOps()  # CLAWOPS_API_KEY / CLAWOPS_ACCOUNT_ID
+    client = KAT()  # KAT_API_KEY / KAT_ACCOUNT_ID
 
     # ── 1. 연결된 채널 ────────────────────────────────────────
     # list() 는 저장된 연결 정보를 그대로 준다(빠르다). 카카오 쪽 상태까지
@@ -78,7 +78,7 @@ def main(to: str) -> None:
     print(f"조회: {fetched.message_id} {fetched.status}")
 
 
-def _pick_sender(client: ClawOps) -> str:
+def _pick_sender(client: KAT) -> str:
     """계정에 등록된 번호 하나를 발신번호로 쓴다."""
     numbers = client.numbers.list()
     if not numbers:

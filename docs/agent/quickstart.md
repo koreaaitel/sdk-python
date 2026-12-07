@@ -4,31 +4,31 @@
 
 ```bash
 # 기본 (OpenAI Realtime 모드)
-pip install "koreaaitel[agent,openai]"
+pip install "kat-sdk[agent,openai]"
 
 # 파이프라인 모드
-pip install "koreaaitel[agent,deepgram,elevenlabs,openai]"    # OpenAI LLM
-pip install "koreaaitel[agent,deepgram,elevenlabs,anthropic-llm]"  # Anthropic LLM
-pip install "koreaaitel[agent,deepgram,elevenlabs,gemini]"    # Gemini LLM
-pip install "koreaaitel[agent,deepgram,elevenlabs,ollama]"        # Ollama (로컬)
+pip install "kat-sdk[agent,deepgram,elevenlabs,openai]"    # OpenAI LLM
+pip install "kat-sdk[agent,deepgram,elevenlabs,anthropic-llm]"  # Anthropic LLM
+pip install "kat-sdk[agent,deepgram,elevenlabs,gemini]"    # Gemini LLM
+pip install "kat-sdk[agent,deepgram,elevenlabs,ollama]"        # Ollama (로컬)
 
 # MCP 서버 지원 포함
-pip install "koreaaitel[agent,mcp]"
+pip install "kat-sdk[agent,mcp]"
 
 # 전체 설치
-pip install "koreaaitel[agent-all]"
+pip install "kat-sdk[agent-all]"
 
 # LiveKit Agents 실행 — docs/agent/livekit.md 참조
-pip install "koreaaitel[livekit]"
+pip install "kat-sdk[livekit]"
 ```
 
-Python 코드는 `import koreaaitel`, 환경변수는 `KOREAAITEL_*` 를 씁니다. 이전 이름(`pip install clawops`·`import clawops`·`CLAWOPS_*`)도 그대로 동작합니다.
+Python 코드는 `import kat`, 환경변수는 `KAT_*` 를 씁니다. 1.0 에서 패키지 이름이 바뀌었습니다 — 이전 패키지(`clawops`·`koreaaitel`)에서 옮기는 법은 CHANGELOG 의 1.0.0 항목을 보세요. 이전 환경변수(`KOREAAITEL_*`·`CLAWOPS_*`)는 계속 읽습니다.
 
 ## 환경변수
 
 ```bash
-export KOREAAITEL_API_KEY="sk_..."
-export KOREAAITEL_ACCOUNT_ID="AC..."
+export KAT_API_KEY="sk_..."
+export KAT_ACCOUNT_ID="AC..."
 export OPENAI_API_KEY="sk-..."           # OpenAI Realtime / OpenAILLM
 export ANTHROPIC_API_KEY="..."           # AnthropicLLM
 export GOOGLE_API_KEY="..."              # Gemini Realtime / GeminiLLM (Google AI)
@@ -50,10 +50,10 @@ export ELEVENLABS_API_KEY="..."          # Pipeline: ElevenLabsTTS
 ## 최소 예제
 
 ```python
-from koreaaitel.agent import ClawOpsAgent, OpenAIRealtime
+from kat.agent import KATAgent, OpenAIRealtime
 import asyncio
 
-agent = ClawOpsAgent(
+agent = KATAgent(
     from_="07012341234",
     session=OpenAIRealtime(
         system_prompt="친절한 고객센터 상담원입니다.",
@@ -68,9 +68,9 @@ asyncio.run(agent.serve())  # Ctrl+C로 종료
 ## 설정 옵션
 
 ```python
-from koreaaitel.agent import ClawOpsAgent, OpenAIRealtime
+from kat.agent import KATAgent, OpenAIRealtime
 
-agent = ClawOpsAgent(
+agent = KATAgent(
     # 필수
     from_="07012341234",
     session=OpenAIRealtime(
@@ -103,9 +103,9 @@ agent = ClawOpsAgent(
 ### Gemini Realtime 사용 시
 
 ```python
-from koreaaitel.agent import ClawOpsAgent, GeminiRealtime
+from kat.agent import KATAgent, GeminiRealtime
 
-agent = ClawOpsAgent(
+agent = KATAgent(
     from_="07012341234",
     session=GeminiRealtime(
         system_prompt="상담원입니다.",
@@ -123,9 +123,9 @@ Gemini Live API의 음성 감지 세부 설정을 `realtime_input_config`로 전
 구조는 [google-genai SDK의 `RealtimeInputConfig`](https://ai.google.dev/gemini-api/docs/live-api/capabilities#configure-automatic-vad)를 그대로 따릅니다.
 
 ```python
-from koreaaitel.agent import ClawOpsAgent, GeminiRealtime
+from kat.agent import KATAgent, GeminiRealtime
 
-agent = ClawOpsAgent(
+agent = KATAgent(
     from_="07012341234",
     session=GeminiRealtime(
         system_prompt="상담원입니다.",
@@ -159,7 +159,7 @@ session=GeminiRealtime(
     model="gemini-3.8-live",
     input_audio_transcription={
         "language_codes": ["ko-KR"],
-        "custom_vocabulary": ["클로옵스", "ClawOps"],
+        "custom_vocabulary": ["클로옵스", "KAT"],
     },
 )
 ```
@@ -244,7 +244,7 @@ session=GeminiRealtime(
 `gemini-3.8-live-extended-thinking` 은 비동기 도구 실행만 가능해, 도구 결과를 기다리는 동안 모델이
 말할 수 있습니다. 도구를 쓰는 전화 에이전트에는 `gemini-3.8-live` 를 권장합니다.
 
-타이밍 문제를 보고할 때는 `CLAWOPS_GEMINI_DEBUG=1` 로 띄워 `[gemini-trace]` 로그를 함께 보내 주세요.
+타이밍 문제를 보고할 때는 `KAT_GEMINI_DEBUG=1` 로 띄워 `[gemini-trace]` 로그를 함께 보내 주세요.
 
 #### 도구별 비동기 실행 (`behavior`·`scheduling`)
 
@@ -328,11 +328,11 @@ async def on_start(call):
 ## 발신 (Outbound Call)
 
 ```python
-from koreaaitel.agent import ClawOpsAgent, OpenAIRealtime
+from kat.agent import KATAgent, OpenAIRealtime
 import asyncio
 
 async def main():
-    agent = ClawOpsAgent(
+    agent = KATAgent(
         from_="07012345678",
         session=OpenAIRealtime(
             system_prompt="예약 확인 도우미입니다.",
@@ -366,7 +366,7 @@ asyncio.run(main())
 공용 010 발신 권한이 있는 계정에서 `from_`을 생략하고, 에이전트를 식별할 `sdk_agent_id`를 지정하세요. 같은 에이전트는 재시작해도 같은 ID를 사용합니다. ID는 영문자 또는 숫자로 시작하며 영문자, 숫자, 밑줄, 하이픈을 1~64자까지 쓸 수 있습니다.
 
 ```python
-agent = ClawOpsAgent(
+agent = KATAgent(
     sdk_agent_id="reservations",
     session=OpenAIRealtime(system_prompt="예약 확인 도우미입니다."),
 )
@@ -380,7 +380,7 @@ finally:
 
 SDK ID 연결은 발신 전용입니다. 계정의 기존 번호로 수신하는 에이전트는 `from_`을 사용하고, 공용 010이 필요한 통화에만 `await agent.call(to, caller_id_mode="shared-010")`을 호출하세요. 그때 `call.from_number`에는 기존 계정 번호, `call.presented_from`에는 이번 통화에 배정된 공용 010이 들어갑니다.
 
-설정을 딕셔너리로 보관할 때는 `koreaaitel.agent.ClawOpsAgentOptions`를 사용하세요. REST의 `client.calls.create()`에 넘길 공용 010 요청은 `clawops.types.Shared010CallCreateParams`로 선언할 수 있습니다. 타입 검사기가 연결 대상 누락과 동시에 사용할 수 없는 옵션을 확인합니다.
+설정을 딕셔너리로 보관할 때는 `kat.agent.KATAgentOptions`를 사용하세요. REST의 `client.calls.create()`에 넘길 공용 010 요청은 `kat.types.Shared010CallCreateParams`로 선언할 수 있습니다. 타입 검사기가 연결 대상 누락과 동시에 사용할 수 없는 옵션을 확인합니다.
 
 ### 발신 결과 확인하기
 
@@ -425,9 +425,9 @@ async def on_failed(call, reason):
 프로세스가 이미 종료됐거나 다른 서버에서 결과를 확인해야 한다면 통화 조회 API 를 쓰세요.
 
 ```python
-from koreaaitel import AsyncClawOps
+from kat import AsyncKAT
 
-async with AsyncClawOps() as client:          # KOREAAITEL_API_KEY / KOREAAITEL_ACCOUNT_ID 사용
+async with AsyncKAT() as client:          # KAT_API_KEY / KAT_ACCOUNT_ID 사용
     call = await client.calls.get(session.call_id)
     print(call.status)                        # ended_status 와 같은 값
 ```
@@ -458,10 +458,10 @@ SDK 의 _active_sessions 에 callId 가 없습니다.
 ## 에러 처리
 
 ```python
-from koreaaitel.agent import AgentConnectionError, AgentError, ClawOpsAgent, OpenAIRealtime
+from kat.agent import AgentConnectionError, AgentError, KATAgent, OpenAIRealtime
 import asyncio
 
-agent = ClawOpsAgent(
+agent = KATAgent(
     from_="07012341234",
     session=OpenAIRealtime(
         system_prompt="상담원입니다.",
@@ -490,5 +490,5 @@ asyncio.run(main())
 
 ```python
 import logging
-logging.getLogger("clawops.agent").setLevel(logging.DEBUG)
+logging.getLogger("kat.agent").setLevel(logging.DEBUG)
 ```

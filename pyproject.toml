@@ -3,9 +3,9 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "clawops"
+name = "kat-sdk"
 dynamic = ["version"]
-description = "Official Python SDK for 한국AI통신 (koreaaitel.com, operated by TeamLearners Inc.): Korean 070 phone numbers, voice calls, and messaging API for AI agents"
+description = "KAT — official Python SDK for 한국AI통신 (koreaaitel.com, operated by TeamLearners Inc.): Korean 070 phone numbers, voice calls, and messaging API for AI agents"
 readme = "README.md"
 license = "Apache-2.0"
 requires-python = ">=3.9"
@@ -34,10 +34,10 @@ Documentation = "https://docs.koreaaitel.com"
 Repository = "https://github.com/koreaaitel/sdk-python"
 
 [tool.hatch.version]
-path = "src/clawops/_version.py"
+path = "src/kat/_version.py"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/clawops", "src/koreaaitel"]
+packages = ["src/kat"]
 
 [project.optional-dependencies]
 dev = [
@@ -59,35 +59,35 @@ dev = [
 # Agent
 agent = ["aiohttp>=3.9.0,<4"]
 # OpenAI Realtime 은 websocket 전송을 위해 openai[realtime] extra 가 필요하다.
-openai = ["clawops[agent]", "openai[realtime]>=2.0.0"]
-anthropic-llm = ["clawops[agent]", "anthropic>=0.40.0"]
-gemini = ["clawops[agent]", "google-genai>=2.13.0"]
-ollama = ["clawops[agent]", "openai>=1.0.0"]
-mistral = ["clawops[agent]", "openai>=1.0.0"]
-groq = ["clawops[agent]", "openai>=1.0.0"]
-perplexity = ["clawops[agent]", "openai>=1.0.0"]
-together = ["clawops[agent]", "openai>=1.0.0"]
-fireworks = ["clawops[agent]", "openai>=1.0.0"]
-deepseek = ["clawops[agent]", "openai>=1.0.0"]
-xai = ["clawops[agent]", "openai>=1.0.0"]
-deepgram = ["clawops[agent]", "deepgram-sdk>=3.0.0"]
-elevenlabs = ["clawops[agent]", "elevenlabs>=1.0.0"]
-google-tts = ["clawops[agent]", "google-cloud-texttospeech>=2.0.0"]
-# LiveKit Agents 를 ClawOps 전화망에 얹는다 (room 없이).
+openai = ["kat-sdk[agent]", "openai[realtime]>=2.0.0"]
+anthropic-llm = ["kat-sdk[agent]", "anthropic>=0.40.0"]
+gemini = ["kat-sdk[agent]", "google-genai>=2.13.0"]
+ollama = ["kat-sdk[agent]", "openai>=1.0.0"]
+mistral = ["kat-sdk[agent]", "openai>=1.0.0"]
+groq = ["kat-sdk[agent]", "openai>=1.0.0"]
+perplexity = ["kat-sdk[agent]", "openai>=1.0.0"]
+together = ["kat-sdk[agent]", "openai>=1.0.0"]
+fireworks = ["kat-sdk[agent]", "openai>=1.0.0"]
+deepseek = ["kat-sdk[agent]", "openai>=1.0.0"]
+xai = ["kat-sdk[agent]", "openai>=1.0.0"]
+deepgram = ["kat-sdk[agent]", "deepgram-sdk>=3.0.0"]
+elevenlabs = ["kat-sdk[agent]", "elevenlabs>=1.0.0"]
+google-tts = ["kat-sdk[agent]", "google-cloud-texttospeech>=2.0.0"]
+# LiveKit Agents 를 KAT 전화망에 얹는다 (room 없이).
 # LLM/STT/TTS 플러그인은 유저가 직접 단다: livekit-agents[openai,cartesia] 등.
 # agent-all 에는 넣지 않는다 — livekit 은 ~208MB 네이티브 바이너리를 끌어오고
 # Alpine(musllinux) 휠이 없어서, 원치 않는 소비자에게 강제할 수 없다 (ollama 와 동일).
-livekit = ["clawops[agent]", "livekit-agents>=1.6.5"]
-mcp = ["clawops[agent]", "mcp>=1.0.0"]
+livekit = ["kat-sdk[agent]", "livekit-agents>=1.6.5"]
+mcp = ["kat-sdk[agent]", "mcp>=1.0.0"]
 tracing = ["opentelemetry-api>=1.20.0"]
 agent-all = [
-    "clawops[openai]",
-    "clawops[anthropic-llm]",
-    "clawops[gemini]",
-    "clawops[deepgram]",
-    "clawops[elevenlabs]",
-    "clawops[mcp]",
-    "clawops[tracing]",
+    "kat-sdk[openai]",
+    "kat-sdk[anthropic-llm]",
+    "kat-sdk[gemini]",
+    "kat-sdk[deepgram]",
+    "kat-sdk[elevenlabs]",
+    "kat-sdk[mcp]",
+    "kat-sdk[tracing]",
 ]
 
 [tool.pytest.ini_options]

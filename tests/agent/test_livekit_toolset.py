@@ -1,4 +1,4 @@
-"""ClawOpsPhoneTools + LiveKitSession 검증 가드 테스트."""
+"""KATPhoneTools + LiveKitSession 검증 가드 테스트."""
 
 from __future__ import annotations
 
@@ -8,11 +8,11 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-pytest.importorskip("livekit.agents", reason="clawops[livekit] 미설치")
+pytest.importorskip("livekit.agents", reason="kat-sdk[livekit] 미설치")
 
-from clawops.agent._session import CallSession  # noqa: E402
-from clawops.agent.livekit._session import _validate  # noqa: E402
-from clawops.agent.livekit._toolset import ClawOpsPhoneTools  # noqa: E402
+from kat.agent._session import CallSession  # noqa: E402
+from kat.agent.livekit._session import _validate  # noqa: E402
+from kat.agent.livekit._toolset import KATPhoneTools  # noqa: E402
 
 
 def _make_call() -> CallSession:
@@ -85,7 +85,7 @@ async def test_transfer_rejects_bad_destination_type_before_firing() -> None:
     ensure_future 는 즉시 반환하므로 인자 오류가 future 안에서 조용히 터진다.
     여기서는 transfer_fn 이 아예 호출되지 않아야 한다.
     """
-    tools = ClawOpsPhoneTools()
+    tools = KATPhoneTools()
     call = _make_call()
     tools.set_call(call)
 
@@ -96,7 +96,7 @@ async def test_transfer_rejects_bad_destination_type_before_firing() -> None:
 
 
 async def test_transfer_rejects_empty_to() -> None:
-    tools = ClawOpsPhoneTools()
+    tools = KATPhoneTools()
     call = _make_call()
     tools.set_call(call)
 
@@ -107,7 +107,7 @@ async def test_transfer_rejects_empty_to() -> None:
 
 
 async def test_transfer_valid_args_fires() -> None:
-    tools = ClawOpsPhoneTools()
+    tools = KATPhoneTools()
     call = _make_call()
     tools.set_call(call)
 
@@ -124,7 +124,7 @@ async def test_transfer_forwards_caller_id_mode() -> None:
     0.45.0 에서 CallSession.transfer 와 내장 도구 스키마에는 caller_id_mode 를 넣었는데
     이 파일만 빠져 있었다. LiveKit 을 쓰는 사용자만 조용히 이 기능이 없는 상태가 된다.
     """
-    tools = ClawOpsPhoneTools()
+    tools = KATPhoneTools()
     call = _make_call()
     tools.set_call(call)
 
@@ -139,7 +139,7 @@ async def test_transfer_forwards_caller_id_mode() -> None:
 
 async def test_transfer_rejects_bad_caller_id_mode_before_firing() -> None:
     """서버는 모르는 값을 조용히 무시한다 — 오타면 켠 줄 알고 계정 번호가 나간다."""
-    tools = ClawOpsPhoneTools()
+    tools = KATPhoneTools()
     call = _make_call()
     tools.set_call(call)
 
@@ -150,7 +150,7 @@ async def test_transfer_rejects_bad_caller_id_mode_before_firing() -> None:
 
 
 async def test_tool_before_call_bound_errors_cleanly() -> None:
-    tools = ClawOpsPhoneTools()
+    tools = KATPhoneTools()
     with pytest.raises(RuntimeError, match="연결되지 않았"):
         await tools._hang_up(None)
 
@@ -171,7 +171,7 @@ class _Ctx:
 
 
 async def test_transfer_return_waits_and_tells_the_model() -> None:
-    tools = ClawOpsPhoneTools()
+    tools = KATPhoneTools()
     call = _make_call()
     result: asyncio.Future = asyncio.get_running_loop().create_future()
 
@@ -195,7 +195,7 @@ async def test_transfer_return_waits_and_tells_the_model() -> None:
 
 
 async def test_transfer_return_failure_is_reported_as_error() -> None:
-    tools = ClawOpsPhoneTools()
+    tools = KATPhoneTools()
     call = _make_call()
     call._transfer_fn = AsyncMock(side_effect=RuntimeError("boom"))
     tools.set_call(call)
@@ -208,7 +208,7 @@ async def test_transfer_return_after_interruption_does_not_start() -> None:
         def disallow_interruptions(self) -> None:
             raise RuntimeError("already interrupted")
 
-    tools = ClawOpsPhoneTools()
+    tools = KATPhoneTools()
     call = _make_call()
     tools.set_call(call)
     result = await tools._transfer_call(_Interrupted(), to="01012345678", after_transfer="return")
@@ -219,7 +219,7 @@ async def test_transfer_return_after_interruption_does_not_start() -> None:
 async def test_transfer_return_ending_call_skips_the_reply() -> None:
     from livekit.agents.llm import StopResponse
 
-    tools = ClawOpsPhoneTools()
+    tools = KATPhoneTools()
     call = _make_call()
     call._transfer_fn = AsyncMock(return_value={"status": "canceled"})
     tools.set_call(call)
@@ -228,7 +228,7 @@ async def test_transfer_return_ending_call_skips_the_reply() -> None:
 
 
 async def test_transfer_return_connection_loss_restores_interruptions() -> None:
-    tools = ClawOpsPhoneTools()
+    tools = KATPhoneTools()
     call = _make_call()
     never: asyncio.Future = asyncio.get_running_loop().create_future()
 
@@ -271,7 +271,7 @@ class _PlayoutCtx:
 async def test_hang_up_waits_for_farewell_playout() -> None:
     from livekit.agents.llm import StopResponse
 
-    tools = ClawOpsPhoneTools()
+    tools = KATPhoneTools()
     call = _make_call()
     tools.set_call(call)
     ctx = _PlayoutCtx()
@@ -290,10 +290,10 @@ async def test_hang_up_waits_for_farewell_playout() -> None:
 async def test_hang_up_playout_wait_has_a_cap(monkeypatch: pytest.MonkeyPatch) -> None:
     from livekit.agents.llm import StopResponse
 
-    from clawops.agent.livekit import _toolset
+    from kat.agent.livekit import _toolset
 
     monkeypatch.setattr(_toolset, "HANG_UP_PLAYOUT_CAP_S", 0.05)
-    tools = ClawOpsPhoneTools()
+    tools = KATPhoneTools()
     call = _make_call()
     tools.set_call(call)
 
@@ -303,7 +303,7 @@ async def test_hang_up_playout_wait_has_a_cap(monkeypatch: pytest.MonkeyPatch) -
 
 
 async def test_hang_up_skipped_when_caller_already_interrupted() -> None:
-    tools = ClawOpsPhoneTools()
+    tools = KATPhoneTools()
     call = _make_call()
     tools.set_call(call)
 
@@ -356,9 +356,9 @@ class _TurnCtx(_PlayoutCtx):
 
 async def test_tool_only_hang_up_survives_closed_call() -> None:
     """인사 도중 상대가 먼저 끊어 닫힌 회선이어도 뒤에서 끊는 태스크가 예외를 흘리지 않는다."""
-    from clawops.agent.livekit._toolset import HANG_UP_FAREWELL_PROMPT
+    from kat.agent.livekit._toolset import HANG_UP_FAREWELL_PROMPT
 
-    tools = ClawOpsPhoneTools()
+    tools = KATPhoneTools()
     call = _make_call()
     call._hangup_fn = AsyncMock(side_effect=ConnectionError("media ws closed"))
     tools.set_call(call)
@@ -373,9 +373,9 @@ async def test_tool_only_hang_up_survives_closed_call() -> None:
 
 async def test_tool_only_hang_up_asks_for_farewell_and_hangs_up_after_the_turn() -> None:
     """파이프라인·OpenAI realtime: 인사를 시키고, 같은 발화(턴)가 다 재생된 뒤 끊는다."""
-    from clawops.agent.livekit._toolset import HANG_UP_FAREWELL_PROMPT
+    from kat.agent.livekit._toolset import HANG_UP_FAREWELL_PROMPT
 
-    tools = ClawOpsPhoneTools()
+    tools = KATPhoneTools()
     call = _make_call()
     tools.set_call(call)
     ctx = _TurnCtx()
@@ -392,9 +392,9 @@ async def test_auto_reply_realtime_waits_for_the_next_speech_then_hangs_up() -> 
     """도구 응답이 새 발화로 오는 realtime: 그 발화가 생기고 다 재생된 뒤 끊는다(LiveKit EndCallTool 과 같다)."""
     from types import SimpleNamespace
 
-    from clawops.agent.livekit._toolset import HANG_UP_FAREWELL_PROMPT
+    from kat.agent.livekit._toolset import HANG_UP_FAREWELL_PROMPT
 
-    tools = ClawOpsPhoneTools()
+    tools = KATPhoneTools()
     call = _make_call()
     tools.set_call(call)
     ctx = _TurnCtx(auto_reply=True)
@@ -414,10 +414,10 @@ async def test_auto_reply_realtime_waits_for_the_next_speech_then_hangs_up() -> 
 
 
 async def test_auto_reply_realtime_hangs_up_when_no_reply_comes(monkeypatch: pytest.MonkeyPatch) -> None:
-    from clawops.agent.livekit import _toolset
+    from kat.agent.livekit import _toolset
 
     monkeypatch.setattr(_toolset, "HANG_UP_REPLY_CREATED_TIMEOUT_S", 0.05)
-    tools = ClawOpsPhoneTools()
+    tools = KATPhoneTools()
     call = _make_call()
     tools.set_call(call)
     ctx = _TurnCtx(auto_reply=True)
@@ -433,7 +433,7 @@ async def test_hang_up_after_speaking_in_the_same_step_does_not_ask_again() -> N
 
     from livekit.agents.llm import StopResponse
 
-    tools = ClawOpsPhoneTools()
+    tools = KATPhoneTools()
     call = _make_call()
     tools.set_call(call)
     ctx = _TurnCtx()
@@ -454,10 +454,10 @@ async def test_hang_up_waits_share_one_cap(monkeypatch: pytest.MonkeyPatch) -> N
     """단계 재생 대기가 상한을 다 쓰면 인사를 시키지 않고 끊는다 — 합계가 상한을 넘지 않는다."""
     from livekit.agents.llm import StopResponse
 
-    from clawops.agent.livekit import _toolset
+    from kat.agent.livekit import _toolset
 
     monkeypatch.setattr(_toolset, "HANG_UP_PLAYOUT_CAP_S", 0.05)
-    tools = ClawOpsPhoneTools()
+    tools = KATPhoneTools()
     call = _make_call()
     tools.set_call(call)
     with pytest.raises(StopResponse):
@@ -466,7 +466,7 @@ async def test_hang_up_waits_share_one_cap(monkeypatch: pytest.MonkeyPatch) -> N
 
 
 def test_farewell_prompt_is_language_neutral_and_skips_a_repeated_goodbye() -> None:
-    from clawops.agent.livekit._toolset import HANG_UP_FAREWELL_PROMPT
+    from kat.agent.livekit._toolset import HANG_UP_FAREWELL_PROMPT
 
     assert "same language as this conversation" in HANG_UP_FAREWELL_PROMPT
     assert "already said goodbye" in HANG_UP_FAREWELL_PROMPT
@@ -475,7 +475,7 @@ def test_farewell_prompt_is_language_neutral_and_skips_a_repeated_goodbye() -> N
 def test_replies_in_new_speech_reads_the_realtime_capability() -> None:
     from types import SimpleNamespace
 
-    from clawops.agent.livekit._toolset import _replies_in_new_speech
+    from kat.agent.livekit._toolset import _replies_in_new_speech
 
     def ctx(auto: bool | None) -> SimpleNamespace:
         if auto is None:  # 파이프라인: realtime 세션이 없다

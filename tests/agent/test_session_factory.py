@@ -1,6 +1,6 @@
 """통화당 Session 격리 (`session_factory=`).
 
-왜 있나: ClawOpsAgent 한 인스턴스가 모든 동시 통화에 **같은 Session 객체**를 썼다
+왜 있나: KATAgent 한 인스턴스가 모든 동시 통화에 **같은 Session 객체**를 썼다
   (`_agent.py` 의 `session = self._session`). PipelineSession 은 self._call · self._messages ·
   self._audio_queue · self._tasks 를 들고 있어서, 두 번째 통화의 attach() 가 첫 통화의 대화
   이력과 전송 대상을 통째로 덮어쓰고, 첫 통화의 stop() 이 두 번째 통화의 task 를 내렸다.
@@ -18,8 +18,8 @@ import logging
 
 import pytest
 
-from clawops._exceptions import AgentError
-from clawops.agent._agent import ClawOpsAgent
+from kat._exceptions import AgentError
+from kat.agent._agent import KATAgent
 
 
 class FakeSession:
@@ -64,13 +64,13 @@ def _reset_instances():
     FakeSession.instances = []
 
 
-def make_agent(*, factory: bool, has_hooks: bool = False) -> ClawOpsAgent:
+def make_agent(*, factory: bool, has_hooks: bool = False) -> KATAgent:
     kwargs = (
         {"session_factory": lambda: FakeSession(has_hooks=has_hooks)}
         if factory
         else {"session": FakeSession(has_hooks=has_hooks)}
     )
-    return ClawOpsAgent(
+    return KATAgent(
         api_key="test_key", account_id="AC_test", from_="07012345678", **kwargs
     )
 
@@ -80,7 +80,7 @@ def make_agent(*, factory: bool, has_hooks: bool = False) -> ClawOpsAgent:
 
 def test_both_session_and_factory_is_an_error():
     with pytest.raises(AgentError, match="하나만"):
-        ClawOpsAgent(
+        KATAgent(
             api_key="k",
             account_id="AC",
             from_="070",
@@ -91,7 +91,7 @@ def test_both_session_and_factory_is_an_error():
 
 def test_neither_session_nor_factory_is_an_error():
     with pytest.raises(AgentError, match="session_factory"):
-        ClawOpsAgent(api_key="k", account_id="AC", from_="070")
+        KATAgent(api_key="k", account_id="AC", from_="070")
 
 
 # ── ① 격리 ─────────────────────────────────────────────────────
@@ -139,7 +139,7 @@ async def test_shared_mode_warns_on_a_second_concurrent_call(caplog):
     """오늘의 조용한 오염을 진단 가능한 것으로 바꾼다."""
     agent = make_agent(factory=False)
 
-    with caplog.at_level(logging.ERROR, logger="clawops.agent"):
+    with caplog.at_level(logging.ERROR, logger="kat.agent"):
         await agent._open_session("CA_a")
         await agent._open_session("CA_b")
 
@@ -152,7 +152,7 @@ async def test_shared_mode_warns_on_a_second_concurrent_call(caplog):
 async def test_shared_mode_does_not_warn_for_sequential_calls(caplog):
     agent = make_agent(factory=False)
 
-    with caplog.at_level(logging.ERROR, logger="clawops.agent"):
+    with caplog.at_level(logging.ERROR, logger="kat.agent"):
         await agent._open_session("CA_a")
         await agent._close_session("CA_a")
         await agent._open_session("CA_b")

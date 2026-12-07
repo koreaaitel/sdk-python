@@ -3,9 +3,9 @@ import asyncio
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from clawops._exceptions import AgentError
-from clawops.agent import ClawOpsAgent
-from clawops.agent.pipeline.realtime._openai import OpenAIRealtime
+from kat._exceptions import AgentError
+from kat.agent import KATAgent
+from kat.agent.pipeline.realtime._openai import OpenAIRealtime
 
 
 def _make_session(**kwargs):
@@ -13,7 +13,7 @@ def _make_session(**kwargs):
 
 
 def test_agent_creation():
-    agent = ClawOpsAgent(
+    agent = KATAgent(
         api_key="sk_test",
         account_id="AC_test",
         from_="07012341234",
@@ -41,13 +41,13 @@ def test_agent_creation():
 )
 def test_agent_connection_target_validation(target):
     with pytest.raises(AgentError, match="sdk_agent_id"):
-        ClawOpsAgent(
+        KATAgent(
             api_key="sk_test", account_id="AC_test", session=_make_session(), **target
         )
 
 
 def test_agent_machine_detection_default():
-    agent = ClawOpsAgent(
+    agent = KATAgent(
         api_key="sk_test",
         account_id="AC_test",
         from_="07012341234",
@@ -58,7 +58,7 @@ def test_agent_machine_detection_default():
 
 
 def test_agent_tool_decorator():
-    agent = ClawOpsAgent(
+    agent = KATAgent(
         api_key="sk_test",
         account_id="AC_test",
         from_="07012341234",
@@ -77,7 +77,7 @@ def test_agent_tool_decorator():
 
 
 def test_agent_event_decorator():
-    agent = ClawOpsAgent(
+    agent = KATAgent(
         api_key="sk_test",
         account_id="AC_test",
         from_="07012341234",
@@ -92,10 +92,10 @@ def test_agent_event_decorator():
 
 
 def test_agent_from_env(monkeypatch):
-    monkeypatch.setenv("CLAWOPS_API_KEY", "sk_env")
-    monkeypatch.setenv("CLAWOPS_ACCOUNT_ID", "AC_env")
+    monkeypatch.setenv("KAT_API_KEY", "sk_env")
+    monkeypatch.setenv("KAT_ACCOUNT_ID", "AC_env")
 
-    agent = ClawOpsAgent(
+    agent = KATAgent(
         from_="07012341234",
         session=_make_session(),
     )
@@ -104,9 +104,9 @@ def test_agent_from_env(monkeypatch):
 
 
 def test_agent_missing_api_key():
-    from clawops._exceptions import AgentError
+    from kat._exceptions import AgentError
     with pytest.raises(AgentError, match="api_key"):
-        ClawOpsAgent(
+        KATAgent(
             from_="07012341234",
             session=_make_session(),
         )
@@ -115,10 +115,10 @@ def test_agent_missing_api_key():
 def test_agent_missing_session():
     # session / session_factory 둘 다 없으면 AgentError. 예전에는 session 이 필수 kwarg 라
     # TypeError 였다 — 지금은 둘 중 하나를 고르는 문제라 SDK 예외로 안내한다.
-    from clawops._exceptions import AgentError
+    from kat._exceptions import AgentError
 
     with pytest.raises(AgentError, match="session_factory"):
-        ClawOpsAgent(
+        KATAgent(
             api_key="sk_test",
             account_id="AC_test",
             from_="07012341234",
@@ -134,7 +134,7 @@ async def test_outbound_ready_triggers_prewarm():
     session_mock.start = AsyncMock()
     session_mock.stop = AsyncMock()
 
-    agent = ClawOpsAgent(
+    agent = KATAgent(
         api_key="sk_test",
         account_id="AC_test",
         from_="07012341234",
@@ -142,7 +142,7 @@ async def test_outbound_ready_triggers_prewarm():
     )
 
     # 미리 active_session 등록 (call() 메서드 우회)
-    from clawops.agent._session import CallSession
+    from kat.agent._session import CallSession
 
     call = CallSession(
         call_id="C1",
@@ -183,14 +183,14 @@ async def test_ringing_triggers_prewarm():
     session_mock.start = AsyncMock()
     session_mock.stop = AsyncMock()
 
-    agent = ClawOpsAgent(
+    agent = KATAgent(
         api_key="sk_test",
         account_id="AC_test",
         from_="07012341234",
         session=session_mock,
     )
 
-    from clawops.agent._session import CallSession
+    from kat.agent._session import CallSession
 
     call = CallSession(
         call_id="CR1",
@@ -223,7 +223,7 @@ async def test_outbound_ready_does_not_double_prewarm_after_ringing():
     session_mock.start = AsyncMock()
     session_mock.stop = AsyncMock()
 
-    agent = ClawOpsAgent(
+    agent = KATAgent(
         api_key="sk_test",
         account_id="AC_test",
         from_="07012341234",
@@ -231,7 +231,7 @@ async def test_outbound_ready_does_not_double_prewarm_after_ringing():
     )
     agent._safe_start_call_session = AsyncMock()  # type: ignore[method-assign]
 
-    from clawops.agent._session import CallSession
+    from kat.agent._session import CallSession
 
     call = CallSession(
         call_id="CR2",
@@ -295,7 +295,7 @@ def _posted_body(http_session) -> dict:
     ],
 )
 async def test_call_sends_the_selected_connection_target(target, call_options, expected_fields, expected_from):
-    agent = ClawOpsAgent(
+    agent = KATAgent(
         api_key="sk_test", account_id="AC_test", session=MagicMock(), prewarm_enabled=False, **target
     )
     agent.connect = AsyncMock()
@@ -313,7 +313,7 @@ async def test_call_sends_the_selected_connection_target(target, call_options, e
 
 
 def _numberless_agent():
-    return ClawOpsAgent(
+    return KATAgent(
         api_key="sk_test", account_id="AC_test", sdk_agent_id="front-desk",
         session=MagicMock(), prewarm_enabled=False,
     )
@@ -398,7 +398,7 @@ async def test_call_starts_prewarm_at_originate():
     session_mock.start = AsyncMock()
     session_mock.stop = AsyncMock()
 
-    agent = ClawOpsAgent(
+    agent = KATAgent(
         api_key="sk_test",
         account_id="AC_test",
         from_="07012341234",
@@ -429,7 +429,7 @@ async def _originate_body(*, instance_md=None, call_md=None) -> dict:
     prewarm_enabled=False 로 prewarm task/정리를 회피한다. instance_md 는 생성자
     default, call_md 는 call() 인자로 전달돼 우선순위(call_md > instance_md)를 검증한다.
     """
-    agent = ClawOpsAgent(
+    agent = KATAgent(
         api_key="sk_test", account_id="AC_test", from_="07012341234",
         session=MagicMock(), prewarm_enabled=False, machine_detection=instance_md,
     )
@@ -464,7 +464,7 @@ async def test_prewarm_disabled_skips_prewarm():
     session_mock = MagicMock()
     session_mock.prewarm = AsyncMock()
 
-    agent = ClawOpsAgent(
+    agent = KATAgent(
         api_key="sk_test",
         account_id="AC_test",
         from_="07012341234",
@@ -473,7 +473,7 @@ async def test_prewarm_disabled_skips_prewarm():
     )
     agent._safe_start_call_session = AsyncMock()  # type: ignore[method-assign]
 
-    from clawops.agent._session import CallSession
+    from kat.agent._session import CallSession
 
     call = CallSession(
         call_id="C3",
@@ -495,7 +495,7 @@ async def test_failed_before_attach_stops_prewarmed_session():
     session_mock.prewarm = AsyncMock()
     session_mock.stop = AsyncMock()
 
-    agent = ClawOpsAgent(
+    agent = KATAgent(
         api_key="sk_test", account_id="AC_test", from_="07012341234", session=session_mock
     )
 
@@ -520,7 +520,7 @@ async def test_ended_after_attach_does_not_stop():
     session_mock.prewarm = AsyncMock()
     session_mock.stop = AsyncMock()
 
-    agent = ClawOpsAgent(
+    agent = KATAgent(
         api_key="sk_test", account_id="AC_test", from_="07012341234", session=session_mock
     )
 
@@ -543,7 +543,7 @@ async def test_prewarm_failure_marks_call_failed():
     session_mock = MagicMock()
     session_mock.prewarm = AsyncMock(side_effect=RuntimeError("boom"))
 
-    agent = ClawOpsAgent(
+    agent = KATAgent(
         api_key="sk_test",
         account_id="AC_test",
         from_="07012341234",
@@ -556,7 +556,7 @@ async def test_prewarm_failure_marks_call_failed():
 
 def test_agent_rejects_invalid_gain():
     with pytest.raises(ValueError, match="rx_gain"):
-        ClawOpsAgent(
+        KATAgent(
             api_key="sk_test",
             account_id="AC_test",
             from_="07012341234",
@@ -564,7 +564,7 @@ def test_agent_rejects_invalid_gain():
             rx_gain=-0.1,
         )
     with pytest.raises(ValueError, match="tx_gain"):
-        ClawOpsAgent(
+        KATAgent(
             api_key="sk_test",
             account_id="AC_test",
             from_="07012341234",
@@ -580,7 +580,7 @@ def test_agent_rejects_invalid_gain():
 
 
 def _terminal_agent():
-    return ClawOpsAgent(
+    return KATAgent(
         api_key="sk_test",
         account_id="AC_test",
         from_="07012341234",
@@ -589,7 +589,7 @@ def _terminal_agent():
 
 
 async def _register_outbound(agent, call_id):
-    from clawops.agent._session import CallSession
+    from kat.agent._session import CallSession
 
     call = CallSession(
         call_id=call_id,

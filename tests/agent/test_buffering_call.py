@@ -1,5 +1,5 @@
 import pytest
-from clawops.agent.pipeline._buffering_call import _BufferingCall
+from kat.agent.pipeline._buffering_call import _BufferingCall
 
 
 @pytest.mark.asyncio
@@ -44,7 +44,7 @@ async def test_emit_counts_dropped_events():
 async def test_drain_into_helper_flushes_and_logs(caplog):
     """drain_into 헬퍼는 buffer + dropped events 를 모두 처리한다."""
     import logging
-    from clawops.agent.pipeline._buffering_call import drain_into
+    from kat.agent.pipeline._buffering_call import drain_into
 
     stub = _BufferingCall()
     await stub.send_audio(b"a")
@@ -61,7 +61,7 @@ async def test_drain_into_helper_flushes_and_logs(caplog):
             self.received.append(chunk)
 
     target = _FakeCall()
-    with caplog.at_level(logging.INFO, logger="clawops.agent.prewarm"):
+    with caplog.at_level(logging.INFO, logger="kat.agent.prewarm"):
         await drain_into(stub, target)
     assert target.received == [b"a", b"b"]
     msgs = " ".join(r.message for r in caplog.records)
@@ -72,7 +72,7 @@ async def test_drain_into_helper_flushes_and_logs(caplog):
 @pytest.mark.asyncio
 async def test_drain_into_noop_for_real_call():
     """drain_into 의 첫 인자가 _BufferingCall 이 아니면 아무것도 안 한다."""
-    from clawops.agent.pipeline._buffering_call import drain_into
+    from kat.agent.pipeline._buffering_call import drain_into
 
     class _FakeCall:
         call_id = "x"

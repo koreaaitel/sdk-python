@@ -18,9 +18,9 @@
 """
 import pytest
 
-from clawops.agent._session import CallSession
-from clawops.agent.pipeline._builtin_tool_schemas import get_builtin_tool_schemas
-from clawops.agent._builtin_tools import BuiltinTool
+from kat.agent._session import CallSession
+from kat.agent.pipeline._builtin_tool_schemas import get_builtin_tool_schemas
+from kat.agent._builtin_tools import BuiltinTool
 
 
 def make_call() -> tuple[CallSession, list[dict]]:
@@ -94,7 +94,7 @@ async def test_number_and_mode_are_both_forwarded():
 async def test_payload_keys_match_the_node_sdk():
     """두 SDK 가 어긋나면 문서 한 벌이 두 곳에서 거짓이 된다.
 
-    같은 목록이 clawops-node 의 tests/agent/transfer-caller-id-mode.test.ts 에도 있다.
+    같은 목록이 kat-node 의 tests/agent/transfer-caller-id-mode.test.ts 에도 있다.
     한쪽만 바뀌면 그쪽 테스트가 깨진다.
     """
     call, sent = make_call()

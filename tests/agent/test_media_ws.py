@@ -5,7 +5,7 @@ import json
 from unittest.mock import AsyncMock
 
 import pytest
-from clawops.agent._media_ws import (
+from kat.agent._media_ws import (
     MediaWebSocket,
     build_media_response,
     parse_media_event,
@@ -98,21 +98,21 @@ def test_parse_start_event():
 
 def test_build_dtmf_message():
     """send_dtmf가 올바른 포맷의 JSON 메시지를 생성하는지 확인."""
-    from clawops.agent._media_ws import build_dtmf_message
+    from kat.agent._media_ws import build_dtmf_message
     msg = build_dtmf_message("5")
     assert msg == {"event": "dtmf", "dtmf": {"digit": "5"}}
 
 
 def test_build_dtmf_message_invalid():
     """유효하지 않은 digit에 대해 ValueError를 발생시키는지 확인."""
-    from clawops.agent._media_ws import build_dtmf_message
+    from kat.agent._media_ws import build_dtmf_message
     with pytest.raises(ValueError, match="유효하지 않은 DTMF digit"):
         build_dtmf_message("A")
 
 
 def test_parse_dtmf_event():
     """서버에서 수신한 DTMF 이벤트를 파싱하는지 확인."""
-    from clawops.agent._media_ws import parse_dtmf_event
+    from kat.agent._media_ws import parse_dtmf_event
     data = {
         "event": "dtmf",
         "sequenceNumber": "5",
@@ -154,7 +154,7 @@ class _RecordingSession:
 @pytest.mark.asyncio
 async def test_connect_sends_no_authorization_header(monkeypatch):
     """clawops#1250: 미디어 WS 인증은 URL token 뿐이다 — 계정 API 키를 헤더로 싣지 않는다."""
-    import clawops.agent._media_ws as media_ws_mod
+    import kat.agent._media_ws as media_ws_mod
 
     session = _RecordingSession()
     monkeypatch.setattr(media_ws_mod.aiohttp, "ClientSession", lambda: session)
@@ -184,15 +184,15 @@ def test_api_key_is_optional():
 
 
 def test_plaintext_public_url_warns(caplog):
-    from clawops.agent._media_ws import _warn_if_plaintext
+    from kat.agent._media_ws import _warn_if_plaintext
 
-    with caplog.at_level("WARNING", logger="clawops.agent"):
+    with caplog.at_level("WARNING", logger="kat.agent"):
         _warn_if_plaintext("ws://api.claw-ops.com/v1/agent/media/CA1?token=t")
     assert any("plaintext" in r.message for r in caplog.records)
     assert not any("token=t" in r.getMessage() for r in caplog.records)  # 토큰을 로그에 흘리지 않는다
 
     caplog.clear()
-    with caplog.at_level("WARNING", logger="clawops.agent"):
+    with caplog.at_level("WARNING", logger="kat.agent"):
         _warn_if_plaintext("ws://localhost:3100/v1/agent/media/CA1?token=t")
         _warn_if_plaintext("wss://api.claw-ops.com/v1/agent/media/CA1?token=t")
     assert caplog.records == []
@@ -201,7 +201,7 @@ def test_plaintext_public_url_warns(caplog):
 @pytest.mark.asyncio
 async def test_connected_log_omits_token(monkeypatch, caplog):
     """연결 로그에 URL 의 1회용 token(query)을 남기지 않는다."""
-    import clawops.agent._media_ws as media_ws_mod
+    import kat.agent._media_ws as media_ws_mod
 
     session = _RecordingSession()
     monkeypatch.setattr(media_ws_mod.aiohttp, "ClientSession", lambda: session)
@@ -211,7 +211,7 @@ async def test_connected_log_omits_token(monkeypatch, caplog):
         on_start=AsyncMock(),
         on_stop=AsyncMock(),
     )
-    with caplog.at_level("DEBUG", logger="clawops.agent"):
+    with caplog.at_level("DEBUG", logger="kat.agent"):
         try:
             await ws.connect()
         except Exception:

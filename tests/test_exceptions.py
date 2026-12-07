@@ -1,8 +1,8 @@
 import httpx
 import pytest
 
-from clawops._exceptions import (
-    ClawOpsError,
+from kat._exceptions import (
+    KATError,
     APIError,
     APIStatusError,
     APIConnectionError,
@@ -21,7 +21,7 @@ from clawops._exceptions import (
 
 
 def test_error_hierarchy():
-    assert issubclass(APIError, ClawOpsError)
+    assert issubclass(APIError, KATError)
     assert issubclass(APIStatusError, APIError)
     assert issubclass(APIConnectionError, APIError)
     assert issubclass(APITimeoutError, APIConnectionError)

@@ -8,7 +8,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from clawops.agent._control_ws import ControlWebSocket
+from kat.agent._control_ws import ControlWebSocket
 
 
 def _make_control_ws(**overrides) -> ControlWebSocket:

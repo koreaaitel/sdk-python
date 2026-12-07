@@ -14,8 +14,8 @@
 """
 import pytest
 
-from clawops.agent._agent import ClawOpsAgent
-from clawops.agent._session import CallSession
+from kat.agent._agent import KATAgent
+from kat.agent._session import CallSession
 
 
 class DummySession:
@@ -28,8 +28,8 @@ class DummySession:
     def get_telemetry(self): return None
 
 
-def make_agent_with_call(call_id: str = "CA_x") -> tuple[ClawOpsAgent, CallSession]:
-    agent = ClawOpsAgent(
+def make_agent_with_call(call_id: str = "CA_x") -> tuple[KATAgent, CallSession]:
+    agent = KATAgent(
         api_key="k", account_id="AC", from_="07012341234", session=DummySession()
     )
     call = CallSession(
@@ -92,9 +92,9 @@ def test_grace_runs_before_the_session_is_popped():
     세션은 원래 자리에 그대로 있다.
     """
     import inspect
-    import clawops.agent._agent as agent_mod
+    import kat.agent._agent as agent_mod
 
-    flat = " ".join(inspect.getsource(agent_mod.ClawOpsAgent._start_call_session).split())
+    flat = " ".join(inspect.getsource(agent_mod.KATAgent._start_call_session).split())
 
     assert flat.index("_await_server_terminal(call)") < flat.index("_active_sessions.pop"), (
         "grace 가 pop 뒤로 가면 종료 프레임이 세션을 못 찾는다"
@@ -143,7 +143,7 @@ async def test_grace_lets_call_end_read_the_server_value():
 async def test_grace_gives_up_when_the_frame_never_comes():
     """제어 연결이 죽어 프레임이 안 오면 상한만큼 기다렸다가 그냥 진행한다."""
     import asyncio
-    import clawops.agent._agent as agent_mod
+    import kat.agent._agent as agent_mod
 
     agent, call = make_agent_with_call()
     original = agent_mod.TERMINAL_FRAME_GRACE_S
@@ -177,9 +177,9 @@ def test_media_teardown_actually_waits_for_the_terminal_frame():
     _await_server_terminal 을 직접 불렀으니까). 호출부를 잃으면 기능이 통째로 죽는다.
     """
     import inspect
-    import clawops.agent._agent as agent_mod
+    import kat.agent._agent as agent_mod
 
-    src = inspect.getsource(agent_mod.ClawOpsAgent._start_call_session)
+    src = inspect.getsource(agent_mod.KATAgent._start_call_session)
     flat = " ".join(src.split())
 
     assert "_await_server_terminal(call)" in flat, "미디어 정리 경로가 grace 를 부르지 않는다"

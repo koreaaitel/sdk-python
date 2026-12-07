@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from clawops.agent import ClawOpsAgent, IncomingCall
+from kat.agent import KATAgent, IncomingCall
 
 
 class _Recorder:
@@ -18,11 +18,11 @@ class _Recorder:
         self.sent.append(msg)
 
 
-def _agent(*, factory: bool = False) -> tuple[ClawOpsAgent, _Recorder, MagicMock]:
+def _agent(*, factory: bool = False) -> tuple[KATAgent, _Recorder, MagicMock]:
     session = MagicMock()
     session.session_setup = AsyncMock()
     kwargs = {"session_factory": lambda: session} if factory else {"session": session}
-    agent = ClawOpsAgent(api_key="sk_test", account_id="AC_test", from_="07012341234", **kwargs)
+    agent = KATAgent(api_key="sk_test", account_id="AC_test", from_="07012341234", **kwargs)
     agent._safe_start_call_session = AsyncMock()  # type: ignore[method-assign]
     ws = _Recorder()
     agent._control_ws = ws  # type: ignore[assignment]
@@ -34,7 +34,7 @@ def _incoming(call_id: str = "C1", **extra) -> dict:
     return {"event": "call.incoming", "callId": call_id, "from": "01062915351", "mediaUrl": "wss://m", **extra}
 
 
-async def _settle(agent: ClawOpsAgent) -> None:
+async def _settle(agent: KATAgent) -> None:
     """훅을 따로 돌리므로 그 task 가 끝날 때까지 기다린다."""
     for _ in range(100):
         await asyncio.sleep(0.01)
@@ -44,14 +44,14 @@ async def _settle(agent: ClawOpsAgent) -> None:
     raise AssertionError("screening did not finish")
 
 
-def _assert_accepted(agent: ClawOpsAgent, ws: _Recorder, call_id: str = "C1") -> None:
+def _assert_accepted(agent: KATAgent, ws: _Recorder, call_id: str = "C1") -> None:
     assert ws.sent == [{"event": "call.accept", "callId": call_id}]
     assert call_id in agent._active_sessions
     assert call_id in agent._call_sessions
     agent._safe_start_call_session.assert_called_once()  # type: ignore[attr-defined]
 
 
-def _assert_rejected(agent: ClawOpsAgent, ws: _Recorder, reason: str, session: MagicMock, call_id: str = "C1") -> None:
+def _assert_rejected(agent: KATAgent, ws: _Recorder, reason: str, session: MagicMock, call_id: str = "C1") -> None:
     assert ws.sent == [{"event": "call.reject", "callId": call_id, "reason": reason}]
     assert call_id not in agent._active_sessions
     assert call_id not in agent._call_sessions
@@ -146,7 +146,7 @@ async def test_hook_raises_accepts_with_warning(sync, caplog):
             raise RuntimeError("boom")
 
     agent.on_incoming(screen)
-    with caplog.at_level(logging.WARNING, logger="clawops.agent"):
+    with caplog.at_level(logging.WARNING, logger="kat.agent"):
         await agent._handle_incoming(_incoming())
         await _settle(agent)
     _assert_accepted(agent, ws)
@@ -164,7 +164,7 @@ async def test_slow_hook_accepts_and_late_reject_is_noop(caplog):
         await call.reject()
         late.set()
 
-    with caplog.at_level(logging.WARNING, logger="clawops.agent"):
+    with caplog.at_level(logging.WARNING, logger="kat.agent"):
         await agent._handle_incoming(_incoming())
         await _settle(agent)
         _assert_accepted(agent, ws)

@@ -1,7 +1,7 @@
-"""LiveKitSession — ClawOps Session Protocol 구현 테스트.
+"""LiveKitSession — KAT Session Protocol 구현 테스트.
 
 핵심은 두 가지:
-- ClawOpsAgent 가 기대하는 Session 계약(start/prewarm/attach/feed_*/stop)을 지키는가
+- KATAgent 가 기대하는 Session 계약(start/prewarm/attach/feed_*/stop)을 지키는가
 - 유저의 LiveKit 코드(Agent 서브클래스, @function_tool, AgentSession 설정)가
   손대지 않아도 그대로 도는가
 """
@@ -13,17 +13,17 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-pytest.importorskip("livekit.agents", reason="clawops[livekit] 미설치")
+pytest.importorskip("livekit.agents", reason="kat-sdk[livekit] 미설치")
 
 from livekit.agents import Agent, AgentSession  # noqa: E402
 from livekit.agents.llm import function_tool  # noqa: E402
 
-from clawops.agent._builtin_tools import BuiltinTool  # noqa: E402
-from clawops.agent._session import CallSession  # noqa: E402
-from clawops.agent._tool import ToolRegistry  # noqa: E402
-from clawops.agent.pipeline._base import Session  # noqa: E402
-from clawops.agent.pipeline._buffering_call import _BufferingCall  # noqa: E402
-from clawops.agent.livekit import LiveKitSession  # noqa: E402
+from kat.agent._builtin_tools import BuiltinTool  # noqa: E402
+from kat.agent._session import CallSession  # noqa: E402
+from kat.agent._tool import ToolRegistry  # noqa: E402
+from kat.agent.pipeline._base import Session  # noqa: E402
+from kat.agent.pipeline._buffering_call import _BufferingCall  # noqa: E402
+from kat.agent.livekit import LiveKitSession  # noqa: E402
 
 
 def _make_call() -> CallSession:
@@ -55,7 +55,7 @@ def _create_fn(agent: Agent | None = None):
 
 
 def test_satisfies_session_protocol() -> None:
-    """ClawOpsAgent 는 이 Protocol 로만 세션을 만진다."""
+    """KATAgent 는 이 Protocol 로만 세션을 만진다."""
     assert isinstance(LiveKitSession(_create_fn()), Session)
 
 
@@ -165,7 +165,7 @@ async def test_user_livekit_tools_survive_builtin_injection() -> None:
 
     ids = [t.id for t in agent.tools]
     assert "check_reservation" in ids, "유저 도구가 사라졌다"
-    assert "clawops_phone" in ids, "내장 전화 도구가 안 붙었다"
+    assert "kat_phone" in ids, "내장 전화 도구가 안 붙었다"
     await lk.stop()
 
 
@@ -187,7 +187,7 @@ async def test_agent_subclass_hooks_are_untouched() -> None:
     await lk.stop()
 
 
-async def test_clawops_tool_registry_is_bridged() -> None:
+async def test_kat_tool_registry_is_bridged() -> None:
     """기존 @agent.tool 로 등록한 도구도 LiveKit 쪽에 노출되어야 한다."""
     registry = ToolRegistry()
 
@@ -211,7 +211,7 @@ async def test_clawops_tool_registry_is_bridged() -> None:
 
 
 async def test_conversation_items_bridge_to_transcript_hook() -> None:
-    """LiveKit 의 최종 대화 항목이 ClawOps `transcript` 훅으로 흘러야 한다.
+    """LiveKit 의 최종 대화 항목이 KAT `transcript` 훅으로 흘러야 한다.
 
     네이티브 세션은 call._emit("transcript", role, text) 를 부른다. 세션만 LiveKit 으로
     바꿔도 @agent.on("transcript") 로 트랜스크립트를 모으는 앱이 그대로 돌아야 한다.
@@ -277,7 +277,7 @@ async def test_empty_transcript_item_is_skipped() -> None:
 
 async def test_delta_output_accumulates_within_segment() -> None:
     """동기화 텍스트 조각은 세그먼트 안에서 누적해 넘기고, flush 뒤에는 새로 시작한다."""
-    from clawops.agent.livekit._session import _TranscriptDeltaOutput
+    from kat.agent.livekit._session import _TranscriptDeltaOutput
 
     got: list[str] = []
     out = _TranscriptDeltaOutput(got.append)
@@ -292,7 +292,7 @@ async def test_delta_output_accumulates_within_segment() -> None:
 
 async def test_synchronizer_text_chain_ends_in_delta_output() -> None:
     """동기화기 텍스트가 버려지지 않고 delta 출력으로 이어져야 한다(종전 next_in_chain_text=None)."""
-    from clawops.agent.livekit._session import _TranscriptDeltaOutput
+    from kat.agent.livekit._session import _TranscriptDeltaOutput
 
     lk = LiveKitSession(_create_fn())
     await lk.start(_make_call())
@@ -476,7 +476,7 @@ async def test_attach_rebuilds_tools_set_after_prewarm() -> None:
     await lk.prewarm()
     assert "lookup" not in [t.id for t in agent.tools], "prewarm 시엔 registry 가 비어 있어야"
 
-    # 이제 ClawOpsAgent 가 setter 를 실행하고 attach
+    # 이제 KATAgent 가 setter 를 실행하고 attach
     lk.set_tool_registry(registry)
     lk.set_builtin_tools({BuiltinTool.HANG_UP})
     await lk.attach(_make_call())

@@ -1,4 +1,4 @@
-# ClawOps Agent
+# KAT Agent
 
 AI 음성 에이전트 프레임워크. 인바운드/아웃바운드 전화를 AI로 자동 처리합니다.
 
@@ -25,7 +25,7 @@ WebSocket 역방향 연결 방식으로 ngrok 없이 로컬에서 바로 실행�
 
 ```
 ┌──────────────┐    Control WS     ┌──────────────┐
-│  ClawOpsAgent │◄─────────────────►│ ClawOps 서버  │
+│  KATAgent │◄─────────────────►│ KAT 서버  │
 │  (로컬 실행)  │    Media WS (콜별) │              │
 │              │◄─────────────────►│              │
 └──────┬───────┘                   └──────────────┘
@@ -55,7 +55,7 @@ WebSocket 역방향 연결 방식으로 ngrok 없이 로컬에서 바로 실행�
 
 ## 세션 타입
 
-`ClawOpsAgent`의 `session` 파라미터로 세션 타입을 지정합니다.
+`KATAgent`의 `session` 파라미터로 세션 타입을 지정합니다.
 
 > 각 제공자의 검증 상태와 지원 현황은 **[제공자 호환성](providers.md)** 문서를 반드시 확인하세요.
 
@@ -64,9 +64,9 @@ WebSocket 역방향 연결 방식으로 ngrok 없이 로컬에서 바로 실행�
 OpenAI Realtime API를 사용한 Speech-to-Speech 방식.
 
 ```python
-from koreaaitel.agent import ClawOpsAgent, OpenAIRealtime
+from kat.agent import KATAgent, OpenAIRealtime
 
-agent = ClawOpsAgent(
+agent = KATAgent(
     from_="07012341234",
     session=OpenAIRealtime(
         system_prompt="친절한 상담원입니다.",
@@ -79,9 +79,9 @@ agent = ClawOpsAgent(
 Google Gemini Live API를 사용한 Speech-to-Speech 방식.
 
 ```python
-from koreaaitel.agent import ClawOpsAgent, GeminiRealtime
+from kat.agent import KATAgent, GeminiRealtime
 
-agent = ClawOpsAgent(
+agent = KATAgent(
     from_="07012341234",
     session=GeminiRealtime(
         system_prompt="친절한 상담원입니다.",
@@ -97,10 +97,10 @@ agent = ClawOpsAgent(
 STT, LLM, TTS 제공자를 직접 조합합니다. 제공자를 자유롭게 교체할 수 있습니다.
 
 ```python
-from koreaaitel.agent import ClawOpsAgent
-from koreaaitel.agent.pipeline import PipelineSession, DeepgramSTT, OpenAILLM, ElevenLabsTTS
+from kat.agent import KATAgent
+from kat.agent.pipeline import PipelineSession, DeepgramSTT, OpenAILLM, ElevenLabsTTS
 
-agent = ClawOpsAgent(
+agent = KATAgent(
     from_="07012341234",
     session=PipelineSession(
         system_prompt="친절한 상담원입니다.",

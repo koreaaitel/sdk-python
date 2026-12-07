@@ -11,11 +11,11 @@ import json
 
 import pytest
 
-from clawops._exceptions import AgentError
-from clawops.agent._agent import ClawOpsAgent
-from clawops.agent._hold_audio import hold_audio_allowed
-from clawops.agent._media_ws import MediaWebSocket
-from clawops.agent._session import CallSession
+from kat._exceptions import AgentError
+from kat.agent._agent import KATAgent
+from kat.agent._hold_audio import hold_audio_allowed
+from kat.agent._media_ws import MediaWebSocket
+from kat.agent._session import CallSession
 
 
 class RecordingSession:
@@ -47,8 +47,8 @@ class FakePlayout:
             return False
 
 
-def make_agent(**kwargs) -> ClawOpsAgent:
-    return ClawOpsAgent(
+def make_agent(**kwargs) -> KATAgent:
+    return KATAgent(
         api_key="test_key",
         account_id="AC_test",
         from_="07012345678",
@@ -57,7 +57,7 @@ def make_agent(**kwargs) -> ClawOpsAgent:
     )
 
 
-def attach_call(agent: ClawOpsAgent, session: RecordingSession, call_id: str = "CA_t") -> CallSession:
+def attach_call(agent: KATAgent, session: RecordingSession, call_id: str = "CA_t") -> CallSession:
     call = CallSession(call_id=call_id, from_number="01000000000", to_number="07012345678", account_id="AC_test")
     agent._active_sessions[call_id] = call
     agent._call_sessions[call_id] = session
@@ -161,7 +161,7 @@ async def test_자동_전달_로그에_값을_쓰지_않는다(caplog):
     agent = make_agent(passive_dtmf_debounce_ms=5000)
     s = RecordingSession()
     call = attach_call(agent, s)
-    with caplog.at_level(logging.INFO, logger="clawops.agent"):
+    with caplog.at_level(logging.INFO, logger="kat.agent"):
         for d in "4111#":
             agent._on_dtmf_event(call, d)
         await asyncio.sleep(0.05)
@@ -351,7 +351,7 @@ async def test_소켓이_닫히면_재생_끝_대기가_바로_풀린다():
 @pytest.mark.asyncio
 async def test_오디오가_이어서_들어오는_동안엔_mark_를_보내지_않는다():
     """TTS 를 만들면서 조각조각 흘려 보내는 경로에서 큐가 잠깐 빈 틈을 재생 끝으로 보지 않는다."""
-    from clawops.agent._media_ws import PLAYOUT_QUIET_S
+    from kat.agent._media_ws import PLAYOUT_QUIET_S
 
     mws = MediaWebSocket(url="wss://example.invalid/media", on_audio=None, on_start=None, on_stop=None)
     sent_at: list[float] = []

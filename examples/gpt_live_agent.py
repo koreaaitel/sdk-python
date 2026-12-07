@@ -5,18 +5,18 @@ GPT-Live 는 듣는 동시에 말하고, 언제 말을 시작하고 멈출지 �
 백엔드 Responses 모델(기본 gpt-5.6-luna)이 부른다 — ``@agent.tool`` 은 그대로 쓰면 된다.
 
 ── 설치 ──────────────────────────────────────────────────────────
-    pip install 'koreaaitel[agent]'
+    pip install 'kat-sdk[agent]'
 
 ── 환경변수 ──────────────────────────────────────────────────────
-    export KOREAAITEL_API_KEY="sk_..."        # 필수
-    export KOREAAITEL_ACCOUNT_ID="AC..."      # 필수
-    export KOREAAITEL_FROM="07012341234"      # 필수 (전화를 받을 내 번호)
+    export KAT_API_KEY="sk_..."        # 필수
+    export KAT_ACCOUNT_ID="AC..."      # 필수
+    export KAT_FROM="07012341234"      # 필수 (전화를 받을 내 번호)
     export OPENAI_API_KEY="sk-..."            # 필수 (GPT-Live 는 유료 등급 키가 필요하다)
 
 ── 실행 ──────────────────────────────────────────────────────────
     python examples/gpt_live_agent.py
 
-KOREAAITEL_FROM 번호로 전화를 걸면 에이전트가 먼저 인사한다. Ctrl+C 로 종료.
+KAT_FROM 번호로 전화를 걸면 에이전트가 먼저 인사한다. Ctrl+C 로 종료.
 """
 
 from __future__ import annotations
@@ -25,7 +25,7 @@ import asyncio
 import logging
 import os
 
-from koreaaitel.agent import BuiltinTool, ClawOpsAgent, GPTLive
+from kat.agent import BuiltinTool, KATAgent, GPTLive
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("gpt-live-example")
@@ -38,11 +38,11 @@ SYSTEM_PROMPT = (
 
 
 def main() -> None:
-    from_number = os.environ.get("KOREAAITEL_FROM")
+    from_number = os.environ.get("KAT_FROM")
     if not from_number:
-        raise SystemExit("KOREAAITEL_FROM 환경변수를 설정하세요 (전화를 받을 번호).")
+        raise SystemExit("KAT_FROM 환경변수를 설정하세요 (전화를 받을 번호).")
 
-    agent = ClawOpsAgent(
+    agent = KATAgent(
         from_=from_number,
         # 통화마다 새 세션 — 동시 통화를 받아도 대화가 섞이지 않는다.
         session_factory=lambda: GPTLive(

@@ -2,7 +2,7 @@
 import asyncio
 import pytest
 from unittest.mock import AsyncMock
-from clawops.agent._session import CallSession
+from kat.agent._session import CallSession
 
 
 def test_session_creation():

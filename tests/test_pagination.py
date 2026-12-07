@@ -1,10 +1,10 @@
 import httpx
 import respx
 
-from clawops._base_client import SyncAPIClient
-from clawops._models import BaseModel
-from clawops.pagination import SyncPage
-from clawops.types.shared import PaginationMeta
+from kat._base_client import SyncAPIClient
+from kat._models import BaseModel
+from kat.pagination import SyncPage
+from kat.types.shared import PaginationMeta
 
 
 class Item(BaseModel):

@@ -2,10 +2,10 @@ import httpx
 import pytest
 import respx
 
-from clawops._base_client import SyncAPIClient, AsyncAPIClient
-from clawops._constants import DEFAULT_BASE_URL, DEFAULT_TIMEOUT
-from clawops._exceptions import AuthenticationError, ClawOpsError, NotFoundError
-from clawops._models import BaseModel
+from kat._base_client import SyncAPIClient, AsyncAPIClient
+from kat._constants import DEFAULT_BASE_URL, DEFAULT_TIMEOUT
+from kat._exceptions import AuthenticationError, KATError, NotFoundError
+from kat._models import BaseModel
 
 
 class DummyResponse(BaseModel):
@@ -25,7 +25,7 @@ class TestSyncAPIClient:
         client = self._make_client()
         headers = client._build_headers()
         assert headers["Authorization"] == "Bearer sk_test_key"
-        assert "clawops-python/" in headers["User-Agent"]
+        assert "kat-python/" in headers["User-Agent"]
         assert headers["Content-Type"] == "application/json"
         client.close()
 
@@ -174,14 +174,14 @@ class TestBaseUrlValidation:
         client.close()
 
     def test_http_remote_rejected(self):
-        with pytest.raises(ClawOpsError, match="HTTPS"):
+        with pytest.raises(KATError, match="HTTPS"):
             SyncAPIClient(api_key="sk_test", base_url="http://api.example.com")
 
     def test_ftp_rejected(self):
-        with pytest.raises(ClawOpsError, match="HTTPS"):
+        with pytest.raises(KATError, match="HTTPS"):
             SyncAPIClient(api_key="sk_test", base_url="ftp://api.example.com")
 
     @pytest.mark.asyncio
     async def test_async_http_remote_rejected(self):
-        with pytest.raises(ClawOpsError, match="HTTPS"):
+        with pytest.raises(KATError, match="HTTPS"):
             AsyncAPIClient(api_key="sk_test", base_url="http://evil.example.com")

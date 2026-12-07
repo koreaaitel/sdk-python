@@ -4,8 +4,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from clawops.agent.pipeline.llm._openai import OpenAILLM
-from clawops.agent.pipeline._base import LLM
+from kat.agent.pipeline.llm._openai import OpenAILLM
+from kat.agent.pipeline._base import LLM
 
 
 def test_openai_llm_implements_protocol():

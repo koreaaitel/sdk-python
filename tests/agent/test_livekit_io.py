@@ -1,4 +1,4 @@
-"""ClawOps <-> LiveKit AudioInput/AudioOutput 브리지 계약 테스트.
+"""KAT <-> LiveKit AudioInput/AudioOutput 브리지 계약 테스트.
 
 여기서 고정하는 것은 _io.py 모듈 docstring 의 "계약 3가지"다. 셋 다 어겨도
 예외가 나지 않고 조용히 오동작하므로, 통화 없이 오프라인으로 붙잡아 둔다.
@@ -14,21 +14,21 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-livekit_agents = pytest.importorskip("livekit.agents", reason="clawops[livekit] 미설치")
+livekit_agents = pytest.importorskip("livekit.agents", reason="kat-sdk[livekit] 미설치")
 
 from livekit import rtc  # noqa: E402
 from livekit.agents import Agent, AgentSession  # noqa: E402
 from livekit.agents.voice import io  # noqa: E402
 from livekit.agents.voice.transcription import TranscriptSynchronizer  # noqa: E402
 
-from clawops.agent._audio import pcm16_to_ulaw  # noqa: E402
-from clawops.agent._session import CallSession  # noqa: E402
-from clawops.agent.livekit import _io  # noqa: E402
-from clawops.agent.livekit._io import (  # noqa: E402
+from kat.agent._audio import pcm16_to_ulaw  # noqa: E402
+from kat.agent._session import CallSession  # noqa: E402
+from kat.agent.livekit import _io  # noqa: E402
+from kat.agent.livekit._io import (  # noqa: E402
     FRAME_BYTES,
     SAMPLE_RATE,
-    ClawOpsAudioInput,
-    ClawOpsAudioOutput,
+    KATAudioInput,
+    KATAudioOutput,
 )
 
 
@@ -84,7 +84,7 @@ def _sent_chunks(call: CallSession) -> list[bytes]:
 
 
 async def test_audio_input_converts_ulaw_to_8k_frames() -> None:
-    src = ClawOpsAudioInput()
+    src = KATAudioInput()
     src.push_ulaw(b"\xff" * FRAME_BYTES)
 
     frame = await src.__anext__()
@@ -96,7 +96,7 @@ async def test_audio_input_converts_ulaw_to_8k_frames() -> None:
 
 
 async def test_audio_input_end_input_stops_iteration() -> None:
-    src = ClawOpsAudioInput()
+    src = KATAudioInput()
     src.end_input()
 
     with pytest.raises(StopAsyncIteration):
@@ -108,7 +108,7 @@ async def test_audio_input_end_input_stops_iteration() -> None:
 
 async def test_output_emits_160_byte_ulaw_frames() -> None:
     call = _make_call()
-    out = ClawOpsAudioOutput(call)
+    out = KATAudioOutput(call)
 
     await out.capture_frame(_pcm_frame(480))  # 60ms == 160B * 3
 
@@ -120,7 +120,7 @@ async def test_output_emits_160_byte_ulaw_frames() -> None:
 
 async def test_output_buffers_partial_frame_until_next_capture() -> None:
     call = _make_call()
-    out = ClawOpsAudioOutput(call)
+    out = KATAudioOutput(call)
 
     await out.capture_frame(_pcm_frame(200))  # 160 + 40 자투리
     assert len(_sent_chunks(call)) == 1
@@ -138,7 +138,7 @@ async def test_output_sends_tail_raw_on_flush() -> None:
     엔진은 뒤따르는 mark 를 세그먼트 끝 신호로 읽어 그때 채운다.
     """
     call = _make_call(_FakeMediaWs())
-    out = ClawOpsAudioOutput(call)
+    out = KATAudioOutput(call)
 
     await out.capture_frame(_pcm_frame(40))  # 160B 미만 — 자투리만
     assert _sent_chunks(call) == []
@@ -154,10 +154,10 @@ async def test_output_sends_tail_raw_on_flush() -> None:
 
 
 async def test_output_pads_tail_when_killswitch_set(monkeypatch) -> None:
-    """`CLAWOPS_TAIL_PAD=1` 은 종전 동작으로 되돌린다 — 구 엔진으로 롤백할 때 쓴다."""
+    """`KAT_TAIL_PAD=1` 은 종전 동작으로 되돌린다 — 구 엔진으로 롤백할 때 쓴다."""
     monkeypatch.setattr(_io, "_TAIL_PAD", True)
     call = _make_call(_FakeMediaWs())
-    out = ClawOpsAudioOutput(call)
+    out = KATAudioOutput(call)
 
     await out.capture_frame(_pcm_frame(40))
     out.flush()
@@ -175,7 +175,7 @@ async def test_output_pads_tail_when_killswitch_set(monkeypatch) -> None:
 async def test_playback_started_emitted_once_on_first_frame() -> None:
     """계약 2. 이게 안 나가면 assistant 메시지가 히스토리에서 통째로 사라진다."""
     call = _make_call()
-    out = ClawOpsAudioOutput(call)
+    out = KATAudioOutput(call)
     started: list[float] = []
     out.on("playback_started", lambda ev: started.append(ev.created_at))
 
@@ -190,7 +190,7 @@ async def test_playback_started_emitted_once_on_first_frame() -> None:
 
 async def test_playback_finished_once_per_segment() -> None:
     call = _make_call(_FakeMediaWs())
-    out = ClawOpsAudioOutput(call)
+    out = KATAudioOutput(call)
     events: list[io.PlaybackFinishedEvent] = []
     out.on("playback_finished", events.append)
 
@@ -206,7 +206,7 @@ async def test_playback_finished_once_per_segment() -> None:
 async def test_clear_buffer_does_not_emit_playback_finished_itself() -> None:
     """계약 3. clear_buffer 가 직접 쏘면 flush 태스크와 이중 발화가 된다."""
     call = _make_call(_FakeMediaWs(playout_delay=10.0))
-    out = ClawOpsAudioOutput(call)
+    out = KATAudioOutput(call)
     events: list[io.PlaybackFinishedEvent] = []
     out.on("playback_finished", events.append)
 
@@ -221,7 +221,7 @@ async def test_clear_buffer_does_not_emit_playback_finished_itself() -> None:
 
 async def test_barge_in_reports_partial_playback_position() -> None:
     call = _make_call(_FakeMediaWs(playout_delay=10.0))
-    out = ClawOpsAudioOutput(call)
+    out = KATAudioOutput(call)
     events: list[io.PlaybackFinishedEvent] = []
     out.on("playback_finished", events.append)
 
@@ -242,7 +242,7 @@ async def test_mark_is_sent_after_local_queue_flush() -> None:
     ws.flush() 를 먼저 안 하면 mark 가 오디오를 추월한다."""
     ws = _FakeMediaWs()
     call = _make_call(ws)
-    out = ClawOpsAudioOutput(call)
+    out = KATAudioOutput(call)
 
     await out.capture_frame(_pcm_frame(800))
     out.flush()
@@ -285,7 +285,7 @@ async def _wait_for(predicate, *, timeout: float = 5.0) -> bool:
 async def _run_barge_in(*, with_sync: bool) -> str | None:
     """say() 로 10초 분량을 재생하다 도중에 끊고, 히스토리에 남은 텍스트를 반환."""
     call = _make_call(_FakeMediaWs(playout_delay=10.0))
-    out = ClawOpsAudioOutput(call)
+    out = KATAudioOutput(call)
 
     session: AgentSession = AgentSession(stt=None, llm=None, tts=None, vad=None, turn_detection=None)
     if with_sync:
@@ -379,7 +379,7 @@ class _BufferCall:
 
 async def test_clear_buffer_during_prewarm_does_not_raise() -> None:
     """prewarm 중(_BufferingCall) clear_buffer 가 AttributeError 를 내면 안 된다."""
-    out = ClawOpsAudioOutput(_BufferCall())
+    out = KATAudioOutput(_BufferCall())
     await out.capture_frame(_pcm_frame(800))
     out.clear_buffer()  # _BufferingCall.clear_audio 가 없으면 여기서 터졌었다
     await asyncio.sleep(0.01)
@@ -392,7 +392,7 @@ async def test_sequential_segments_each_emit_finish_once() -> None:
     프레임워크 wait_for_playout 이 영구 대기했다. 이제는 취소 대신 직렬화한다.
     """
     call = _make_call(_FakeMediaWs())  # mark 즉시 echo
-    out = ClawOpsAudioOutput(call)
+    out = KATAudioOutput(call)
     events: list[io.PlaybackFinishedEvent] = []
     out.on("playback_finished", events.append)
 
@@ -408,7 +408,7 @@ async def test_sequential_segments_each_emit_finish_once() -> None:
 async def test_close_cancels_pending_flush_and_still_emits() -> None:
     """close() 는 대기 중인 flush 태스크를 정리하되 세그먼트는 닫아야 한다."""
     call = _make_call(_FakeMediaWs(playout_delay=10.0))
-    out = ClawOpsAudioOutput(call)
+    out = KATAudioOutput(call)
     events: list[io.PlaybackFinishedEvent] = []
     out.on("playback_finished", events.append)
 

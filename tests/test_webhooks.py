@@ -4,7 +4,7 @@ import hmac
 
 import pytest
 
-from clawops.webhooks import Webhooks, WebhookVerificationError
+from kat.webhooks import Webhooks, WebhookVerificationError
 
 
 @pytest.fixture

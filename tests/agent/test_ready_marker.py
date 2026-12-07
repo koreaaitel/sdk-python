@@ -16,14 +16,14 @@ import os
 
 import pytest
 
-from clawops.agent import _deploy_checks as dc
-from clawops.agent._health import start_health_server
+from kat.agent import _deploy_checks as dc
+from kat.agent._health import start_health_server
 
 
 @pytest.fixture
 def marker(tmp_path, monkeypatch):
-    path = tmp_path / "clawops-ready"
-    monkeypatch.setenv("CLAWOPS_READY_FILE", str(path))
+    path = tmp_path / "kat-ready"
+    monkeypatch.setenv("KAT_READY_FILE", str(path))
     return path
 
 
@@ -48,15 +48,15 @@ class TestMarkerLifecycle:
         dc.remove_ready_marker()
 
     def test_빈_값이면_아무것도_안_한다(self, tmp_path, monkeypatch):
-        monkeypatch.setenv("CLAWOPS_READY_FILE", "")
+        monkeypatch.setenv("KAT_READY_FILE", "")
         dc.write_ready_marker()
         assert list(tmp_path.iterdir()) == []
 
     def test_못_써도_기동을_막지_않되_조용하지도_않다(self, monkeypatch, caplog):
         import logging
 
-        monkeypatch.setenv("CLAWOPS_READY_FILE", "/proc/1/nope/ready")
-        with caplog.at_level(logging.WARNING, logger="clawops.agent"):
+        monkeypatch.setenv("KAT_READY_FILE", "/proc/1/nope/ready")
+        with caplog.at_level(logging.WARNING, logger="kat.agent"):
             dc.write_ready_marker()  # 예외가 나가면 안 된다
         # 조용히 넘어가면 프로브가 영영 안 붙는데 아무도 모른다.
         assert "readinessProbe" in caplog.text

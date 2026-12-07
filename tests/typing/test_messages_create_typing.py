@@ -14,11 +14,11 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from clawops import AsyncClawOps, ClawOps
-    from clawops.types.message_params import BrandSendParam, KakaoSendParam
+    from kat import AsyncKAT, KAT
+    from kat.types.message_params import BrandSendParam, KakaoSendParam
 
-    client: ClawOps
-    aclient: AsyncClawOps
+    client: KAT
+    aclient: AsyncKAT
     KAKAO: KakaoSendParam
     BRAND: BrandSendParam
 

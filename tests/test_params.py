@@ -1,5 +1,5 @@
-from clawops.types.call_params import CallCreateParams, CallListParams, CallUpdateParams
-from clawops.types.number_params import NumberCreateParams, NumberUpdateParams
+from kat.types.call_params import CallCreateParams, CallListParams, CallUpdateParams
+from kat.types.number_params import NumberCreateParams, NumberUpdateParams
 
 
 def test_call_create_params_structure():

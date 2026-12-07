@@ -18,11 +18,11 @@
 ## 1. SDK 설치
 
 ```bash
-pip install "koreaaitel[agent]"
+pip install "kat-sdk[agent]"
 ```
 
 ```bash
-pip show clawops | grep Version
+pip show kat | grep Version
 # Version: 0.55.0     ← 이 이상이어야 합니다
 ```
 
@@ -36,9 +36,9 @@ pip show clawops | grep Version
 
 ```python
 import asyncio
-from koreaaitel.agent import ClawOpsAgent
+from kat.agent import KATAgent
 
-agent = ClawOpsAgent(from_="07012345678", session=my_session)
+agent = KATAgent(from_="07012345678", session=my_session)
 
 
 async def main():
@@ -103,10 +103,10 @@ spec:
           image: my-registry/my-agent:v1
           command: ["python", "-u", "app.py"] # 3번 참고
           env:
-            - name: KOREAAITEL_API_KEY
+            - name: KAT_API_KEY
               valueFrom:
                 secretKeyRef:
-                  name: clawops
+                  name: kat
                   key: api-key
           readinessProbe:
             exec:
@@ -323,7 +323,7 @@ await agent.serve(drain_timeout=100, shutdown_deadline=110)   # ECS stopTimeout 
 `serve()` 대신 수명을 직접 다루실 때 쓰시는 것들입니다.
 
 ```python
-agent = ClawOpsAgent(
+agent = KATAgent(
     from_="07012345678",
     session=my_session,
     on_taken_over=lambda code, reason: print("자리를 넘겼습니다:", reason),

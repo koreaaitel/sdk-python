@@ -13,9 +13,9 @@ import asyncio
 import pytest
 from aiohttp import web
 
-from clawops.agent import AgentAuthRejectedError
-from clawops.agent._agent import ClawOpsAgent
-from clawops.agent._control_ws import ControlWebSocket
+from kat.agent import AgentAuthRejectedError
+from kat.agent._agent import KATAgent
+from kat.agent._control_ws import ControlWebSocket
 
 
 class _RejectingServer:
@@ -137,7 +137,7 @@ async def test_agent_connect_raises_and_can_be_inspected() -> None:
     """에이전트의 connect() 가 곧바로 실패하고, 같은 객체로 다시 붙으려 해도 같은 오류다."""
     server = _RejectingServer(403, "api_key_invalid")
     await server.start()
-    agent = ClawOpsAgent(
+    agent = KATAgent(
         api_key="sk_revoked",
         account_id="AC1",
         from_="07012345678",
@@ -159,7 +159,7 @@ async def test_agent_connect_raises_and_can_be_inspected() -> None:
 @pytest.mark.asyncio
 async def test_rejection_while_serving_ends_serve_with_the_error() -> None:
     """실행 중에 키가 폐기되면(재연결이 거절) serve() 가 정상 종료로 묻지 않고 오류로 끝난다."""
-    agent = ClawOpsAgent(
+    agent = KATAgent(
         api_key="sk_test",
         account_id="AC1",
         from_="07012345678",

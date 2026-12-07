@@ -14,7 +14,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from clawops.types.message_params import (
+    from kat.types.message_params import (
         KakaoSendParam,
         MessageCreateParams,
         MessageListParams,

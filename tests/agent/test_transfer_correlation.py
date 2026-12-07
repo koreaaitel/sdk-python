@@ -21,9 +21,9 @@ import json
 import aiohttp
 import pytest
 
-from clawops._exceptions import AgentConnectionError
-from clawops.agent import _control_ws as cw
-from clawops.agent._control_ws import ControlWebSocket
+from kat._exceptions import AgentConnectionError
+from kat.agent import _control_ws as cw
+from kat.agent._control_ws import ControlWebSocket
 
 
 class FakeWs:

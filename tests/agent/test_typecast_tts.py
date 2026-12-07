@@ -5,9 +5,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from clawops.agent._session import CallSession
-from clawops.agent.pipeline import PipelineSession, SpeechEvent, TypecastTTS
-from clawops.agent.pipeline.tts import _typecast
+from kat.agent._session import CallSession
+from kat.agent.pipeline import PipelineSession, SpeechEvent, TypecastTTS
+from kat.agent.pipeline.tts import _typecast
 
 
 def _wav(pcm, *, rate=32000, data_size=0xFFFFFFFF):

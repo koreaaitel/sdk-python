@@ -7,10 +7,10 @@ Realtime API 대신 STT, LLM, TTS 제공자를 직접 조합하는 모드입니�
 ## 기본 사용법
 
 ```python
-from koreaaitel.agent import ClawOpsAgent
-from koreaaitel.agent.pipeline import PipelineSession, DeepgramSTT, OpenAILLM, ElevenLabsTTS
+from kat.agent import KATAgent
+from kat.agent.pipeline import PipelineSession, DeepgramSTT, OpenAILLM, ElevenLabsTTS
 
-agent = ClawOpsAgent(
+agent = KATAgent(
     from_="07012341234",
     session=PipelineSession(
         system_prompt="친절한 상담원입니다.",
@@ -56,7 +56,7 @@ PCM16 8kHz → PCM16 16kHz ──► STT ──► SpeechEvent
 Deepgram Nova 모델을 사용한 실시간 음성 인식.
 
 ```python
-from koreaaitel.agent.pipeline import DeepgramSTT
+from kat.agent.pipeline import DeepgramSTT
 
 stt = DeepgramSTT(
     model="nova-3",          # Deepgram 모델
@@ -79,7 +79,7 @@ stt = DeepgramSTT(
 OpenAI Chat Completions 스트리밍.
 
 ```python
-from koreaaitel.agent.pipeline import OpenAILLM
+from kat.agent.pipeline import OpenAILLM
 
 llm = OpenAILLM(
     model="gpt-4o-mini",     # 모델명
@@ -100,7 +100,7 @@ llm = OpenAILLM(
 Anthropic Claude Messages 스트리밍.
 
 ```python
-from koreaaitel.agent.pipeline import AnthropicLLM
+from kat.agent.pipeline import AnthropicLLM
 
 llm = AnthropicLLM(
     model="claude-sonnet-4-6",  # 모델명
@@ -121,7 +121,7 @@ llm = AnthropicLLM(
 Google Gemini 스트리밍.
 
 ```python
-from koreaaitel.agent.pipeline import GeminiLLM
+from kat.agent.pipeline import GeminiLLM
 
 llm = GeminiLLM(
     model="gemini-2.5-flash",  # 모델명
@@ -142,7 +142,7 @@ llm = GeminiLLM(
 Ollama 로컬 모델 스트리밍 (OpenAI 호환 API).
 
 ```python
-from koreaaitel.agent.pipeline import OllamaLLM
+from kat.agent.pipeline import OllamaLLM
 
 llm = OllamaLLM(
     model="llama3.2",           # Ollama 모델명
@@ -165,7 +165,7 @@ llm = OllamaLLM(
 Mistral AI 스트리밍 (OpenAI 호환 API).
 
 ```python
-from koreaaitel.agent.pipeline import MistralLLM
+from kat.agent.pipeline import MistralLLM
 
 llm = MistralLLM(model="mistral-small-latest")
 ```
@@ -177,7 +177,7 @@ llm = MistralLLM(model="mistral-small-latest")
 Groq 초저지연 스트리밍 (OpenAI 호환 API).
 
 ```python
-from koreaaitel.agent.pipeline import GroqLLM
+from kat.agent.pipeline import GroqLLM
 
 llm = GroqLLM(model="meta-llama/llama-4-scout-17b-16e-instruct")
 ```
@@ -189,7 +189,7 @@ llm = GroqLLM(model="meta-llama/llama-4-scout-17b-16e-instruct")
 Perplexity 웹 검색 기반 스트리밍 (OpenAI 호환 API).
 
 ```python
-from koreaaitel.agent.pipeline import PerplexityLLM
+from kat.agent.pipeline import PerplexityLLM
 
 llm = PerplexityLLM(model="sonar")
 ```
@@ -201,7 +201,7 @@ llm = PerplexityLLM(model="sonar")
 Together AI 스트리밍 (OpenAI 호환 API).
 
 ```python
-from koreaaitel.agent.pipeline import TogetherLLM
+from kat.agent.pipeline import TogetherLLM
 
 llm = TogetherLLM(model="meta-llama/Llama-4-Scout-17B-16E-Instruct")
 ```
@@ -213,7 +213,7 @@ llm = TogetherLLM(model="meta-llama/Llama-4-Scout-17B-16E-Instruct")
 Fireworks AI 스트리밍 (OpenAI 호환 API).
 
 ```python
-from koreaaitel.agent.pipeline import FireworksLLM
+from kat.agent.pipeline import FireworksLLM
 
 llm = FireworksLLM(model="accounts/fireworks/models/llama4-scout-instruct-basic")
 ```
@@ -225,7 +225,7 @@ llm = FireworksLLM(model="accounts/fireworks/models/llama4-scout-instruct-basic"
 DeepSeek 스트리밍 (OpenAI 호환 API).
 
 ```python
-from koreaaitel.agent.pipeline import DeepSeekLLM
+from kat.agent.pipeline import DeepSeekLLM
 
 llm = DeepSeekLLM(model="deepseek-chat")
 ```
@@ -237,7 +237,7 @@ llm = DeepSeekLLM(model="deepseek-chat")
 xAI Grok 스트리밍 (OpenAI 호환 API).
 
 ```python
-from koreaaitel.agent.pipeline import XaiLLM
+from kat.agent.pipeline import XaiLLM
 
 llm = XaiLLM(model="grok-4-1-fast")
 ```
@@ -249,7 +249,7 @@ llm = XaiLLM(model="grok-4-1-fast")
 ElevenLabs WebSocket 스트리밍 음성 합성.
 
 ```python
-from koreaaitel.agent.pipeline import ElevenLabsTTS
+from kat.agent.pipeline import ElevenLabsTTS
 
 tts = ElevenLabsTTS(
     voice_id="EXAVITQu4vr4xnSDxMaL",  # 음성 ID
@@ -272,13 +272,13 @@ tts = ElevenLabsTTS(
 
 Typecast 목소리로 에이전트의 답변을 읽습니다. 에이전트를 실행하는 서버에 Typecast의 `TYPECAST_API_KEY`를 설정하고, `voice`에 사용할 음성 ID를 지정하세요. 모델 기본값은 `ssfm-v31`, 언어 기본값은 `ko`입니다.
 
-Python에서 Typecast는 `koreaaitel[agent]`를 사용합니다. 아래 예제는 OpenAI SDK도 포함하는 `koreaaitel[openai]`를 설치하고 `OPENAI_API_KEY`와 `DEEPGRAM_API_KEY`를 함께 설정하세요.
+Python에서 Typecast는 `kat-sdk[agent]`를 사용합니다. 아래 예제는 OpenAI SDK도 포함하는 `kat-sdk[openai]`를 설치하고 `OPENAI_API_KEY`와 `DEEPGRAM_API_KEY`를 함께 설정하세요.
 
 ```python
-from koreaaitel.agent import ClawOpsAgent
-from koreaaitel.agent.pipeline import DeepgramSTT, OpenAILLM, PipelineSession, TypecastTTS
+from kat.agent import KATAgent
+from kat.agent.pipeline import DeepgramSTT, OpenAILLM, PipelineSession, TypecastTTS
 
-agent = ClawOpsAgent(
+agent = KATAgent(
     from_="07012341234",
     session=PipelineSession(
         stt=DeepgramSTT(),

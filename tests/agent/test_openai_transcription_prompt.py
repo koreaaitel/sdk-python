@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from clawops.agent.pipeline.realtime._openai import OpenAIRealtime
+from kat.agent.pipeline.realtime._openai import OpenAIRealtime
 
 
 def _make_mock_connection() -> MagicMock:

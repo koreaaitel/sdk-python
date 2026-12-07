@@ -1,6 +1,6 @@
 # 제공자 호환성
 
-ClawOps Voice Agent SDK의 제공자 목록입니다. 검증 상태를 확인하고 사용하세요.
+KAT Voice Agent SDK의 제공자 목록입니다. 검증 상태를 확인하고 사용하세요.
 
 > 커스텀 제공자를 직접 구현할 수도 있습니다. [커스텀 제공자 가이드](custom-providers.md)를 참고하세요.
 
@@ -59,29 +59,29 @@ STT → LLM → TTS를 개별 조합하는 방식입니다. `PipelineSession`에
 
 ```bash
 # Realtime (검증 완료)
-pip install "koreaaitel[openai]"         # OpenAI Realtime + OpenAI LLM
+pip install "kat-sdk[openai]"         # OpenAI Realtime + OpenAI LLM
 
 # Realtime (검증 전)
-pip install "koreaaitel[gemini]"     # Gemini Realtime + Gemini LLM
+pip install "kat-sdk[gemini]"     # Gemini Realtime + Gemini LLM
 
 # Typecast (검증 완료)
-pip install "koreaaitel[agent]"          # Typecast TTS
+pip install "kat-sdk[agent]"          # Typecast TTS
 
 # Pipeline 개별 제공자 (검증 전)
-pip install "koreaaitel[deepgram]"       # Deepgram STT
-pip install "koreaaitel[elevenlabs]"     # ElevenLabs TTS
-pip install "koreaaitel[anthropic-llm]"  # Anthropic LLM
-pip install "koreaaitel[ollama]"         # Ollama LLM
-pip install "koreaaitel[mistral]"        # Mistral LLM
-pip install "koreaaitel[groq]"           # Groq LLM
-pip install "koreaaitel[perplexity]"     # Perplexity LLM
-pip install "koreaaitel[together]"       # Together AI LLM
-pip install "koreaaitel[fireworks]"      # Fireworks AI LLM
-pip install "koreaaitel[deepseek]"       # DeepSeek LLM
-pip install "koreaaitel[xai]"            # xAI LLM
+pip install "kat-sdk[deepgram]"       # Deepgram STT
+pip install "kat-sdk[elevenlabs]"     # ElevenLabs TTS
+pip install "kat-sdk[anthropic-llm]"  # Anthropic LLM
+pip install "kat-sdk[ollama]"         # Ollama LLM
+pip install "kat-sdk[mistral]"        # Mistral LLM
+pip install "kat-sdk[groq]"           # Groq LLM
+pip install "kat-sdk[perplexity]"     # Perplexity LLM
+pip install "kat-sdk[together]"       # Together AI LLM
+pip install "kat-sdk[fireworks]"      # Fireworks AI LLM
+pip install "kat-sdk[deepseek]"       # DeepSeek LLM
+pip install "kat-sdk[xai]"            # xAI LLM
 
 # 전체 설치
-pip install "koreaaitel[agent-all]"
+pip install "kat-sdk[agent-all]"
 ```
 
 ## 세션 타입별 비교

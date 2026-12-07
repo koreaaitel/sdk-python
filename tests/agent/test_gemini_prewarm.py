@@ -2,7 +2,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from clawops.agent.pipeline.realtime._gemini import GeminiRealtime
+from kat.agent.pipeline.realtime._gemini import GeminiRealtime
 
 
 @pytest.mark.asyncio
