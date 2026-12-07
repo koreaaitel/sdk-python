@@ -14,10 +14,21 @@ from typing import Any
 class MediaProfile(str, Enum):
     MULAW_8000 = "mulaw_8000"
     PCM_S16LE_16000 = "pcm_s16le_16000"
+    # 원음 그대로 — OpenAI Realtime·GPT-Live·ElevenLabs 같은 음성 모델이 내는 24kHz 를 깎지 않는다.
+    # 전화망은 이 레이트를 받지 않는다. 브라우저처럼 미디어 끝점이 직접 재생할 때 쓴다.
+    PCM_S16LE_24000 = "pcm_s16le_24000"
 
     @property
     def sample_rate(self) -> int:
-        return 8000 if self is MediaProfile.MULAW_8000 else 16000
+        return {
+            MediaProfile.MULAW_8000: 8000,
+            MediaProfile.PCM_S16LE_16000: 16000,
+            MediaProfile.PCM_S16LE_24000: 24000,
+        }[self]
+
+    @property
+    def is_pcm(self) -> bool:
+        return self is not MediaProfile.MULAW_8000
 
     @property
     def bytes_per_sample(self) -> int:

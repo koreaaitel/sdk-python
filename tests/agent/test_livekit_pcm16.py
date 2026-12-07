@@ -143,3 +143,25 @@ async def test_prewarm_and_attach_keep_same_pcm_profile():
         assert bytes(f.data) == pcm and f.sample_rate == 16000
     finally:
         await session.stop()
+
+
+async def test_24khz_profile_roundtrips_10khz_bit_exact():
+    """24kHz 는 원음(음성 모델 출력 레이트) 그대로 — 8kHz 위(10kHz) 성분도 잃지 않는다."""
+    p24 = MediaProfile.PCM_S16LE_24000
+    samples = [round(10000 * math.sin(2 * math.pi * 10000 * i / 24000)) for i in range(24000)]
+    pcm = struct.pack(f"<{len(samples)}h", *samples)
+    call = _make_call(_FakeMediaWs())
+    out = ClawOpsAudioOutput(call, media_profile=p24)
+    src = ClawOpsAudioInput(media_profile=p24)
+    assert out.sample_rate == 24000
+    await out.capture_frame(rtc.AudioFrame(data=pcm, sample_rate=24000, num_channels=1, samples_per_channel=24000))
+    out.flush()
+    await out._flush_task
+    chunks = _sent_chunks(call)
+    assert len(chunks) == 50 and all(len(c) == 960 for c in chunks)
+    assert b"".join(chunks) == pcm
+    src.push_audio(chunks[0])
+    f = await src.__anext__()
+    assert f.sample_rate == 24000 and bytes(f.data) == chunks[0]
+    with pytest.raises(ValueError, match="sample rate"):
+        await out.capture_frame(frame(pcm[:640]))  # 16kHz 프레임은 24kHz 계약에 못 들어온다
