@@ -159,7 +159,7 @@ session=GeminiRealtime(
     model="gemini-3.8-live",
     input_audio_transcription={
         "language_codes": ["ko-KR"],
-        "custom_vocabulary": ["클로옵스", "KAT"],
+        "custom_vocabulary": ["한국AI통신", "KAT"],
     },
 )
 ```
