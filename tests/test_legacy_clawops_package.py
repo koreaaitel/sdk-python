@@ -63,7 +63,7 @@ def wheels(tmp_path_factory: pytest.TempPathFactory) -> Path:
         capture_output=True,
     )
     subprocess.run(
-        [sys.executable, str(ROOT / "scripts" / "build_clawops.py"), str(out), "--no-isolation"],
+        [sys.executable, str(ROOT / "scripts" / "build_koreaaitel.py"), str(out), "--no-isolation"],
         check=True,
         capture_output=True,
     )
@@ -75,17 +75,22 @@ def test_clawops_wheel_metadata(wheels: Path) -> None:
     from runpy import run_path
 
     version = run_path(str(ROOT / "src/koreaaitel/_version.py"))["__version__"]
+    # 코드 배포물 clawops: 0.84.0 과 같은 파일 소유 — koreaaitel 코드와 clawops 껍데기를 둘 다 담는다.
     (wheel,) = wheels.glob(f"clawops-{version}-*.whl")
     with zipfile.ZipFile(wheel) as zf:
         names = set(zf.namelist())
-        metadata = zf.read(f"clawops-{version}.dist-info/METADATA").decode()
+    assert "koreaaitel/__init__.py" in names and "koreaaitel/_client.py" in names
     assert "clawops/__init__.py" in names and "clawops/py.typed" in names
     assert "clawops/agent/__init__.pyi" in names
-    # SDK 모듈은 복사하지 않는다.
-    assert not any(n.startswith("clawops/") and n.endswith(".py") and n != "clawops/__init__.py" for n in names)
-    assert f"Requires-Dist: koreaaitel=={version}\n" in metadata
-    assert f"Requires-Dist: koreaaitel[agent]=={version}; extra == 'agent'" in metadata
-    assert f"Requires-Dist: koreaaitel[openai]=={version}; extra == 'openai'" in metadata
+    # 껍데기 배포물 koreaaitel: 파일 없이 같은 버전 clawops 에 의존(extras 그대로 전달).
+    (shell,) = wheels.glob(f"koreaaitel-{version}-*.whl")
+    with zipfile.ZipFile(shell) as zf:
+        shell_names = zf.namelist()
+        metadata = zf.read(f"koreaaitel-{version}.dist-info/METADATA").decode()
+    assert all(n.startswith(f"koreaaitel-{version}.dist-info/") for n in shell_names)
+    assert f"Requires-Dist: clawops=={version}\n" in metadata
+    assert f"Requires-Dist: clawops[agent]=={version}; extra == 'agent'" in metadata
+    assert f"Requires-Dist: clawops[openai]=={version}; extra == 'openai'" in metadata
 
 
 def test_legacy_imports_in_fresh_venv(wheels: Path, tmp_path: Path) -> None:

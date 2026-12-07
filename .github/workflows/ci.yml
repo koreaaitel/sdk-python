@@ -52,12 +52,12 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install build
-      # 옛 이름 clawops 는 koreaaitel 을 설치하는 얇은 패키지로 계속 나간다(scripts/build_clawops.py).
+      # 코드는 clawops 배포물(0.84.0 과 같은 파일 소유), koreaaitel 은 그것에 의존하는 껍데기(scripts/build_koreaaitel.py).
       # 0.x 사용자의 설치 명령·import 가 1.0 에서도 그대로 돌아야 한다.
       - run: |
           packages="$(mktemp -d)"
           python -m build --wheel --outdir "$packages"
-          python scripts/build_clawops.py "$packages"
+          python scripts/build_koreaaitel.py "$packages"
           version="$(python -c 'from runpy import run_path; print(run_path("src/koreaaitel/_version.py")["__version__"])')"
           for package in koreaaitel 'koreaaitel[agent]' clawops 'clawops[agent]'; do
             venv="$(mktemp -d)"
@@ -80,6 +80,29 @@ jobs:
             if [[ "$package" == 'clawops[agent]' ]]; then
               "$venv/bin/python" -c 'import clawops.agent, koreaaitel.agent; from clawops.agent import ClawOpsAgent; assert clawops.agent is koreaaitel.agent and ClawOpsAgent is koreaaitel.agent.KATAgent'
             fi
+          done
+      # 0.x 를 쓰던 환경에서 1.0 으로 올려도 파일이 꼬이지 않아야 한다. 0.84.0 의 clawops 배포물은
+      # koreaaitel/__init__.py 도 소유했다 — 코드를 다른 배포물로 옮기면 `pip install -U` 가 새 파일을 지운다(1.0 개발 중 실측).
+      - name: Upgrade from 0.84.0
+        run: |
+          packages="$(mktemp -d)"
+          python -m build --wheel --outdir "$packages"
+          python scripts/build_koreaaitel.py "$packages"
+          version="$(python -c 'from runpy import run_path; print(run_path("src/koreaaitel/_version.py")["__version__"])')"
+          for start in 'clawops==0.84.0' 'koreaaitel==0.84.0' 'clawops==0.84.0 koreaaitel==0.84.0'; do
+            for up in clawops koreaaitel; do
+              venv="$(mktemp -d)"
+              python -m venv "$venv"
+              "$venv/bin/python" -m pip install -q $start
+              "$venv/bin/python" -m pip install -q -U --find-links "$packages" "$up==$version"
+              "$venv/bin/python" -W ignore -c '
+          import clawops, koreaaitel
+          from clawops import ClawOps
+          from koreaaitel import KAT
+          assert ClawOps is KAT and clawops.KAT is koreaaitel.KAT, "alias"
+          print("ok", koreaaitel.__version__)
+          ' || { echo "::error::$start → pip install -U $up 실패"; exit 1; }
+            done
           done
 
   import-py39:

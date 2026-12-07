@@ -5,7 +5,7 @@
 새 이름 **`koreaaitel`**(PyPI·import)과 **KAT**(클래스)를 씁니다. **쓰던 코드와 설치 명령은 하나도 바꾸지 않아도 그대로 동작합니다** — 옛 이름은 경고(`DeprecationWarning`)만 내고, 새 프로젝트에는 새 이름을 권장합니다. 기능 변화는 없습니다.
 
 ### 옛 이름은 계속 동작합니다
-- **`pip install clawops` 는 계속 됩니다.** `clawops` 는 같은 버전의 `koreaaitel` 을 설치하는 얇은 패키지로 함께 나가며, extras 도 같은 이름으로 넘깁니다(`pip install "clawops[agent,openai]"` → `koreaaitel[agent,openai]`).
+- **`pip install clawops` 는 계속 됩니다.** 0.x 와 같은 배포 구조를 유지합니다 — 코드는 `clawops` 배포물에 있고, 권장 이름 `koreaaitel` 은 같은 버전의 `clawops` 를 설치합니다(extras 도 같은 이름으로 넘깁니다). 그래서 어떤 0.x 조합에서 `pip install -U clawops`·`pip install -U koreaaitel` 로 올려도 파일이 꼬이지 않습니다.
 - **`import clawops` 는 `koreaaitel` 과 같은 모듈입니다.** `clawops.agent`·`clawops.agent.livekit`·`clawops.agent.pipeline` 같은 하위 모듈도 `koreaaitel.*` 의 같은 객체입니다.
 - **옛 클래스 이름은 새 클래스와 같은 객체입니다.** `isinstance`·`except ClawOpsError` 가 그대로 맞습니다. 옛 이름은 `__all__`(공개 목록)에서 빠졌고, 쓸 때 `DeprecationWarning` 만 냅니다. 타입 검사기(mypy 등)도 옛 이름을 새 클래스로 이해합니다.
 

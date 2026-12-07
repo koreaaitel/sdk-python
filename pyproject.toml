@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "koreaaitel"
+name = "clawops"
 dynamic = ["version"]
 description = "KAT — official Python SDK for 한국AI통신 (koreaaitel.com, operated by TeamLearners Inc.): Korean 070 phone numbers, voice calls, and messaging API for AI agents"
 readme = "README.md"
@@ -37,7 +37,11 @@ Repository = "https://github.com/koreaaitel/sdk-python"
 path = "src/koreaaitel/_version.py"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/koreaaitel"]
+# 배포물 이름은 0.x 와 같은 `clawops` 다 — 코드(koreaaitel 패키지)와 옛 import 이름 껍데기(clawops 패키지)를
+# 둘 다 담는다. 0.84.0 의 clawops 배포물이 `koreaaitel/__init__.py` 를 소유하고 있어서, 코드를 다른 배포물로
+# 옮기면 `pip install -U` 때 옛 배포물을 지우며 새 파일을 같이 지운다. `koreaaitel` 배포물은 이 배포물에
+# 의존만 하는 껍데기다(scripts/build_koreaaitel.py) — `pip install koreaaitel` 을 권장한다.
+packages = ["src/koreaaitel", "src/clawops"]
 
 [project.optional-dependencies]
 dev = [
@@ -62,35 +66,35 @@ dev = [
 # Agent
 agent = ["aiohttp>=3.9.0,<4"]
 # OpenAI Realtime 은 websocket 전송을 위해 openai[realtime] extra 가 필요하다.
-openai = ["koreaaitel[agent]", "openai[realtime]>=2.0.0"]
-anthropic-llm = ["koreaaitel[agent]", "anthropic>=0.40.0"]
-gemini = ["koreaaitel[agent]", "google-genai>=2.13.0"]
-ollama = ["koreaaitel[agent]", "openai>=1.0.0"]
-mistral = ["koreaaitel[agent]", "openai>=1.0.0"]
-groq = ["koreaaitel[agent]", "openai>=1.0.0"]
-perplexity = ["koreaaitel[agent]", "openai>=1.0.0"]
-together = ["koreaaitel[agent]", "openai>=1.0.0"]
-fireworks = ["koreaaitel[agent]", "openai>=1.0.0"]
-deepseek = ["koreaaitel[agent]", "openai>=1.0.0"]
-xai = ["koreaaitel[agent]", "openai>=1.0.0"]
-deepgram = ["koreaaitel[agent]", "deepgram-sdk>=3.0.0"]
-elevenlabs = ["koreaaitel[agent]", "elevenlabs>=1.0.0"]
-google-tts = ["koreaaitel[agent]", "google-cloud-texttospeech>=2.0.0"]
+openai = ["clawops[agent]", "openai[realtime]>=2.0.0"]
+anthropic-llm = ["clawops[agent]", "anthropic>=0.40.0"]
+gemini = ["clawops[agent]", "google-genai>=2.13.0"]
+ollama = ["clawops[agent]", "openai>=1.0.0"]
+mistral = ["clawops[agent]", "openai>=1.0.0"]
+groq = ["clawops[agent]", "openai>=1.0.0"]
+perplexity = ["clawops[agent]", "openai>=1.0.0"]
+together = ["clawops[agent]", "openai>=1.0.0"]
+fireworks = ["clawops[agent]", "openai>=1.0.0"]
+deepseek = ["clawops[agent]", "openai>=1.0.0"]
+xai = ["clawops[agent]", "openai>=1.0.0"]
+deepgram = ["clawops[agent]", "deepgram-sdk>=3.0.0"]
+elevenlabs = ["clawops[agent]", "elevenlabs>=1.0.0"]
+google-tts = ["clawops[agent]", "google-cloud-texttospeech>=2.0.0"]
 # LiveKit Agents 를 KAT 전화망에 얹는다 (room 없이).
 # LLM/STT/TTS 플러그인은 유저가 직접 단다: livekit-agents[openai,cartesia] 등.
 # agent-all 에는 넣지 않는다 — livekit 은 ~208MB 네이티브 바이너리를 끌어오고
 # Alpine(musllinux) 휠이 없어서, 원치 않는 소비자에게 강제할 수 없다 (ollama 와 동일).
-livekit = ["koreaaitel[agent]", "livekit-agents>=1.6.5"]
-mcp = ["koreaaitel[agent]", "mcp>=1.0.0"]
+livekit = ["clawops[agent]", "livekit-agents>=1.6.5"]
+mcp = ["clawops[agent]", "mcp>=1.0.0"]
 tracing = ["opentelemetry-api>=1.20.0"]
 agent-all = [
-    "koreaaitel[openai]",
-    "koreaaitel[anthropic-llm]",
-    "koreaaitel[gemini]",
-    "koreaaitel[deepgram]",
-    "koreaaitel[elevenlabs]",
-    "koreaaitel[mcp]",
-    "koreaaitel[tracing]",
+    "clawops[openai]",
+    "clawops[anthropic-llm]",
+    "clawops[gemini]",
+    "clawops[deepgram]",
+    "clawops[elevenlabs]",
+    "clawops[mcp]",
+    "clawops[tracing]",
 ]
 
 [tool.pytest.ini_options]
@@ -103,3 +107,7 @@ strict = true
 [tool.ruff]
 target-version = "py39"
 line-length = 120
+
+[tool.ruff.lint.per-file-ignores]
+# 옛 import 이름 clawops 의 타입 스텁 — koreaaitel 의 공개 이름을 통째로 다시 내보내는 게 목적이다.
+"src/clawops/**/*.pyi" = ["F403"]
