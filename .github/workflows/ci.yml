@@ -65,8 +65,11 @@ jobs:
             "$venv/bin/python" -m pip install --find-links "$packages" "$package==$version"
             "$venv/bin/python" -m pip check
             "$venv/bin/python" -c 'from koreaaitel import KAT, AsyncKAT'
+            if [[ "$package" == koreaaitel* ]]; then
+              "$venv/bin/python" -c 'import koreaaitel; from importlib.metadata import version; assert version("koreaaitel") == version("clawops") == koreaaitel.__version__'
+            fi
             if [[ "$package" == 'koreaaitel[agent]' || "$package" == 'clawops[agent]' ]]; then
-              "$venv/bin/python" -c 'import koreaaitel.agent; from importlib.metadata import version; assert version("koreaaitel") == koreaaitel.__version__'
+              "$venv/bin/python" -c 'import koreaaitel.agent; from importlib.metadata import version; assert version("clawops") == koreaaitel.__version__'
             fi
             if [[ "$package" == clawops* ]]; then
               "$venv/bin/python" -c '
@@ -74,7 +77,7 @@ jobs:
           from importlib.metadata import version
           from clawops import ClawOps, AsyncClawOps
           assert clawops.KAT is koreaaitel.KAT and ClawOps is koreaaitel.KAT
-          assert version("clawops") == version("koreaaitel") == clawops.__version__
+          assert version("clawops") == clawops.__version__  # clawops 만 설치하면 껍데기 koreaaitel 배포물은 없다(의도)
           '
             fi
             if [[ "$package" == 'clawops[agent]' ]]; then
