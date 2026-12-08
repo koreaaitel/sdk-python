@@ -5,14 +5,14 @@ build-backend = "hatchling.build"
 [project]
 name = "clawops"
 dynamic = ["version"]
-description = "Official Python SDK for 한국AI통신 (koreaaitel.com, operated by TeamLearners Inc.): Korean 070 phone numbers, voice calls, and messaging API for AI agents"
+description = "KAT — official Python SDK for 한국AI통신 (koreaaitel.com, operated by TeamLearners Inc.): Korean 070 phone numbers, voice calls, and messaging API for AI agents"
 readme = "README.md"
-license = "Apache-2.0"
+license = "MIT"
 requires-python = ">=3.9"
 authors = [{ name = "한국AI통신 (Korea AI Telecom)", email = "hello@koreaaitel.com" }]
 classifiers = [
     "Intended Audience :: Developers",
-    "License :: OSI Approved :: Apache Software License",
+    "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.9",
@@ -34,16 +34,23 @@ Documentation = "https://docs.koreaaitel.com"
 Repository = "https://github.com/koreaaitel/sdk-python"
 
 [tool.hatch.version]
-path = "src/clawops/_version.py"
+path = "src/koreaaitel/_version.py"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/clawops", "src/koreaaitel"]
+# 배포물 이름은 0.x 와 같은 `clawops` 다 — 코드(koreaaitel 패키지)와 옛 import 이름 껍데기(clawops 패키지)를
+# 둘 다 담는다. 0.84.0 의 clawops 배포물이 `koreaaitel/__init__.py` 를 소유하고 있어서, 코드를 다른 배포물로
+# 옮기면 `pip install -U` 때 옛 배포물을 지우며 새 파일을 같이 지운다. `koreaaitel` 배포물은 이 배포물에
+# 의존만 하는 껍데기다(scripts/build_koreaaitel.py) — `pip install koreaaitel` 을 권장한다.
+packages = ["src/koreaaitel", "src/clawops"]
 
 [project.optional-dependencies]
 dev = [
     "pytest>=7.0",
     "pytest-asyncio>=0.21",
     "respx>=0.20",
+    # tests/test_legacy_clawops_package.py 가 두 wheel(koreaaitel·clawops)을 네트워크 없이 빌드한다.
+    "build>=1.0",
+    "hatchling",
     "mypy>=1.0",
     "ruff>=0.1",
     "aiohttp>=3.9.0,<4",
@@ -73,7 +80,7 @@ xai = ["clawops[agent]", "openai>=1.0.0"]
 deepgram = ["clawops[agent]", "deepgram-sdk>=3.0.0"]
 elevenlabs = ["clawops[agent]", "elevenlabs>=1.0.0"]
 google-tts = ["clawops[agent]", "google-cloud-texttospeech>=2.0.0"]
-# LiveKit Agents 를 ClawOps 전화망에 얹는다 (room 없이).
+# LiveKit Agents 를 KAT 전화망에 얹는다 (room 없이).
 # LLM/STT/TTS 플러그인은 유저가 직접 단다: livekit-agents[openai,cartesia] 등.
 # agent-all 에는 넣지 않는다 — livekit 은 ~208MB 네이티브 바이너리를 끌어오고
 # Alpine(musllinux) 휠이 없어서, 원치 않는 소비자에게 강제할 수 없다 (ollama 와 동일).
@@ -100,3 +107,7 @@ strict = true
 [tool.ruff]
 target-version = "py39"
 line-length = 120
+
+[tool.ruff.lint.per-file-ignores]
+# 옛 import 이름 clawops 의 타입 스텁 — koreaaitel 의 공개 이름을 통째로 다시 내보내는 게 목적이다.
+"src/clawops/**/*.pyi" = ["F403"]

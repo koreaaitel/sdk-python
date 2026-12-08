@@ -4,9 +4,9 @@ import httpx
 import pytest
 import respx
 
-from clawops._base_client import AsyncAPIClient, SyncAPIClient
-from clawops.resources.blocked_recipients import AsyncBlockedRecipients, BlockedRecipients
-from clawops.types.blocked_recipient import BlockedRecipient
+from koreaaitel._base_client import AsyncAPIClient, SyncAPIClient
+from koreaaitel.resources.blocked_recipients import AsyncBlockedRecipients, BlockedRecipients
+from koreaaitel.types.blocked_recipient import BlockedRecipient
 
 BASE = "https://api.koreaaitel.com"
 ACCOUNT = "AC1a2b3c4d"

@@ -3,9 +3,9 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from clawops.agent.pipeline._pipeline_session import PipelineSession
-from clawops.agent._session import CallSession
-from clawops.agent._tool import ToolRegistry
+from koreaaitel.agent.pipeline._pipeline_session import PipelineSession
+from koreaaitel.agent._session import CallSession
+from koreaaitel.agent._tool import ToolRegistry
 
 
 def _make_call() -> CallSession:

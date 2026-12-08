@@ -1,5 +1,49 @@
 # Changelog
 
+## 1.0.0 (2026-12-07)
+
+새 이름 **`koreaaitel`**(PyPI·import)과 **KAT**(클래스)를 씁니다. **쓰던 코드와 설치 명령은 하나도 바꾸지 않아도 그대로 동작합니다** — 옛 이름은 경고(`DeprecationWarning`)만 내고, 새 프로젝트에는 새 이름을 권장합니다. 기능 변화는 없습니다.
+
+### 옛 이름은 계속 동작합니다
+- **`pip install clawops` 는 계속 됩니다.** 0.x 와 같은 배포 구조를 유지합니다 — 코드는 `clawops` 배포물에 있고, 권장 이름 `koreaaitel` 은 같은 버전의 `clawops` 를 설치합니다(extras 도 같은 이름으로 넘깁니다). 그래서 어떤 0.x 조합에서 `pip install -U clawops`·`pip install -U koreaaitel` 로 올려도 파일이 꼬이지 않습니다.
+- **`import clawops` 는 `koreaaitel` 과 같은 모듈입니다.** `clawops.agent`·`clawops.agent.livekit`·`clawops.agent.pipeline` 같은 하위 모듈도 `koreaaitel.*` 의 같은 객체입니다.
+- **옛 클래스 이름은 새 클래스와 같은 객체입니다.** `isinstance`·`except ClawOpsError` 가 그대로 맞습니다. 옛 이름은 `__all__`(공개 목록)에서 빠졌고, 쓸 때 `DeprecationWarning` 만 냅니다. 타입 검사기(mypy 등)도 옛 이름을 새 클래스로 이해합니다.
+
+  | 옛 이름(계속 동작) | 새 이름(권장) |
+  |---|---|
+  | `ClawOps` | `KAT` |
+  | `AsyncClawOps` | `AsyncKAT` |
+  | `ClawOpsError` | `KATError` |
+  | `ClawOpsErrorCode` | `KATErrorCode` |
+  | `ClawOpsAgent`·`ClawOpsAgentOptions` | `KATAgent`·`KATAgentOptions` |
+  | `ClawOpsPhoneTools` | `KATPhoneTools` |
+  | `ClawOpsAudioInput`·`ClawOpsAudioOutput` | `KATAudioInput`·`KATAudioOutput` |
+
+- **로거:** 내부 로거 이름은 `koreaaitel.*` 입니다. 옛 이름 `clawops`·`clawops.agent` 등에 건 레벨·핸들러도 그대로 적용되고, `dictConfig` 에 `clawops` 만 적어도 SDK 로그가 꺼지지 않습니다. 같은 깊이에서는 `koreaaitel.*` 설정이 앞섭니다.
+- **환경변수:** 접두사는 **`KAT_`** 입니다(`KAT_API_KEY`·`KAT_ACCOUNT_ID`·`KAT_BASE_URL`·`KAT_READY_FILE`·`KAT_GEMINI_DEBUG`·`KAT_TAIL_PAD`). 옛 이름 `KOREAAITEL_*`·`CLAWOPS_*` 도 계속 읽으며, 여럿 있으면 `KAT_` → `KOREAAITEL_` → `CLAWOPS_` 순서로 씁니다.
+- **준비 표시 파일:** 새 기본 경로 **`/tmp/kat-ready`** 와 옛 경로 `/tmp/clawops-ready` 를 함께 만들고 지우므로 옛 경로를 보는 프로브도 그대로 동작합니다. `KAT_READY_FILE`(또는 옛 이름)로 경로를 지정하면 그 경로 하나만 씁니다.
+- **control 연결 거절 사유 헤더:** 새 이름 **`X-KAT-Error-Code`** 를 먼저 읽고, 옛 이름 `X-ClawOps-Error-Code` 도 계속 받습니다.
+- **바뀌지 않은 값:** OpenTelemetry 기본 service name `clawops-agent`, tracer(계측 범위) 이름 `clawops.agent`, LiveKit 내장 툴셋 id `clawops_phone` 은 0.x 그대로입니다 — 이 값으로 거르던 대시보드·코드가 그대로 맞습니다.
+
+### Changed
+- `AsyncKAT` 도 `KAT` 와 똑같이 옛 환경변수 이름을 읽습니다(전에는 `CLAWOPS_*` 만 읽었습니다).
+- User-Agent 가 `koreaaitel-python/<버전>` 입니다(전: `clawops-python/`).
+- 패키지 라이선스 표기를 LICENSE 원문과 같은 MIT 로 바로잡았습니다.
+
+### 새 이름으로 옮기려면(선택)
+옮기지 않아도 동작합니다. 경고를 없애고 싶을 때만 바꾸세요.
+```bash
+pip install "koreaaitel[agent]"   # 쓰던 extras 그대로. clawops 는 지워도 되고 남겨도 됩니다.
+```
+```python
+# 옛 코드(계속 동작)
+from clawops import ClawOps
+from clawops.agent import ClawOpsAgent
+# 새 이름(권장)
+from koreaaitel import KAT
+from koreaaitel.agent import KATAgent
+```
+
 ## 0.84.0 (2026-12-07)
 
 ### Added

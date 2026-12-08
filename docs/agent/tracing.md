@@ -23,10 +23,10 @@ provider = TracerProvider()
 provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter()))
 trace.set_tracer_provider(provider)
 
-from koreaaitel.agent import ClawOpsAgent, OpenAIRealtime
+from koreaaitel.agent import KATAgent, OpenAIRealtime
 from koreaaitel.agent.tracing import TracingConfig
 
-agent = ClawOpsAgent(
+agent = KATAgent(
     from_="07012341234",
     session=OpenAIRealtime(
         system_prompt="상담원입니다.",

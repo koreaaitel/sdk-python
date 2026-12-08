@@ -1,9 +1,9 @@
 # tests/agent/test_session_protocol.py
 """Session Protocol 구현 검증."""
-from clawops.agent.pipeline._base import Session
-from clawops.agent.pipeline.realtime._openai import OpenAIRealtime
-from clawops.agent.pipeline.realtime._gemini import GeminiRealtime
-from clawops.agent.pipeline._pipeline_session import PipelineSession
+from koreaaitel.agent.pipeline._base import Session
+from koreaaitel.agent.pipeline.realtime._openai import OpenAIRealtime
+from koreaaitel.agent.pipeline.realtime._gemini import GeminiRealtime
+from koreaaitel.agent.pipeline._pipeline_session import PipelineSession
 
 
 def test_openai_realtime_is_session():
@@ -37,17 +37,17 @@ def test_pipeline_session_is_session():
 
 def test_session_protocol_has_feed_dtmf():
     """Session 프로토콜에 feed_dtmf 메서드가 정의되어 있는지 확인."""
-    from clawops.agent.pipeline._base import Session
+    from koreaaitel.agent.pipeline._base import Session
     assert hasattr(Session, "feed_dtmf")
 
 
 def test_session_protocol_has_prewarm():
     """Session Protocol 에 prewarm() 가 정의되어 있어야 한다."""
-    from clawops.agent.pipeline._base import Session
+    from koreaaitel.agent.pipeline._base import Session
     assert "prewarm" in dir(Session)
 
 
 def test_session_protocol_has_attach():
     """Session Protocol 에 attach(call) 이 정의되어 있어야 한다."""
-    from clawops.agent.pipeline._base import Session
+    from koreaaitel.agent.pipeline._base import Session
     assert "attach" in dir(Session)

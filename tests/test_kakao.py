@@ -4,9 +4,9 @@ import httpx
 import pytest
 import respx
 
-from clawops._base_client import AsyncAPIClient, SyncAPIClient
-from clawops.resources.kakao import AsyncKakao, Kakao
-from clawops.types.kakao import (
+from koreaaitel._base_client import AsyncAPIClient, SyncAPIClient
+from koreaaitel.resources.kakao import AsyncKakao, Kakao
+from koreaaitel.types.kakao import (
     KakaoBrandTemplate,
     KakaoChannel,
     KakaoChannelCategoryList,
@@ -288,7 +288,7 @@ class TestChannelCategories:
 class TestAccountScoping:
     @respx.mock
     def test_other_account_path(self, client):
-        from clawops.resources.accounts import AccountContext
+        from koreaaitel.resources.accounts import AccountContext
 
         other = AccountContext(client=client, account_id="AC_other")
         route = respx.get(f"{BASE}/v1/accounts/AC_other/kakao/channels").mock(

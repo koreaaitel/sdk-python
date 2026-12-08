@@ -23,17 +23,17 @@ pip install "koreaaitel[agent,openai,deepgram,elevenlabs,mcp]"
 pip install "koreaaitel[agent-all]"
 ```
 
-Python 코드는 `import koreaaitel`, 환경변수는 `KOREAAITEL_*` 를 씁니다. 이전 이름(`pip install clawops`·`import clawops`·`CLAWOPS_*`)도 그대로 동작합니다.
+Python 코드는 `import koreaaitel`, 환경변수는 `KAT_*` 를 씁니다. 1.0 에서 패키지 이름이 `koreaaitel`, 클래스 이름이 `KAT` 로 바뀌었지만 **옮기지 않아도 그대로 동작합니다** — `pip install clawops`·`import clawops`·`ClawOps`·`ClawOpsAgent` 같은 옛 이름과 옛 환경변수(`KOREAAITEL_*`·`CLAWOPS_*`)는 계속 쓸 수 있고 옛 클래스 이름은 경고만 냅니다. 새 프로젝트에는 새 이름을 권장합니다(CHANGELOG 의 1.0.0 항목).
 
 ## AI Agent (음성 에이전트)
 
-`ClawOpsAgent`를 사용하면 한 줄로 인바운드 전화를 AI로 처리할 수 있습니다. ngrok 없이 WebSocket 역방향 연결로 동작합니다.
+`KATAgent`를 사용하면 한 줄로 인바운드 전화를 AI로 처리할 수 있습니다. ngrok 없이 WebSocket 역방향 연결로 동작합니다.
 
 ```python
-from koreaaitel.agent import ClawOpsAgent, OpenAIRealtime
+from koreaaitel.agent import KATAgent, OpenAIRealtime
 import asyncio
 
-agent = ClawOpsAgent(
+agent = KATAgent(
     from_="07012341234",
     session=OpenAIRealtime(
         system_prompt="친절한 상담원입니다. 고객의 질문에 답변해주세요.",
@@ -56,13 +56,13 @@ asyncio.run(agent.serve())  # Ctrl+C로 종료
 
 ### Outbound 발신 Prewarm (낮은 첫 음성 latency)
 
-outbound 통화에서 상대 응답 직후 첫 음성까지의 지연을 줄이기 위해, ClawOpsAgent 는
+outbound 통화에서 상대 응답 직후 첫 음성까지의 지연을 줄이기 위해, KATAgent 는
 control WS 의 `call.outbound_ready` 이벤트 수신 즉시 LLM WebSocket 을 미리 연결하고
 첫 audio delta 를 메모리에 누적한다 (prewarm + first-audio prebuffer). media WS 가 연결되면
 누적된 chunk 를 flush 하여 사용자가 첫 음성을 빠르게 듣게 한다.
 
 ```python
-agent = ClawOpsAgent(
+agent = KATAgent(
     from_="07012341234",
     session=OpenAIRealtime(system_prompt="..."),
     prewarm_enabled=True,  # default True
@@ -85,11 +85,11 @@ agent = ClawOpsAgent(
 ### 동시 통화
 
 한 프로세스가 통화 여러 건을 동시에 받으려면 `session` 대신 **`session_factory`** 를 준다.
-ClawOps 가 통화마다 팩토리를 호출해 새 세션을 만들고, 대화 이력·오디오 큐·전송 대상이
+KAT 가 통화마다 팩토리를 호출해 새 세션을 만들고, 대화 이력·오디오 큐·전송 대상이
 그 통화 안에 갇힌다.
 
 ```python
-agent = ClawOpsAgent(
+agent = KATAgent(
     from_="07012341234",
     session_factory=lambda: OpenAIRealtime(system_prompt="..."),
 )
@@ -107,9 +107,9 @@ agent = ClawOpsAgent(
 발신자가 끼어들면 어떻게 할지를 모델이 스스로 정한다. 전화 음성(μ-law 8kHz)을 변환 없이 주고받는다.
 
 ```python
-from koreaaitel.agent import ClawOpsAgent, GPTLive
+from koreaaitel.agent import KATAgent, GPTLive
 
-agent = ClawOpsAgent(
+agent = KATAgent(
     from_="07012341234",
     session_factory=lambda: GPTLive(
         system_prompt="클로숍 카페 상담원입니다. 첫 인사는 「클로숍 카페입니다」입니다.",
@@ -142,7 +142,7 @@ async def get_business_hours(day: str) -> str:
 OpenAI 백엔드 모델은 쓰지 않는다(`backend_*` 설정은 무시된다).
 
 ```python
-from koreaaitel.agent import ClawOpsAgent, GPTLive, GPTLiveDelegation
+from koreaaitel.agent import KATAgent, GPTLive, GPTLiveDelegation
 
 async def handle(d: GPTLiveDelegation) -> None:
     # 위임에는 할 일이 적혀 오지 않는다 — 대화가 곧 할 일이다.
@@ -153,7 +153,7 @@ async def handle(d: GPTLiveDelegation) -> None:
     if answer_means_goodbye(answer):
         await d.hang_up()                                          # 작별 인사가 다 들린 뒤 끊는다
 
-agent = ClawOpsAgent(
+agent = KATAgent(
     from_="07012341234",
     session_factory=lambda: GPTLive(system_prompt="...", delegation="client", on_delegation=handle),
 )
@@ -173,9 +173,9 @@ agent = ClawOpsAgent(
 AI가 통화 중 다른 번호로 전환할 수 있습니다. Blind(즉시)와 Warm(안내 후) 모드를 지원합니다.
 
 ```python
-from koreaaitel.agent import ClawOpsAgent, OpenAIRealtime, BuiltinTool
+from koreaaitel.agent import KATAgent, OpenAIRealtime, BuiltinTool
 
-agent = ClawOpsAgent(
+agent = KATAgent(
     from_="07012341234",
     session=OpenAIRealtime(
         system_prompt="고객 문의를 처리하고, 필요하면 상담원에게 전환하세요.",
@@ -200,11 +200,11 @@ pip install "koreaaitel[mcp]"
 ```
 
 ```python
-from koreaaitel.agent import ClawOpsAgent, OpenAIRealtime
+from koreaaitel.agent import KATAgent, OpenAIRealtime
 from koreaaitel.agent.mcp import MCPServerStdio, MCPServerHTTP
 import asyncio
 
-agent = ClawOpsAgent(
+agent = KATAgent(
     from_="07012341234",
     session=OpenAIRealtime(
         system_prompt="상담원입니다.",
@@ -228,8 +228,8 @@ Agent의 내부 동작 (MCP 연결, 도구 등록, 도구 호출 등)을 확인�
 import logging
 logging.basicConfig(level=logging.DEBUG)
 
-# 또는 clawops.agent 로거만 DEBUG로:
-logging.getLogger("clawops.agent").setLevel(logging.DEBUG)
+# 또는 koreaaitel.agent 로거만 DEBUG로:
+logging.getLogger("koreaaitel.agent").setLevel(logging.DEBUG)
 ```
 
 ### OpenTelemetry Tracing
@@ -254,7 +254,7 @@ trace.set_tracer_provider(provider)
 
 from koreaaitel.agent.tracing import TracingConfig
 
-agent = ClawOpsAgent(
+agent = KATAgent(
     ...,
     tracing=TracingConfig(),
 )
@@ -268,11 +268,11 @@ agent = ClawOpsAgent(
 ## REST API 사용법
 
 ```python
-from koreaaitel import ClawOps
+from koreaaitel import KAT
 
-client = ClawOps(
-    api_key="sk_...",          # 또는 KOREAAITEL_API_KEY 환경변수 사용
-    account_id="AC1a2b3c4d",   # 또는 KOREAAITEL_ACCOUNT_ID 환경변수 사용
+client = KAT(
+    api_key="sk_...",          # 또는 KAT_API_KEY 환경변수 사용
+    account_id="AC1a2b3c4d",   # 또는 KAT_ACCOUNT_ID 환경변수 사용
 )
 ```
 
@@ -319,7 +319,7 @@ if call.status != "completed":
     if call.hangup_cause in DO_NOT_RETRY:
         print(f"결번 — 목록에서 제외: {call.to}")        # hangup_cause_q850=1, sip_response_code=404
     elif call.hangup_source in ("app", "system"):
-        print("ClawOps 측 오류 — 재시도")
+        print("KAT 측 오류 — 재시도")
     else:
         print(f"일시적 사유({call.hangup_cause}) — 나중에 재시도")
 
@@ -448,7 +448,7 @@ from koreaaitel import ConflictError
 res = client.sender_numbers.list()
 print(res.sender_numbers, res.grace, res.limit)
 
-# ClawOps에서 개통한 070번호·대표번호 등록 — 즉시 승인
+# KAT에서 개통한 070번호·대표번호 등록 — 즉시 승인
 try:
     client.sender_numbers.create(number="07052358010")
 except ConflictError as e:
@@ -456,7 +456,7 @@ except ConflictError as e:
     if e.code != "sender_number_already_registered":
         raise
 
-# 삭제 — API 로는 ClawOps에서 개통한 번호만
+# 삭제 — API 로는 KAT에서 개통한 번호만
 client.sender_numbers.delete(res.sender_numbers[0].id)
 ```
 
@@ -677,10 +677,10 @@ other.messages.list()
 ## 비동기 사용법
 
 ```python
-from koreaaitel import AsyncClawOps
+from koreaaitel import AsyncKAT
 
 # async context manager 사용
-async with AsyncClawOps(api_key="sk_...", account_id="AC1a2b3c4d") as client:
+async with AsyncKAT(api_key="sk_...", account_id="AC1a2b3c4d") as client:
     call = await client.calls.create(
         to="01012345678",
         from_="07052358010",
@@ -715,9 +715,9 @@ client.webhooks.verify(
 ## 에러 처리
 
 ```python
-from koreaaitel import ClawOps, BadRequestError, AuthenticationError, NotFoundError
+from koreaaitel import KAT, BadRequestError, AuthenticationError, NotFoundError
 
-client = ClawOps()
+client = KAT()
 
 try:
     call = client.calls.create(to="01012345678", from_="07052358010", url="https://...")
@@ -729,7 +729,7 @@ except NotFoundError as e:
     print(f"리소스를 찾을 수 없음: {e.status_code}")
 ```
 
-모든 에러는 `ClawOpsError`를 상속합니다. HTTP 에러는 `status_code`, `code`, `response`, `body`, `request` 속성을 제공합니다.
+모든 에러는 `KATError`를 상속합니다. HTTP 에러는 `status_code`, `code`, `response`, `body`, `request` 속성을 제공합니다.
 
 #### 사유는 `code` 로 분기하세요
 
@@ -772,10 +772,10 @@ except UnprocessableEntityError as e:
 기본적으로 `408`, `409`, `429`, `500+` 에러 시 지수 백오프로 최대 2회 재시도합니다.
 
 ```python
-client = ClawOps(max_retries=5)
+client = KAT(max_retries=5)
 
 # 재시도 비활성화
-client = ClawOps(max_retries=0)
+client = KAT(max_retries=0)
 ```
 
 ### 타임아웃
@@ -784,7 +784,7 @@ client = ClawOps(max_retries=0)
 
 ```python
 # 클라이언트 단위
-client = ClawOps(timeout=30.0)
+client = KAT(timeout=30.0)
 
 # 요청 단위
 call = client.calls.create(..., timeout=10.0)
@@ -797,7 +797,7 @@ call = client.calls.create(..., timeout=10.0)
 ```python
 import httpx
 
-client = ClawOps(
+client = KAT(
     http_client=httpx.Client(proxies="http://proxy.example.com:8080"),
 )
 ```
@@ -806,9 +806,9 @@ client = ClawOps(
 
 | 변수                 | 설명                   | 필수 여부                                   |
 | -------------------- | ---------------------- | ------------------------------------------- |
-| `KOREAAITEL_API_KEY`    | API 키 (`sk_...`)      | 예 (생성자에 전달하지 않은 경우)            |
-| `KOREAAITEL_ACCOUNT_ID` | 기본 계정 ID (`AC...`) | 예 (생성자에 전달하지 않은 경우)            |
-| `KOREAAITEL_BASE_URL`   | API 기본 URL           | 아니오 (기본값: `https://api.koreaaitel.com`) |
+| `KAT_API_KEY`    | API 키 (`sk_...`)      | 예 (생성자에 전달하지 않은 경우)            |
+| `KAT_ACCOUNT_ID` | 기본 계정 ID (`AC...`) | 예 (생성자에 전달하지 않은 경우)            |
+| `KAT_BASE_URL`   | API 기본 URL           | 아니오 (기본값: `https://api.koreaaitel.com`) |
 | `OPENAI_API_KEY`     | OpenAI API 키          | OpenAI Realtime·GPT-Live 사용 시            |
 | `GOOGLE_API_KEY`     | Google API 키          | Gemini Realtime 사용 시                     |
 
@@ -821,7 +821,7 @@ client = ClawOps(
 
 | 언어 | 패키지 | 저장소 |
 |------|--------|--------|
-| Node.js / TypeScript | [`@teamlearners/clawops`](https://www.npmjs.com/package/@teamlearners/clawops) | [sdk-node](https://github.com/koreaaitel/sdk-node) |
+| Node.js / TypeScript | [`@koreaaitel/sdk`](https://www.npmjs.com/package/@koreaaitel/sdk) | [sdk-node](https://github.com/koreaaitel/sdk-node) |
 
 ## 요구사항
 

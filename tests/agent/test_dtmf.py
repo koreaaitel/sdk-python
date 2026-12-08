@@ -7,14 +7,14 @@ from unittest.mock import AsyncMock, MagicMock, patch
 @pytest.mark.asyncio
 async def test_passive_dtmf_debounce():
     """패시브 DTMF가 debounce 후 feed_dtmf를 호출하는지 확인."""
-    from clawops.agent._agent import ClawOpsAgent
-    from clawops.agent.pipeline._base import Session
+    from koreaaitel.agent._agent import KATAgent
+    from koreaaitel.agent.pipeline._base import Session
 
     # 최소 Session mock
     mock_session = MagicMock(spec=Session)
     mock_session.feed_dtmf = AsyncMock()
 
-    agent = ClawOpsAgent(
+    agent = KATAgent(
         api_key="test_key",
         account_id="AC_test",
         from_="01012345678",
@@ -23,7 +23,7 @@ async def test_passive_dtmf_debounce():
     )
 
     # 패시브 DTMF 테스트를 위한 mock call
-    from clawops.agent._session import CallSession
+    from koreaaitel.agent._session import CallSession
     mock_call = CallSession(
         call_id="CA_test", from_number="010", to_number="070", account_id="AC",
     )
@@ -43,7 +43,7 @@ async def test_passive_dtmf_debounce():
 @pytest.mark.asyncio
 async def test_passive_dtmf_routing_to_collector():
     """collect_dtmf 활성 시 패시브 DTMF가 아닌 collector 큐로 라우팅."""
-    from clawops.agent._session import CallSession
+    from koreaaitel.agent._session import CallSession
 
     session = CallSession(
         call_id="CA_test", from_number="010", to_number="070", account_id="AC",
@@ -71,7 +71,7 @@ async def test_중복_호출은_busy_예외로_구분된다():
     맨 RuntimeError 로 던지면 도구 래퍼가 "Error: ..." 로 감싸고, 모델은 도구가 망가진 줄
     알고 그 뒤로 다시 부르지 않는다 — 그때부터 발신자의 키는 아무도 받지 않는다.
     """
-    from clawops.agent._session import CallSession, DtmfCollectorBusy
+    from koreaaitel.agent._session import CallSession, DtmfCollectorBusy
 
     session = CallSession(
         call_id="CA_test", from_number="010", to_number="070", account_id="AC",
@@ -97,13 +97,13 @@ async def test_수집값을_로그에_쓰지_않는다(caplog):
     """키패드 값은 카드번호일 수 있다 — 자릿수만 남아야 한다."""
     import logging
 
-    from clawops.agent._session import CallSession
+    from koreaaitel.agent._session import CallSession
 
     session = CallSession(
         call_id="CA_test", from_number="010", to_number="070", account_id="AC",
     )
 
-    with caplog.at_level(logging.INFO, logger="clawops.agent"):
+    with caplog.at_level(logging.INFO, logger="koreaaitel.agent"):
         task = asyncio.create_task(session.collect_dtmf(max_digits=4, timeout=1))
         await asyncio.sleep(0.05)
         for d in "4111":
@@ -122,7 +122,7 @@ async def test_전체_상한이_자리마다_리셋되는_타이머를_끊는다
     11자리·5초면 55초 동안 모델이 이 도구에 붙들려 아무 말도 못 한다. max_wait 가
     그 최악을 끊고, 그때까지 모인 값으로 확정한다.
     """
-    from clawops.agent._session import CallSession
+    from koreaaitel.agent._session import CallSession
 
     session = CallSession(
         call_id="CA_test", from_number="010", to_number="070", account_id="AC",

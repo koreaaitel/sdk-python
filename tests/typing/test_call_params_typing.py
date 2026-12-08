@@ -7,9 +7,9 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from typing_extensions import assert_type
 
-    from clawops import AsyncClawOps, ClawOps
-    from clawops.agent import CallSession, ClawOpsAgent, ClawOpsAgentOptions, Session
-    from clawops.types import Call, CallCreateParams, CallerIdMode, Shared010CallCreateParams
+    from koreaaitel import AsyncKAT, KAT
+    from koreaaitel.agent import CallSession, KATAgent, KATAgentOptions, Session
+    from koreaaitel.types import Call, CallCreateParams, CallerIdMode, Shared010CallCreateParams
 
     # `to` 는 Required 다. 빠지면 타입 에러여야 한다.
     _missing_required: CallCreateParams = {  # type: ignore[typeddict-item]
@@ -24,7 +24,7 @@ if TYPE_CHECKING:
         "nope": 1,  # type: ignore[typeddict-unknown-key]
     }
 
-    def _sync_calls(client: ClawOps, number: str, maybe_number: str | None, mode: CallerIdMode | None) -> None:
+    def _sync_calls(client: KAT, number: str, maybe_number: str | None, mode: CallerIdMode | None) -> None:
         to = "01012345678"
         ordinary: CallCreateParams = {"to": to, "from_": number}
         shared: Shared010CallCreateParams = {
@@ -49,7 +49,7 @@ if TYPE_CHECKING:
             to=to, sdk_agent_id="support", agent_id="managed", caller_id_mode="shared-010"
         )
 
-    async def _async_calls(client: AsyncClawOps, number: str) -> None:
+    async def _async_calls(client: AsyncKAT, number: str) -> None:
         to = "01012345678"
         assert_type(await client.calls.create(to=to, from_=number), Call)
         assert_type(await client.calls.create(to=to, caller_id_mode="shared-010", sdk_agent_id="support"), Call)
@@ -64,11 +64,11 @@ if TYPE_CHECKING:
 
     async def _sdk_agent(session: Session) -> None:
         to = "01012345678"
-        options: ClawOpsAgentOptions = {"sdk_agent_id": "support", "session": session}
-        numberless = ClawOpsAgent(**options)
-        numbered = ClawOpsAgent(from_="07012345678", session_factory=lambda: session, prewarm_enabled=False)
+        options: KATAgentOptions = {"sdk_agent_id": "support", "session": session}
+        numberless = KATAgent(**options)
+        numbered = KATAgent(from_="07012345678", session_factory=lambda: session, prewarm_enabled=False)
         assert_type(await numberless.call(to), CallSession)
         assert_type(await numbered.call(to, caller_id_mode="shared-010"), CallSession)
-        ClawOpsAgent(session=session)  # type: ignore[call-overload]
-        ClawOpsAgent(from_="07012345678", sdk_agent_id="support", session=session)  # type: ignore[call-overload]
+        KATAgent(session=session)  # type: ignore[call-overload]
+        KATAgent(from_="07012345678", sdk_agent_id="support", session=session)  # type: ignore[call-overload]
         await numbered.call(to, caller_id_mode="pool")  # type: ignore[arg-type]

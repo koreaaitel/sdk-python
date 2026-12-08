@@ -4,14 +4,14 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from clawops.agent import ClawOpsAgent, IncomingCall
-from clawops.agent._session import CallSession
+from koreaaitel.agent import KATAgent, IncomingCall
+from koreaaitel.agent._session import CallSession
 
 
-def _agent() -> ClawOpsAgent:
+def _agent() -> KATAgent:
     session = MagicMock()
     session.session_setup = AsyncMock()
-    agent = ClawOpsAgent(api_key="sk_test", account_id="AC_test", from_="07012341234", session=session)
+    agent = KATAgent(api_key="sk_test", account_id="AC_test", from_="07012341234", session=session)
     # 미디어 세션 시작은 이 테스트의 관심 밖 — 세션 필드만 본다.
     agent._safe_start_call_session = AsyncMock()  # type: ignore[method-assign]
     agent._control_ws = MagicMock(send=AsyncMock())  # type: ignore[assignment]

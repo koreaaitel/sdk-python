@@ -8,7 +8,7 @@ import logging
 
 import pytest
 
-from clawops.agent import _deploy_checks as dc
+from koreaaitel.agent import _deploy_checks as dc
 
 
 def _chain(*cmdlines):
@@ -78,7 +78,7 @@ def test_컨테이너가_아니면_아예_검사하지_않는다(monkeypatch, ca
     # 그러면 정작 진짜일 때 아무도 안 읽는다.
     monkeypatch.setattr(dc, "_in_container", lambda: False)
     monkeypatch.setattr(dc, "find_signal_swallower", lambda: "sh")
-    with caplog.at_level(logging.WARNING, logger="clawops.agent"):
+    with caplog.at_level(logging.WARNING, logger="koreaaitel.agent"):
         dc.warn_if_signals_blocked()
     assert caplog.records == []
 
@@ -93,7 +93,7 @@ def test_proc_이_없으면_조용히_넘어간다(monkeypatch):
 
 def test_경고에_고치는_법이_들어간다(fake_proc, caplog):
     fake_proc(["/bin/sh", "-c", "python app.py"], ["python", "app.py"])
-    with caplog.at_level(logging.WARNING, logger="clawops.agent"):
+    with caplog.at_level(logging.WARNING, logger="koreaaitel.agent"):
         dc.warn_if_signals_blocked()
     assert len(caplog.records) == 1
     message = caplog.records[0].getMessage()
@@ -103,9 +103,9 @@ def test_경고에_고치는_법이_들어간다(fake_proc, caplog):
 
 class TestReadyMarker:
     def test_낡은_표시를_지우고_사실을_남긴다(self, tmp_path, monkeypatch):
-        marker = tmp_path / "clawops-ready"
+        marker = tmp_path / "kat-ready"
         marker.touch()
-        monkeypatch.setenv("CLAWOPS_READY_FILE", str(marker))
+        monkeypatch.setenv("KAT_READY_FILE", str(marker))
         dc.clear_stale_ready_marker()
         assert not marker.exists()
         # import 시점엔 로깅 설정 전이라 경고가 묻힌다 — 사실만 담아 두고 나중에 알린다.
@@ -113,17 +113,41 @@ class TestReadyMarker:
         assert dc.take_stale_clear_notice() is None, "한 번만 돌려줘야 한다"
 
     def test_없으면_조용하다(self, tmp_path, monkeypatch):
-        monkeypatch.setenv("CLAWOPS_READY_FILE", str(tmp_path / "nope"))
+        monkeypatch.setenv("KAT_READY_FILE", str(tmp_path / "nope"))
         dc.clear_stale_ready_marker()
         assert dc.take_stale_clear_notice() is None
 
     def test_빈_값이면_끈다(self, tmp_path, monkeypatch):
-        marker = tmp_path / "clawops-ready"
+        marker = tmp_path / "kat-ready"
         marker.touch()
-        monkeypatch.setenv("CLAWOPS_READY_FILE", "")
+        monkeypatch.setenv("KAT_READY_FILE", "")
         dc.clear_stale_ready_marker()
         assert marker.exists()
 
+    def test_기본_설정이면_새_경로와_이전_경로_둘_다_정리한다(self, tmp_path, monkeypatch):
+        for prefix in ("KAT_", "KOREAAITEL_", "CLAWOPS_"):
+            monkeypatch.delenv(prefix + "READY_FILE", raising=False)
+        new, old = tmp_path / "kat-ready", tmp_path / "clawops-ready"
+        new.touch()
+        old.touch()
+        monkeypatch.setattr(dc, "DEFAULT_READY_FILE", str(new))
+        monkeypatch.setattr(dc, "LEGACY_READY_FILE", str(old))
+        dc.clear_stale_ready_marker()
+        assert not new.exists() and not old.exists()
+        notice = dc.take_stale_clear_notice()
+        assert notice is not None and str(new) in notice and str(old) in notice
+
+    def test_이전_경로만_남아_있어도_정리한다(self, tmp_path, monkeypatch):
+        for prefix in ("KAT_", "KOREAAITEL_", "CLAWOPS_"):
+            monkeypatch.delenv(prefix + "READY_FILE", raising=False)
+        new, old = tmp_path / "kat-ready", tmp_path / "clawops-ready"
+        old.touch()
+        monkeypatch.setattr(dc, "DEFAULT_READY_FILE", str(new))
+        monkeypatch.setattr(dc, "LEGACY_READY_FILE", str(old))
+        dc.clear_stale_ready_marker()
+        assert not old.exists()
+        assert dc.take_stale_clear_notice() == str(old)
+
     def test_지울_수_없어도_기동을_막지_않는다(self, monkeypatch):
-        monkeypatch.setenv("CLAWOPS_READY_FILE", "/proc/1/ready")  # 지울 수 없는 경로
+        monkeypatch.setenv("KAT_READY_FILE", "/proc/1/ready")  # 지울 수 없는 경로
         dc.clear_stale_ready_marker()  # 예외가 나가면 안 된다

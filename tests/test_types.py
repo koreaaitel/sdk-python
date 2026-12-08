@@ -1,8 +1,8 @@
 from datetime import datetime, timedelta
 
-from clawops.types.call import Call, CallControlResponse, TransferLeg
-from clawops.types.number import PhoneNumber, NumberListItem
-from clawops.types.shared import PaginationMeta
+from koreaaitel.types.call import Call, CallControlResponse, TransferLeg
+from koreaaitel.types.number import PhoneNumber, NumberListItem
+from koreaaitel.types.shared import PaginationMeta
 
 
 def test_call_from_api_response():

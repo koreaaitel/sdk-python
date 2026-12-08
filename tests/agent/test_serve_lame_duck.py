@@ -20,7 +20,7 @@ import signal
 
 import pytest
 
-from clawops.agent._agent import ClawOpsAgent
+from koreaaitel.agent._agent import KATAgent
 
 
 class _FakeControlWs:
@@ -39,8 +39,8 @@ class _FakeSession:
     async def stop(self, *_a, **_k) -> None: ...
 
 
-def _agent() -> ClawOpsAgent:
-    agent = ClawOpsAgent(
+def _agent() -> KATAgent:
+    agent = KATAgent(
         api_key="sk_test",
         account_id="AC1",
         from_="07012345678",
@@ -50,7 +50,7 @@ def _agent() -> ClawOpsAgent:
     return agent
 
 
-def _instrument(agent: ClawOpsAgent) -> dict:
+def _instrument(agent: KATAgent) -> dict:
     """connect/drain/disconnect 를 갈아끼우고 drain 이 어떻게 불렸는지 기록한다."""
     seen: dict = {"drain": None, "disconnect": 0}
 
@@ -224,7 +224,7 @@ async def test_기본_마감이_없다() -> None:
     """인자를 안 주면 드레이닝에 상한이 없어야 한다 — 이게 29.8% 절단의 원인이었다."""
     import math
 
-    from clawops.agent._agent import DEFAULT_DRAIN_TIMEOUT_S, DEFAULT_SHUTDOWN_DEADLINE_S
+    from koreaaitel.agent._agent import DEFAULT_DRAIN_TIMEOUT_S, DEFAULT_SHUTDOWN_DEADLINE_S
 
     assert math.isinf(DEFAULT_DRAIN_TIMEOUT_S), "드레이닝 상한이 유한하면 통화를 자른다"
     assert math.isinf(DEFAULT_SHUTDOWN_DEADLINE_S), "절대 마감이 유한하면 통화를 자른다"

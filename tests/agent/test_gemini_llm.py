@@ -4,8 +4,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from clawops.agent.pipeline.llm._gemini import GeminiLLM
-from clawops.agent.pipeline._base import LLM
+from koreaaitel.agent.pipeline.llm._gemini import GeminiLLM
+from koreaaitel.agent.pipeline._base import LLM
 
 
 def test_gemini_llm_implements_protocol():

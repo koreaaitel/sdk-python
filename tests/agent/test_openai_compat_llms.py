@@ -9,15 +9,15 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from clawops.agent.pipeline._base import LLM
-from clawops.agent.pipeline.llm._ollama import OllamaLLM
-from clawops.agent.pipeline.llm._mistral import MistralLLM
-from clawops.agent.pipeline.llm._groq import GroqLLM
-from clawops.agent.pipeline.llm._perplexity import PerplexityLLM
-from clawops.agent.pipeline.llm._together import TogetherLLM
-from clawops.agent.pipeline.llm._fireworks import FireworksLLM
-from clawops.agent.pipeline.llm._deepseek import DeepSeekLLM
-from clawops.agent.pipeline.llm._xai import XaiLLM
+from koreaaitel.agent.pipeline._base import LLM
+from koreaaitel.agent.pipeline.llm._ollama import OllamaLLM
+from koreaaitel.agent.pipeline.llm._mistral import MistralLLM
+from koreaaitel.agent.pipeline.llm._groq import GroqLLM
+from koreaaitel.agent.pipeline.llm._perplexity import PerplexityLLM
+from koreaaitel.agent.pipeline.llm._together import TogetherLLM
+from koreaaitel.agent.pipeline.llm._fireworks import FireworksLLM
+from koreaaitel.agent.pipeline.llm._deepseek import DeepSeekLLM
+from koreaaitel.agent.pipeline.llm._xai import XaiLLM
 
 
 PROVIDERS = [

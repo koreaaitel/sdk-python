@@ -5,9 +5,9 @@
 ## 설정
 
 ```python
-from koreaaitel.agent import ClawOpsAgent, OpenAIRealtime
+from koreaaitel.agent import KATAgent, OpenAIRealtime
 
-agent = ClawOpsAgent(
+agent = KATAgent(
     from_="07012341234",
     session=OpenAIRealtime(
         system_prompt="상담원입니다.",

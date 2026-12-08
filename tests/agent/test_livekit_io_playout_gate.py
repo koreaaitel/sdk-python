@@ -13,14 +13,14 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-pytest.importorskip("livekit.agents", reason="clawops[livekit] 미설치")
+pytest.importorskip("livekit.agents", reason="koreaaitel[livekit] 미설치")
 
 from livekit import rtc
 from livekit.agents.voice import io
 
-from clawops.agent._session import CallSession
-from clawops.agent.livekit import _io
-from clawops.agent.livekit._io import SAMPLE_RATE, ClawOpsAudioOutput
+from koreaaitel.agent._session import CallSession
+from koreaaitel.agent.livekit import _io
+from koreaaitel.agent.livekit._io import SAMPLE_RATE, KATAudioOutput
 
 
 class _HoldingMediaWs:
@@ -57,7 +57,7 @@ def _frame(samples: int) -> rtc.AudioFrame:
     )
 
 
-async def _play_one_segment(out: ClawOpsAudioOutput) -> list[tuple[float, io.PlaybackFinishedEvent]]:
+async def _play_one_segment(out: KATAudioOutput) -> list[tuple[float, io.PlaybackFinishedEvent]]:
     events: list[tuple[float, io.PlaybackFinishedEvent]] = []
     out.on("playback_finished", lambda ev: events.append((time.monotonic(), ev)))
     await out.capture_frame(_frame(800))  # 100ms
@@ -73,7 +73,7 @@ def _short_margin(monkeypatch: pytest.MonkeyPatch) -> None:
 
 async def test_gate_closed_does_not_count_budget_until_opened() -> None:
     echo, gate = asyncio.Event(), asyncio.Event()
-    out = ClawOpsAudioOutput(_make_call(_HoldingMediaWs(echo)))
+    out = KATAudioOutput(_make_call(_HoldingMediaWs(echo)))
     out.set_playout_gate(gate)
     start = time.monotonic()
     events = await _play_one_segment(out)
@@ -94,7 +94,7 @@ async def test_gate_closed_does_not_count_budget_until_opened() -> None:
 
 async def test_budget_counts_from_gate_open() -> None:
     echo, gate = asyncio.Event(), asyncio.Event()
-    out = ClawOpsAudioOutput(_make_call(_HoldingMediaWs(echo)))
+    out = KATAudioOutput(_make_call(_HoldingMediaWs(echo)))
     out.set_playout_gate(gate)
     events = await _play_one_segment(out)
 
@@ -113,7 +113,7 @@ async def test_mark_before_gate_finishes_immediately() -> None:
     """mark 를 보관하지 않는 엔진(즉시 echo)에서는 게이트를 기다리지 않는다 — 종전 동작."""
     echo, gate = asyncio.Event(), asyncio.Event()
     echo.set()
-    out = ClawOpsAudioOutput(_make_call(_HoldingMediaWs(echo)))
+    out = KATAudioOutput(_make_call(_HoldingMediaWs(echo)))
     out.set_playout_gate(gate)
     events = await _play_one_segment(out)
     await asyncio.sleep(0.05)
@@ -124,7 +124,7 @@ async def test_mark_before_gate_finishes_immediately() -> None:
 
 async def test_without_gate_budget_applies_as_before() -> None:
     echo = asyncio.Event()
-    out = ClawOpsAudioOutput(_make_call(_HoldingMediaWs(echo)))
+    out = KATAudioOutput(_make_call(_HoldingMediaWs(echo)))
     start = time.monotonic()
     events = await _play_one_segment(out)
     await asyncio.sleep(1.0)
@@ -135,7 +135,7 @@ async def test_without_gate_budget_applies_as_before() -> None:
 
 async def test_barge_in_while_gate_closed_is_interrupted() -> None:
     echo, gate = asyncio.Event(), asyncio.Event()
-    out = ClawOpsAudioOutput(_make_call(_HoldingMediaWs(echo)))
+    out = KATAudioOutput(_make_call(_HoldingMediaWs(echo)))
     out.set_playout_gate(gate)
     events = await _play_one_segment(out)
     await asyncio.sleep(0.05)
@@ -150,7 +150,7 @@ async def test_barge_in_while_gate_closed_is_interrupted() -> None:
 
 async def test_gate_never_opens_counts_as_not_heard(monkeypatch: pytest.MonkeyPatch) -> None:
     echo, gate = asyncio.Event(), asyncio.Event()
-    out = ClawOpsAudioOutput(_make_call(_HoldingMediaWs(echo)))
+    out = KATAudioOutput(_make_call(_HoldingMediaWs(echo)))
     out.set_playout_gate(gate, max_wait=0.2)
     events = await _play_one_segment(out)
     await asyncio.sleep(0.6)
@@ -163,7 +163,7 @@ async def test_gate_never_opens_counts_as_not_heard(monkeypatch: pytest.MonkeyPa
 async def test_clock_restarts_when_gate_opens() -> None:
     """벨 구간은 들린 시간에 넣지 않는다 — 열린 뒤 끊으면 열린 뒤 경과만큼만 들렸다."""
     echo, gate = asyncio.Event(), asyncio.Event()
-    out = ClawOpsAudioOutput(_make_call(_HoldingMediaWs(echo)))
+    out = KATAudioOutput(_make_call(_HoldingMediaWs(echo)))
     out.set_playout_gate(gate)
     events: list[io.PlaybackFinishedEvent] = []
     out.on("playback_finished", events.append)

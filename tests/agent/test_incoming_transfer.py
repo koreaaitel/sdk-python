@@ -7,8 +7,8 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-import clawops.agent._agent as agent_mod
-from clawops.agent import ClawOpsAgent, IncomingCall
+import koreaaitel.agent._agent as agent_mod
+from koreaaitel.agent import KATAgent, IncomingCall
 
 
 class _ControlWS:
@@ -67,7 +67,7 @@ def _fake_media(monkeypatch):
     monkeypatch.setattr(agent_mod, "TRANSFER_ONLY_RETRY_INTERVAL_S", 0.01)
 
 
-def _agent(results: list | None = None, *, factory: bool = True) -> tuple[ClawOpsAgent, _ControlWS, MagicMock]:
+def _agent(results: list | None = None, *, factory: bool = True) -> tuple[KATAgent, _ControlWS, MagicMock]:
     session = MagicMock()
     session.session_setup = AsyncMock()
     built: list[MagicMock] = []
@@ -77,7 +77,7 @@ def _agent(results: list | None = None, *, factory: bool = True) -> tuple[ClawOp
         return session
 
     kwargs = {"session_factory": make} if factory else {"session": session}
-    agent = ClawOpsAgent(api_key="sk_test", account_id="AC_test", from_="07012341234", **kwargs)
+    agent = KATAgent(api_key="sk_test", account_id="AC_test", from_="07012341234", **kwargs)
     agent._safe_start_call_session = AsyncMock()  # type: ignore[method-assign]
     ws = _ControlWS(results)
     agent._control_ws = ws  # type: ignore[assignment]
@@ -248,7 +248,7 @@ async def test_lost_result_after_send_waits_for_server_instead_of_hanging_up():
 
 @pytest.mark.asyncio
 async def test_request_not_sent_hangs_up():
-    from clawops._exceptions import AgentConnectionError
+    from koreaaitel._exceptions import AgentConnectionError
 
     agent, ws, _ = _agent([AgentConnectionError("transfer 불가")])
 

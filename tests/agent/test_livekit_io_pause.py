@@ -1,4 +1,4 @@
-"""ClawOpsAudioOutput 일시정지(pause/resume) 계약 테스트 — `_io.py` 모듈 docstring 「일시정지」.
+"""KATAudioOutput 일시정지(pause/resume) 계약 테스트 — `_io.py` 모듈 docstring 「일시정지」.
 
 LiveKit 은 발신자 음성이 감지되면 `pause()`, 오탐이면 `resume()` 을 부른다. 우리 오디오는
 엔진 페이서 큐에 세그먼트째 들어가 있으므로 pause 는 큐 clear + 위치 기억, resume 은 그
@@ -20,17 +20,17 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-livekit_agents = pytest.importorskip("livekit.agents", reason="clawops[livekit] 미설치")
+livekit_agents = pytest.importorskip("livekit.agents", reason="koreaaitel[livekit] 미설치")
 
 from livekit import rtc  # noqa: E402
 from livekit.agents.voice import io  # noqa: E402
 from livekit.agents.voice.transcription import TranscriptSynchronizer  # noqa: E402
 
-from clawops.agent._session import CallSession  # noqa: E402
-from clawops.agent.livekit._io import (  # noqa: E402
-    ClawOpsAudioOutput,
+from koreaaitel.agent._session import CallSession  # noqa: E402
+from koreaaitel.agent.livekit._io import (  # noqa: E402
+    KATAudioOutput,
 )
-from clawops.agent.media import MediaProfile  # noqa: E402
+from koreaaitel.agent.media import MediaProfile  # noqa: E402
 
 
 @pytest.fixture(params=list(MediaProfile), ids=lambda p: p.value)
@@ -115,8 +115,8 @@ async def _wait_for(predicate, *, timeout: float = 2.0) -> bool:
 
 async def test_can_pause_only_when_enabled(profile) -> None:
     ws = _EngineWs()
-    assert ClawOpsAudioOutput(_make_call(ws), media_profile=profile).can_pause is False
-    out = ClawOpsAudioOutput(_make_call(ws), pause=True, media_profile=profile)
+    assert KATAudioOutput(_make_call(ws), media_profile=profile).can_pause is False
+    out = KATAudioOutput(_make_call(ws), pause=True, media_profile=profile)
     assert out.can_pause is True
     # TranscriptSynchronizer 로 감싸도 능력이 체인을 타고 올라온다(LiveKit 이 보는 건 이쪽).
     sync = TranscriptSynchronizer(next_in_chain_audio=out, next_in_chain_text=None)
@@ -126,7 +126,7 @@ async def test_can_pause_only_when_enabled(profile) -> None:
 async def test_pause_resume_noop_when_disabled_or_not_paused(profile) -> None:
     ws = _EngineWs()
     call = _make_call(ws)
-    out = ClawOpsAudioOutput(call, pause=True, media_profile=profile)
+    out = KATAudioOutput(call, pause=True, media_profile=profile)
     out.resume()  # pause 없이 resume — 아무 일도 없어야 한다
     await asyncio.sleep(0.01)
     assert _sent(call) == []
@@ -139,7 +139,7 @@ async def test_pause_resume_noop_when_disabled_or_not_paused(profile) -> None:
 async def test_pause_clears_engine_and_resume_resends_from_rewound_position(profile) -> None:
     ws = _EngineWs()
     call = _make_call(ws)
-    out = ClawOpsAudioOutput(call, pause=True, media_profile=profile)
+    out = KATAudioOutput(call, pause=True, media_profile=profile)
 
     await out.capture_frame(_pcm_frame(profile.sample_rate * 2, profile))  # 2초 = 100 프레임, 즉시 큐잉
     out.flush()
@@ -167,7 +167,7 @@ async def test_pause_clears_engine_and_resume_resends_from_rewound_position(prof
 async def test_stale_mark_echoed_by_clear_does_not_finish_segment(profile) -> None:
     ws = _EngineWs()
     call = _make_call(ws)
-    out = ClawOpsAudioOutput(call, pause=True, media_profile=profile)
+    out = KATAudioOutput(call, pause=True, media_profile=profile)
     events: list[io.PlaybackFinishedEvent] = []
     out.on("playback_finished", events.append)
 
@@ -199,7 +199,7 @@ async def test_stale_mark_echoed_by_clear_does_not_finish_segment(profile) -> No
 async def test_interrupt_while_paused_reports_pause_position(profile) -> None:
     ws = _EngineWs()
     call = _make_call(ws)
-    out = ClawOpsAudioOutput(call, pause=True, media_profile=profile)
+    out = KATAudioOutput(call, pause=True, media_profile=profile)
     events: list[io.PlaybackFinishedEvent] = []
     out.on("playback_finished", events.append)
 
@@ -221,7 +221,7 @@ async def test_interrupt_while_paused_reports_pause_position(profile) -> None:
 async def test_pause_before_first_frame_holds_audio_until_resume(profile) -> None:
     ws = _EngineWs()
     call = _make_call(ws)
-    out = ClawOpsAudioOutput(call, pause=True, media_profile=profile)
+    out = KATAudioOutput(call, pause=True, media_profile=profile)
     events: list[io.PlaybackFinishedEvent] = []
     out.on("playback_finished", events.append)
 
@@ -246,7 +246,7 @@ async def test_pause_state_persists_into_next_segment(profile) -> None:
     """LiveKit 은 pause 를 싱크 수준 상태로 본다 — 세그먼트가 바뀌어도 resume 전엔 내보내지 않는다."""
     ws = _EngineWs()
     call = _make_call(ws)
-    out = ClawOpsAudioOutput(call, pause=True, media_profile=profile)
+    out = KATAudioOutput(call, pause=True, media_profile=profile)
     events: list[io.PlaybackFinishedEvent] = []
     out.on("playback_finished", events.append)
 

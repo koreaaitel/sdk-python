@@ -9,12 +9,12 @@
     - ARI 결과 분포 (answered / no_answer / busy / rejected)
     - 통화당 평균 prewarm 소요 시간 (variant=prewarm_on 만)
 
-본 스크립트는 staging 환경에서 ClawOpsAgent.call() 을 N번 호출하고
+본 스크립트는 staging 환경에서 KATAgent.call() 을 N번 호출하고
 로그를 파싱하여 통계를 산출한다. 실제 LLM 토큰 사용량은 OpenAI/Gemini
 콘솔에서 별도 확인이 필요하다.
 
 전제:
-    - CLAWOPS_API_KEY, CLAWOPS_ACCOUNT_ID, OPENAI_API_KEY 환경변수 설정
+    - KAT_API_KEY, KAT_ACCOUNT_ID, OPENAI_API_KEY 환경변수 설정
     - --to 는 응답 가능한 staging 테스트 번호여야 함
 """
 from __future__ import annotations
@@ -42,22 +42,22 @@ class _CaptureHandler(logging.Handler):
 def _setup_logging() -> None:
     handler = _CaptureHandler()
     handler.setLevel(logging.INFO)
-    logging.getLogger("clawops.agent").addHandler(handler)
-    logging.getLogger("clawops.agent").setLevel(logging.INFO)
+    logging.getLogger("koreaaitel.agent").addHandler(handler)
+    logging.getLogger("koreaaitel.agent").setLevel(logging.INFO)
 
 
 async def _run_one_call(to: str, prewarm_enabled: bool, timeout: int = 60) -> dict[str, Any]:
     """한 통화 실행 → 결과 dict 리턴."""
-    from clawops.agent import ClawOpsAgent
-    from clawops.agent.pipeline.realtime._openai import OpenAIRealtime
+    from koreaaitel.agent import KATAgent
+    from koreaaitel.agent.pipeline.realtime._openai import OpenAIRealtime
 
     session = OpenAIRealtime(
         api_key=os.environ["OPENAI_API_KEY"],
         system_prompt="너는 친절한 테스트 도우미야. 짧게 인사하고 끝내라.",
         greeting=True,
     )
-    agent = ClawOpsAgent(
-        from_=os.environ["CLAWOPS_FROM_NUMBER"],
+    agent = KATAgent(
+        from_=os.environ["KAT_FROM_NUMBER"],
         session=session,
         prewarm_enabled=prewarm_enabled,
     )

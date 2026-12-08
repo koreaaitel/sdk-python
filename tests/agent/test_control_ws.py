@@ -1,5 +1,5 @@
 # tests/agent/test_control_ws.py
-from clawops.agent._control_ws import build_control_ws_url
+from koreaaitel.agent._control_ws import build_control_ws_url
 
 
 def test_build_url_https():

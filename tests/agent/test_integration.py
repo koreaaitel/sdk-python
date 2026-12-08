@@ -1,10 +1,10 @@
 """전체 Agent 컴포넌트 통합 테스트 (실제 서버 연결 없이)."""
 
 import pytest
-from clawops.agent import ClawOpsAgent
-from clawops.agent._session import CallSession
-from clawops.agent._tool import ToolRegistry
-from clawops.agent.pipeline.realtime._openai import OpenAIRealtime
+from koreaaitel.agent import KATAgent
+from koreaaitel.agent._session import CallSession
+from koreaaitel.agent._tool import ToolRegistry
+from koreaaitel.agent.pipeline.realtime._openai import OpenAIRealtime
 
 
 def _make_session(**kwargs):
@@ -12,7 +12,7 @@ def _make_session(**kwargs):
 
 
 def test_full_agent_setup():
-    agent = ClawOpsAgent(
+    agent = KATAgent(
         api_key="sk_test",
         account_id="AC_test",
         from_="07012341234",
@@ -86,9 +86,9 @@ async def test_call_session_lifecycle():
 
 
 def test_agent_with_mcp_servers():
-    from clawops.agent.mcp import MCPServerStdio, MCPServerHTTP
+    from koreaaitel.agent.mcp import MCPServerStdio, MCPServerHTTP
 
-    agent = ClawOpsAgent(
+    agent = KATAgent(
         api_key="sk_test",
         account_id="AC_test",
         from_="07012341234",
@@ -102,14 +102,14 @@ def test_agent_with_mcp_servers():
 
 
 def test_all_imports():
-    from clawops.agent import ClawOpsAgent, OpenAIRealtime, GeminiRealtime, Session
-    from clawops.agent._tool import ToolRegistry
-    from clawops.agent._session import CallSession
-    from clawops.agent._audio import pcm16_to_ulaw, ulaw_to_pcm16
-    from clawops.agent._control_ws import ControlWebSocket
-    from clawops.agent._media_ws import MediaWebSocket
-    from clawops.agent.pipeline import STT, LLM, TTS
-    from clawops.agent.pipeline.realtime._openai import OpenAIRealtime, OpenAIRealtimeConfig
-    from clawops.agent.pipeline.realtime._gemini import GeminiRealtime
-    from clawops.agent.mcp import MCPServerHTTP, MCPServerStdio, MCPClient
+    from koreaaitel.agent import KATAgent, OpenAIRealtime, GeminiRealtime, Session
+    from koreaaitel.agent._tool import ToolRegistry
+    from koreaaitel.agent._session import CallSession
+    from koreaaitel.agent._audio import pcm16_to_ulaw, ulaw_to_pcm16
+    from koreaaitel.agent._control_ws import ControlWebSocket
+    from koreaaitel.agent._media_ws import MediaWebSocket
+    from koreaaitel.agent.pipeline import STT, LLM, TTS
+    from koreaaitel.agent.pipeline.realtime._openai import OpenAIRealtime, OpenAIRealtimeConfig
+    from koreaaitel.agent.pipeline.realtime._gemini import GeminiRealtime
+    from koreaaitel.agent.mcp import MCPServerHTTP, MCPServerStdio, MCPClient
     # All imports successful

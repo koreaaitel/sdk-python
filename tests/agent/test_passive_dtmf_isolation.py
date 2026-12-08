@@ -1,7 +1,7 @@
 """동시 통화의 패시브 DTMF 가 서로 섞이지 않는지.
 
 왜 있나: _passive_dtmf_buffer / _passive_dtmf_task / _passive_dtmf_call_id 가 통화가 아니라
-  ClawOpsAgent 인스턴스에 붙어 있었다. 두 통화가 debounce 창(기본 500ms) 안에서 키를 누르면
+  KATAgent 인스턴스에 붙어 있었다. 두 통화가 debounce 창(기본 500ms) 안에서 키를 누르면
   버퍼가 합쳐지고, flush 는 _passive_dtmf_call_id 가 가리키는 **마지막 통화 하나**에만 갔다 —
   한 통화는 입력을 통째로 잃고 다른 통화는 남의 숫자를 받는다.
 
@@ -14,8 +14,8 @@ import asyncio
 
 import pytest
 
-from clawops.agent._agent import ClawOpsAgent
-from clawops.agent._session import CallSession
+from koreaaitel.agent._agent import KATAgent
+from koreaaitel.agent._session import CallSession
 
 
 DEBOUNCE_MS = 60
@@ -34,8 +34,8 @@ class RecordingSession:
         self.fed.append(digits)
 
 
-def make_agent(**kwargs) -> ClawOpsAgent:
-    return ClawOpsAgent(
+def make_agent(**kwargs) -> KATAgent:
+    return KATAgent(
         api_key="test_key",
         account_id="AC_test",
         from_="07012345678",
@@ -45,7 +45,7 @@ def make_agent(**kwargs) -> ClawOpsAgent:
     )
 
 
-def attach_call(agent: ClawOpsAgent, call_id: str, session: RecordingSession) -> CallSession:
+def attach_call(agent: KATAgent, call_id: str, session: RecordingSession) -> CallSession:
     call = CallSession(
         call_id=call_id, from_number="01000000000", to_number="07012345678", account_id="AC_test"
     )

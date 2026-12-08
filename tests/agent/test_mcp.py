@@ -1,5 +1,5 @@
 # tests/agent/test_mcp.py
-from clawops.agent.mcp import MCPServerHTTP, MCPServerStdio
+from koreaaitel.agent.mcp import MCPServerHTTP, MCPServerStdio
 
 
 def test_mcp_http_creation():

@@ -1,30 +1,30 @@
 #!/usr/bin/env python3
-"""LiveKit Agents 를 ClawOps 전화망에서 실행하는 로컬 테스트 스크립트.
+"""LiveKit Agents 를 KAT 전화망에서 실행하는 로컬 테스트 스크립트.
 
-LiveKit 서버도 SIP 도 없이, 관용적인 LiveKit 코드를 실제 ClawOps 번호에 얹는다.
+LiveKit 서버도 SIP 도 없이, 관용적인 LiveKit 코드를 실제 KAT 번호에 얹는다.
 
 ── 설치 ──────────────────────────────────────────────────────────
-    pip install 'clawops[livekit]'
+    pip install 'koreaaitel[livekit]'
     pip install 'livekit-plugins-openai'
     pip install 'livekit-plugins-xai'        # xAI TTS 를 쓸 때
     pip install 'livekit-plugins-cartesia'   # Cartesia TTS 를 쓸 때
 
 ── 환경변수 ──────────────────────────────────────────────────────
-    export CLAWOPS_API_KEY="sk_..."         # 필수
-    export CLAWOPS_ACCOUNT_ID="AC..."        # 필수
-    export CLAWOPS_FROM="07012341234"        # 필수 (에이전트가 받을/걸 번호)
+    export KAT_API_KEY="sk_..."         # 필수
+    export KAT_ACCOUNT_ID="AC..."        # 필수
+    export KAT_FROM="07012341234"        # 필수 (에이전트가 받을/걸 번호)
     export OPENAI_API_KEY="sk-..."           # 필수 (realtime 모델)
     export XAI_API_KEY="xai-..."             # 선택 (있으면 음색을 xAI TTS 로)
     export CARTESIA_API_KEY="sk_car_..."     # 선택 (있으면 음색을 Cartesia 로)
 
     # 아웃바운드로 테스트하려면 (없으면 착신 대기)
-    export CLAWOPS_TO="01012345678"
+    export KAT_TO="01012345678"
 
 ── 실행 ──────────────────────────────────────────────────────────
     python examples/livekit_agent.py
 
-    - CLAWOPS_TO 가 없으면: 착신 대기(serve). CLAWOPS_FROM 번호로 전화를 걸면 응답한다.
-    - CLAWOPS_TO 가 있으면: 그 번호로 발신한다.
+    - KAT_TO 가 없으면: 착신 대기(serve). KAT_FROM 번호로 전화를 걸면 응답한다.
+    - KAT_TO 가 있으면: 그 번호로 발신한다.
 
 음색 선택 우선순위: XAI_API_KEY → CARTESIA_API_KEY → (둘 다 없으면) OpenAI realtime
 이 음성을 직접 낸다. TTS 를 쓰는 경우 realtime 모델은 텍스트만 만든다.
@@ -39,8 +39,8 @@ import os
 from livekit.agents import Agent, AgentSession, RunContext, function_tool
 from livekit.plugins import openai
 
-from clawops.agent import ClawOpsAgent
-from clawops.agent.livekit import LiveKitSession
+from koreaaitel.agent import KATAgent
+from koreaaitel.agent.livekit import LiveKitSession
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("livekit-example")
@@ -114,11 +114,11 @@ async def create(call):  # call: CallSession | None (prewarm 중엔 None)
 
 
 async def main() -> None:
-    from_number = os.environ.get("CLAWOPS_FROM")
+    from_number = os.environ.get("KAT_FROM")
     if not from_number:
-        raise SystemExit("CLAWOPS_FROM 환경변수를 설정하세요 (에이전트 번호).")
+        raise SystemExit("KAT_FROM 환경변수를 설정하세요 (에이전트 번호).")
 
-    agent = ClawOpsAgent(
+    agent = KATAgent(
         from_=from_number,
         session=LiveKitSession(create),
         builtin_tools=["hang_up"],  # 이 예제는 hang_up 만 켠다
@@ -137,7 +137,7 @@ async def main() -> None:
         # LiveKit 세션이어도 네이티브와 동일하게 최종 발화가 여기로 들어온다.
         log.info("[transcript] %s: %s", role, text)
 
-    to_number = os.environ.get("CLAWOPS_TO")
+    to_number = os.environ.get("KAT_TO")
     if to_number:
         log.info("아웃바운드: %s 로 발신합니다...", to_number)
         await agent.connect()

@@ -3,8 +3,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from clawops.agent.pipeline._buffering_call import _BufferingCall
-from clawops.agent.pipeline.realtime._openai import OpenAIRealtime
+from koreaaitel.agent.pipeline._buffering_call import _BufferingCall
+from koreaaitel.agent.pipeline.realtime._openai import OpenAIRealtime
 
 
 def _make_mock_connection() -> MagicMock:

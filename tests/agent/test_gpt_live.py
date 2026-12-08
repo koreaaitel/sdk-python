@@ -14,9 +14,9 @@ from unittest.mock import MagicMock
 import pytest
 from aiohttp import WSMsgType, web
 
-from clawops.agent._tool import ToolRegistry
-from clawops.agent.pipeline.realtime import _gpt_live as gl
-from clawops.agent.pipeline.realtime._gpt_live import GPTLive, GPTLiveError, ulaw_rms
+from koreaaitel.agent._tool import ToolRegistry
+from koreaaitel.agent.pipeline.realtime import _gpt_live as gl
+from koreaaitel.agent.pipeline.realtime._gpt_live import GPTLive, GPTLiveError, ulaw_rms
 
 LOUD = bytes([0x00, 0x80] * 400)  # 최대 진폭 μ-law 800B(100ms)
 QUIET = b"\xff" * 800
@@ -436,7 +436,7 @@ async def test_media_ws_sends_playout_on_connect_when_requested_before() -> None
     """통화 시작 순서상 세션은 미디어 WS 가 열리기 전에 프로파일을 요청한다 — 연결되자마자 보내야 한다."""
     from unittest.mock import AsyncMock
 
-    from clawops.agent._media_ws import MediaWebSocket
+    from koreaaitel.agent._media_ws import MediaWebSocket
 
     got: list[dict[str, Any]] = []
 
@@ -560,7 +560,7 @@ async def test_stop_flushes_open_transcripts(server: FakeServer) -> None:
 
 
 async def test_builtin_tools_listed_as_korean_capabilities(server: FakeServer) -> None:
-    from clawops.agent._builtin_tools import BuiltinTool
+    from koreaaitel.agent._builtin_tools import BuiltinTool
 
     s = make(server, greeting=False)
     s.set_builtin_tools({BuiltinTool.HANG_UP})

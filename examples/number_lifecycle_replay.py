@@ -13,7 +13,7 @@ import json
 
 import httpx
 
-from clawops import ClawOps, WebhookVerificationError
+from koreaaitel import KAT, WebhookVerificationError
 
 API_ORIGIN = "https://number-replay.invalid"
 ACCOUNT = "AC_example"
@@ -32,7 +32,7 @@ def sign_fixture(url: str, form: dict[str, str]) -> str:
     return base64.b64encode(digest).decode()
 
 
-def verify_inbound_webhooks(client: ClawOps) -> None:
+def verify_inbound_webhooks(client: KAT) -> None:
     voice = {
         "AccountId": ACCOUNT, "CallId": "CA_inbound", "Direction": "inbound",
         "From": DESTINATION, "To": NUMBER,
@@ -82,7 +82,7 @@ def main() -> None:
         return response
 
     http = httpx.Client(base_url=API_ORIGIN, transport=httpx.MockTransport(reply), trust_env=False)
-    with ClawOps(api_key=API_KEY, account_id=ACCOUNT, base_url=API_ORIGIN,
+    with KAT(api_key=API_KEY, account_id=ACCOUNT, base_url=API_ORIGIN,
                  http_client=http, max_retries=0) as client:
         issued = client.numbers.create()
         assert issued.number == NUMBER and issued.webhook_url is None

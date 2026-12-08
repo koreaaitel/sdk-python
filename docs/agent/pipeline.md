@@ -7,10 +7,10 @@ Realtime API 대신 STT, LLM, TTS 제공자를 직접 조합하는 모드입니�
 ## 기본 사용법
 
 ```python
-from koreaaitel.agent import ClawOpsAgent
+from koreaaitel.agent import KATAgent
 from koreaaitel.agent.pipeline import PipelineSession, DeepgramSTT, OpenAILLM, ElevenLabsTTS
 
-agent = ClawOpsAgent(
+agent = KATAgent(
     from_="07012341234",
     session=PipelineSession(
         system_prompt="친절한 상담원입니다.",
@@ -275,10 +275,10 @@ Typecast 목소리로 에이전트의 답변을 읽습니다. 에이전트를 �
 Python에서 Typecast는 `koreaaitel[agent]`를 사용합니다. 아래 예제는 OpenAI SDK도 포함하는 `koreaaitel[openai]`를 설치하고 `OPENAI_API_KEY`와 `DEEPGRAM_API_KEY`를 함께 설정하세요.
 
 ```python
-from koreaaitel.agent import ClawOpsAgent
+from koreaaitel.agent import KATAgent
 from koreaaitel.agent.pipeline import DeepgramSTT, OpenAILLM, PipelineSession, TypecastTTS
 
-agent = ClawOpsAgent(
+agent = KATAgent(
     from_="07012341234",
     session=PipelineSession(
         stt=DeepgramSTT(),

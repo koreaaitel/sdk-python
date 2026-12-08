@@ -3,8 +3,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from clawops.agent.pipeline.realtime._openai import OpenAIRealtime
-from clawops.agent.pipeline.realtime._gemini import GeminiRealtime
+from koreaaitel.agent.pipeline.realtime._openai import OpenAIRealtime
+from koreaaitel.agent.pipeline.realtime._gemini import GeminiRealtime
 
 
 def _make_openai_mock_conn() -> MagicMock:

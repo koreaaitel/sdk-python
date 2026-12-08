@@ -5,12 +5,12 @@ import httpx
 import pytest
 import respx
 
-from clawops._base_client import AsyncAPIClient, SyncAPIClient
-from clawops._exceptions import ConflictError
-from clawops.resources.numbers import Numbers
-from clawops.resources.sender_numbers import AsyncSenderNumbers, SenderNumbers
-from clawops.types.number import ProvisionedPhoneNumber
-from clawops.types.sender_number import SenderNumber, SenderNumberList
+from koreaaitel._base_client import AsyncAPIClient, SyncAPIClient
+from koreaaitel._exceptions import ConflictError
+from koreaaitel.resources.numbers import Numbers
+from koreaaitel.resources.sender_numbers import AsyncSenderNumbers, SenderNumbers
+from koreaaitel.types.number import ProvisionedPhoneNumber
+from koreaaitel.types.sender_number import SenderNumber, SenderNumberList
 
 BASE = "https://api.koreaaitel.com"
 ACCOUNT = "AC1a2b3c4d"

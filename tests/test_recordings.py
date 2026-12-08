@@ -2,8 +2,8 @@ import httpx
 import pytest
 import respx
 
-from clawops._base_client import AsyncAPIClient, SyncAPIClient
-from clawops.resources.recordings import Recordings, AsyncRecordings
+from koreaaitel._base_client import AsyncAPIClient, SyncAPIClient
+from koreaaitel.resources.recordings import Recordings, AsyncRecordings
 
 
 BASE = "https://api.koreaaitel.com"

@@ -6,8 +6,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from clawops.agent.pipeline.llm._anthropic import AnthropicLLM
-from clawops.agent.pipeline._base import LLM
+from koreaaitel.agent.pipeline.llm._anthropic import AnthropicLLM
+from koreaaitel.agent.pipeline._base import LLM
 
 
 @dataclass

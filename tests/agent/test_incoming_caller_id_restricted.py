@@ -2,14 +2,14 @@
 from unittest.mock import AsyncMock
 
 import pytest
-from clawops.agent import ClawOpsAgent
-from clawops.agent._session import CallSession
-from clawops.agent.pipeline.realtime._openai import OpenAIRealtime
-from clawops.types.call import Call
+from koreaaitel.agent import KATAgent
+from koreaaitel.agent._session import CallSession
+from koreaaitel.agent.pipeline.realtime._openai import OpenAIRealtime
+from koreaaitel.types.call import Call
 
 
-def _agent() -> ClawOpsAgent:
-    agent = ClawOpsAgent(
+def _agent() -> KATAgent:
+    agent = KATAgent(
         api_key="sk_test",
         account_id="AC_test",
         from_="07012341234",

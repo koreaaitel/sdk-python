@@ -17,8 +17,8 @@ import json
 import pytest
 from aiohttp import web
 
-from clawops._exceptions import AgentError
-from clawops.agent._control_ws import (
+from koreaaitel._exceptions import AgentError
+from koreaaitel.agent._control_ws import (
     CLOSE_OWNERSHIP_LOST,
     CLOSE_REPLACED,
     ControlWebSocket,

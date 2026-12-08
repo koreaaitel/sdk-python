@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Optional
 
-from clawops._models import BaseModel
+from koreaaitel._models import BaseModel
 
 
 class SampleModel(BaseModel):

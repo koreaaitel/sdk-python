@@ -294,13 +294,13 @@ def sample_rate(self) -> int:
 ## 제공자 조합 예시
 
 ```python
-from koreaaitel.agent import ClawOpsAgent
+from koreaaitel.agent import KATAgent
 from koreaaitel.agent.pipeline import PipelineSession, DeepgramSTT
 
 # Deepgram STT + Anthropic Claude LLM + Google TTS
 from koreaaitel.agent.pipeline import AnthropicLLM
 
-agent = ClawOpsAgent(
+agent = KATAgent(
     from_="07012341234",
     session=PipelineSession(
         system_prompt="친절한 상담원입니다.",

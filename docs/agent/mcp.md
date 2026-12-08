@@ -11,15 +11,15 @@ pip install "koreaaitel[mcp]"
 pip install "koreaaitel[agent,mcp]"
 ```
 
-> `mcp` 패키지 없이 `mcp_servers`를 설정하면 `AgentError: MCP 서버를 사용하려면 pip install clawops[mcp] 를 실행하세요.` 에러가 발생합니다.
+> `mcp` 패키지 없이 `mcp_servers`를 설정하면 `AgentError: MCP 서버를 사용하려면 pip install koreaaitel[mcp] 를 실행하세요.` 에러가 발생합니다.
 
 ## 사용법
 
 ```python
-from koreaaitel.agent import ClawOpsAgent, OpenAIRealtime
+from koreaaitel.agent import KATAgent, OpenAIRealtime
 from koreaaitel.agent.mcp import MCPServerHTTP, MCPServerStdio
 
-agent = ClawOpsAgent(
+agent = KATAgent(
     from_="07012341234",
     session=OpenAIRealtime(
         system_prompt="상담원입니다.",

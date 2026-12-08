@@ -2,7 +2,7 @@
 
 서버가 응답 어휘를 하나 늘리면 그 값이 섞인 목록은 통째로 죽는다. 그 자체는 어쩔 수
 없지만, 죽는 **방식**은 계약이다. 아이템 검증이 클라이언트의 try 밖에서 돌던 동안에는
-raw ``pydantic.ValidationError`` 가 새어 나가 ``except ClawOpsError`` 로도 잡히지
+raw ``pydantic.ValidationError`` 가 새어 나가 ``except KATError`` 로도 잡히지
 않았다. 실제로 알림톡(``type="ata"``)이 그렇게 터졌다.
 
 리소스마다 같은 모양의 코드가 sync/async 로 복사돼 있어 한 곳만 고치면 나머지가 남는다.
@@ -16,8 +16,8 @@ import pydantic
 import pytest
 import respx
 
-from clawops import AsyncClawOps, ClawOps
-from clawops._exceptions import APIResponseValidationError, ClawOpsError
+from koreaaitel import AsyncKAT, KAT
+from koreaaitel._exceptions import APIResponseValidationError, KATError
 
 BASE = "https://api.koreaaitel.com"
 ACCOUNT = "AC1a2b3c4d"
@@ -73,40 +73,40 @@ IDS = [name for name, _, _, _ in LISTS]
 
 @pytest.fixture
 def client(api_key, account_id):
-    c = ClawOps(api_key=api_key, account_id=account_id, max_retries=0)
+    c = KAT(api_key=api_key, account_id=account_id, max_retries=0)
     yield c
     c.close()
 
 
 @pytest.mark.parametrize("name,path,call,_acall", LISTS, ids=IDS)
 @respx.mock
-def test_bad_item_raises_clawops_error(client, name, path, call, _acall):
+def test_bad_item_raises_kat_error(client, name, path, call, _acall):
     respx.get(path).mock(return_value=_page(BAD_ITEM))
 
     with pytest.raises(APIResponseValidationError) as exc:
         call(client)
 
     # 핵심은 타입이다. raw pydantic 예외면 사용자의 except 가 통과시킨다.
-    assert isinstance(exc.value, ClawOpsError)
+    assert isinstance(exc.value, KATError)
     assert not isinstance(exc.value, pydantic.ValidationError)
 
 
 @pytest.mark.parametrize("name,path,_call,acall", LISTS, ids=IDS)
 @pytest.mark.asyncio
 @respx.mock
-async def test_bad_item_raises_clawops_error_async(api_key, account_id, name, path, _call, acall):
+async def test_bad_item_raises_kat_error_async(api_key, account_id, name, path, _call, acall):
     respx.get(path).mock(return_value=_page(BAD_ITEM))
 
-    async with AsyncClawOps(api_key=api_key, account_id=account_id, max_retries=0) as client:
+    async with AsyncKAT(api_key=api_key, account_id=account_id, max_retries=0) as client:
         with pytest.raises(APIResponseValidationError) as exc:
             await acall(client)
 
-    assert isinstance(exc.value, ClawOpsError)
+    assert isinstance(exc.value, KATError)
     assert not isinstance(exc.value, pydantic.ValidationError)
 
 
 @respx.mock
-def test_bad_item_on_second_page_raises_clawops_error(client):
+def test_bad_item_on_second_page_raises_kat_error(client):
     """뒷장도 같은 경로를 탄다.
 
     첫 장만 고치면 ``auto_paging_iter()`` 가 중간에 SDK 밖의 예외로 끊긴다 —
@@ -135,4 +135,4 @@ def test_bad_item_on_second_page_raises_clawops_error(client):
 
     with pytest.raises(APIResponseValidationError) as exc:
         next(it)
-    assert isinstance(exc.value, ClawOpsError)
+    assert isinstance(exc.value, KATError)

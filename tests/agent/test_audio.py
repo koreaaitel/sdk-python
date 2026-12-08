@@ -3,7 +3,7 @@ import struct
 
 import pytest
 
-from clawops.agent._audio import apply_pcm16_gain, apply_ulaw_gain, ulaw_to_pcm16, pcm16_to_ulaw, resample_pcm16
+from koreaaitel.agent._audio import apply_pcm16_gain, apply_ulaw_gain, ulaw_to_pcm16, pcm16_to_ulaw, resample_pcm16
 
 
 def test_decode_silence():

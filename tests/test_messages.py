@@ -3,9 +3,9 @@ import httpx
 import pytest
 import respx
 
-from clawops._base_client import SyncAPIClient
-from clawops.resources.messages import Messages
-from clawops.types.message import Message
+from koreaaitel._base_client import SyncAPIClient
+from koreaaitel.resources.messages import Messages
+from koreaaitel.types.message import Message
 
 BASE = "https://api.koreaaitel.com"
 ACCOUNT = "AC1a2b3c4d"
@@ -302,8 +302,8 @@ class TestAtaResponseParsing:
         """알림톡 한 건이 섞였다고 목록 전체가 죽지 않는다.
 
         이 경로는 특히 나빴다. 아이템 검증이 클라이언트의 try 밖(resources/messages.py)
-        에서 돌아 raw pydantic.ValidationError 가 그대로 샜다 — ClawOpsError 를 상속하지
-        않으므로 사용자의 except ClawOpsError 에도 걸리지 않았다.
+        에서 돌아 raw pydantic.ValidationError 가 그대로 샜다 — KATError 를 상속하지
+        않으므로 사용자의 except KATError 에도 걸리지 않았다.
         """
         respx.get(f"{BASE}{MESSAGES_PATH}").mock(return_value=httpx.Response(200, json={
             "data": [MESSAGE_JSON, ATA_JSON], "meta": {"total": 2, "page": 0, "pageSize": 20},
@@ -331,8 +331,8 @@ class TestAtaResponseParsing:
 
 # --- Async Tests ---
 
-from clawops._base_client import AsyncAPIClient
-from clawops.resources.messages import AsyncMessages
+from koreaaitel._base_client import AsyncAPIClient
+from koreaaitel.resources.messages import AsyncMessages
 
 
 @pytest.fixture

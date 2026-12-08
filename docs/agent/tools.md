@@ -42,9 +42,9 @@ async def search_products(
 `tool_config`로 도구 실행 시 동작을 설정합니다.
 
 ```python
-from koreaaitel.agent import ClawOpsAgent, ToolConfig
+from koreaaitel.agent import KATAgent, ToolConfig
 
-agent = ClawOpsAgent(
+agent = KATAgent(
     from_="07012341234",
     session=session,
     tool_config=ToolConfig(
@@ -66,14 +66,14 @@ AI가 도구를 실행하는 동안 고객에게 대기 음악을 재생합니�
 
 ```python
 # 기본 차임 사용
-agent = ClawOpsAgent(
+agent = KATAgent(
     from_="07012341234",
     session=session,
     tool_config=ToolConfig(hold_audio=True),
 )
 
 # 커스텀 WAV 파일
-agent = ClawOpsAgent(
+agent = KATAgent(
     from_="07012341234",
     session=session,
     tool_config=ToolConfig(hold_audio="./hold_music.wav"),
@@ -105,37 +105,37 @@ Agent는 통화 제어를 위한 내장 도구를 기본 제공합니다. `Built
 ### 사용법
 
 ```python
-from koreaaitel.agent import ClawOpsAgent, BuiltinTool
+from koreaaitel.agent import KATAgent, BuiltinTool
 
 # 기본: 모든 내장 도구 활성화
-agent = ClawOpsAgent(
+agent = KATAgent(
     from_="07012341234",
     session=session,
 )
 
 # 명시적으로 전부 활성화 (위와 동일)
-agent = ClawOpsAgent(
+agent = KATAgent(
     from_="07012341234",
     session=session,
     builtin_tools=BuiltinTool.ALL,
 )
 
 # 내장 도구 전부 비활성화 (커스텀 도구만 사용)
-agent = ClawOpsAgent(
+agent = KATAgent(
     from_="07012341234",
     session=session,
     builtin_tools=BuiltinTool.NONE,
 )
 
 # hang_up만 사용 (DTMF 도구 제외)
-agent = ClawOpsAgent(
+agent = KATAgent(
     from_="07012341234",
     session=session,
     builtin_tools=[BuiltinTool.HANG_UP],
 )
 
 # DTMF만 사용, hang_up 제외 (AI가 전화를 끊지 못하게)
-agent = ClawOpsAgent(
+agent = KATAgent(
     from_="07012341234",
     session=session,
     builtin_tools=[BuiltinTool.COLLECT_DTMF, BuiltinTool.SEND_DTMF],
@@ -147,7 +147,7 @@ agent = ClawOpsAgent(
 **ARS 아웃바운드 봇** — 발신 후 ARS를 탐색해야 하므로 `SEND_DTMF`만 필요:
 
 ```python
-agent = ClawOpsAgent(
+agent = KATAgent(
     from_="07012341234",
     session=session,
     builtin_tools=[BuiltinTool.HANG_UP, BuiltinTool.SEND_DTMF],
@@ -157,7 +157,7 @@ agent = ClawOpsAgent(
 **고객 인증 봇** — 고객이 주민번호 뒤 자리를 키패드로 입력:
 
 ```python
-agent = ClawOpsAgent(
+agent = KATAgent(
     from_="07012341234",
     session=session,
     builtin_tools=[BuiltinTool.HANG_UP, BuiltinTool.COLLECT_DTMF],
@@ -167,7 +167,7 @@ agent = ClawOpsAgent(
 **고객센터 봇** — AI가 1차 응대 후 상담원으로 전환:
 
 ```python
-agent = ClawOpsAgent(
+agent = KATAgent(
     from_="07012341234",
     session=session,
     builtin_tools=[BuiltinTool.HANG_UP, BuiltinTool.TRANSFER_CALL],
@@ -332,7 +332,7 @@ await call.transfer("021234567", caller_id_mode="original")
 **단순 안내 봇** — 통화 종료만 가능하면 충분:
 
 ```python
-agent = ClawOpsAgent(
+agent = KATAgent(
     from_="07012341234",
     session=session,
     builtin_tools=[BuiltinTool.HANG_UP],

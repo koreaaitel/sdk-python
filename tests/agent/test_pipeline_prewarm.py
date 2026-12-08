@@ -2,7 +2,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from clawops.agent.pipeline._pipeline_session import PipelineSession
+from koreaaitel.agent.pipeline._pipeline_session import PipelineSession
 
 
 @pytest.mark.asyncio

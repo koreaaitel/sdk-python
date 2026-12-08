@@ -3,9 +3,9 @@ import httpx
 import pytest
 import respx
 
-from clawops._base_client import SyncAPIClient
-from clawops.resources.numbers import Numbers
-from clawops.types.number import PhoneNumber, NumberListItem, NumberUpdateResponse
+from koreaaitel._base_client import SyncAPIClient
+from koreaaitel.resources.numbers import Numbers
+from koreaaitel.types.number import PhoneNumber, NumberListItem, NumberUpdateResponse
 
 BASE = "https://api.koreaaitel.com"
 ACCOUNT = "AC1a2b3c4d"
