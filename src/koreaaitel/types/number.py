@@ -6,7 +6,7 @@ from typing import Literal, Optional
 from .._models import BaseModel
 from .sender_number import SmsSenderRegistration
 
-RoutingType = Literal["webhook", "sip", "softphone", "forward", "agent", "callflow"]
+RoutingType = Literal["webhook", "sip", "softphone", "forward", "agent", "callflow", "stream"]
 """착신 라우팅 모드.
 
 - ``webhook``   : webhook_url 의 VoiceML 이 처리.
@@ -15,6 +15,7 @@ RoutingType = Literal["webhook", "sip", "softphone", "forward", "agent", "callfl
 - ``forward``   : forward_to(같은 계정 보유 번호)로 내부 착신전환.
 - ``sip``       : sip_endpoint_id 의 라우트로 외부 PBX 다이얼.
 - ``softphone`` : sip_credential_id 의 등록 단말로 착신.
+- ``stream``    : stream_url 의 WebSocket 에 바로 연결(웹훅·VoiceML 불필요, Stream 프로토콜).
 """
 
 
@@ -31,6 +32,8 @@ class PhoneNumber(BaseModel):
         forward_to: routing_type='forward' 일 때 전환할 대상 번호.
         sip_endpoint_id: routing_type='sip' 일 때 라우팅할 SipEndpoint id.
         sip_credential_id: routing_type='softphone' 일 때 착신할 SIP credential(단말) id.
+        stream_url: routing_type='stream' 일 때 착신을 연결할 WebSocket 주소(wss://).
+        stream_auth_token_hint: stream 연결 토큰의 끝 4자리. 토큰 원문은 응답에 실리지 않는다.
         webhook_url: Webhook URL. 미설정 시 None.
         webhook_method: Webhook HTTP 메서드.
         webhook_headers: Webhook 호출 시 덧붙일 헤더.
@@ -53,6 +56,8 @@ class PhoneNumber(BaseModel):
     forward_to: Optional[str] = None
     sip_endpoint_id: Optional[str] = None
     sip_credential_id: Optional[str] = None
+    stream_url: Optional[str] = None
+    stream_auth_token_hint: Optional[str] = None
     webhook_url: Optional[str] = None
     webhook_method: Optional[str] = None
     webhook_headers: Optional[dict[str, str]] = None

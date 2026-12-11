@@ -67,6 +67,19 @@ class TestNumbersCreate:
         numbers.create(sip={"uri": "sip:agent@example.com"})
         assert json.loads(route.calls[0].request.content) == {"sip": {"uri": "sip:agent@example.com"}}
 
+    @respx.mock
+    def test_create_with_stream(self, numbers):
+        route = respx.post(f"{BASE}{NUMBERS_PATH}").mock(return_value=httpx.Response(201, json={
+            "number": "07012340001", "routingType": "stream",
+            "streamUrl": "wss://agent.example.com/stream", "streamAuthTokenHint": "1c3f",
+        }))
+        num = numbers.create(stream_url="wss://agent.example.com/stream", stream_auth_token="sk_agent_3f9a1c3f")
+        assert json.loads(route.calls[0].request.content) == {
+            "streamUrl": "wss://agent.example.com/stream", "streamAuthToken": "sk_agent_3f9a1c3f",
+        }
+        assert num.routing_type == "stream"
+        assert num.stream_url == "wss://agent.example.com/stream"
+        assert num.stream_auth_token_hint == "1c3f"
 
     @respx.mock
     def test_create_with_number(self, numbers):
@@ -167,6 +180,31 @@ class TestNumbersUpdate:
         assert json.loads(route.calls[1].request.content) == {
             "routingType": "forward", "forwardTo": "07012340002",
         }
+
+    @respx.mock
+    def test_update_routing_to_stream(self, numbers):
+        route = respx.put(f"{BASE}{NUMBERS_PATH}/07012340001").mock(return_value=httpx.Response(200, json={
+            "number": "07012340001", "routingType": "stream",
+            "streamUrl": "wss://agent.example.com/stream", "streamAuthTokenHint": None,
+        }))
+        result = numbers.update(
+            "07012340001",
+            routing_type="stream",
+            stream_url="wss://agent.example.com/stream",
+            stream_auth_token="sk_agent_3f9a1c3f",
+        )
+        assert json.loads(route.calls[0].request.content) == {
+            "routingType": "stream",
+            "streamUrl": "wss://agent.example.com/stream",
+            "streamAuthToken": "sk_agent_3f9a1c3f",
+        }
+        assert result.routing_type == "stream"
+        assert result.stream_url == "wss://agent.example.com/stream"
+        assert result.stream_auth_token_hint is None
+
+        # 빈 문자열 = 토큰 지움(서버 스펙).
+        numbers.update("07012340001", stream_auth_token="")
+        assert json.loads(route.calls[1].request.content) == {"streamAuthToken": ""}
 
     @respx.mock
     def test_update_dictionary_and_status_callback(self, numbers):
