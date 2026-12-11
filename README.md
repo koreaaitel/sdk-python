@@ -386,6 +386,18 @@ numbers = client.numbers.list()
 number = client.numbers.create(sip={"uri": "sip:proj_abc123@sip.api.openai.com;transport=tls", "transport": "tls"})
 print(number.routing_type, number.sip_endpoint_id)  # sip cmx…
 
+# 웹훅 없이 WebSocket 으로 받기 — 음성 에이전트가 wss:// 로 열려 있으면 주소만 주면 된다.
+# 걸려 온 전화는 그 WebSocket 에 Stream 프로토콜(G.711 μ-law 양방향)로 바로 연결되고,
+# stream_auth_token 은 연결 요청의 `Authorization: Bearer <토큰>` 으로 실린다.
+number = client.numbers.create(
+    stream_url="wss://agent.example.com/stream",
+    stream_auth_token="sk_agent_3f9a1c",  # 에이전트가 확인할 토큰(선택)
+)
+print(number.routing_type, number.stream_auth_token_hint)  # stream 9a1c (토큰은 끝 4자리만)
+
+# 이미 가진 번호를 WebSocket 으로 (토큰을 지우려면 stream_auth_token="")
+client.numbers.update("07012340001", routing_type="stream", stream_url="wss://agent.example.com/stream")
+
 # 아무것도 주지 않고 발급하면 webhook_url 이 비어 있어 걸려온 전화가 거절된다. 착신 라우팅을 지정한다.
 
 # 매니지드 에이전트가 받도록

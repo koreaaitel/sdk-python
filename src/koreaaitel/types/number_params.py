@@ -26,6 +26,12 @@ class NumberCreateParams(TypedDict, total=False):
     status_callback_events: Annotated[Optional[str], PropertyInfo(alias="statusCallbackEvents")]
     """구독할 상태 이벤트(공백 구분). 미지정 시 'initiated ringing answered completed'."""
 
+    stream_url: Annotated[Optional[str], PropertyInfo(alias="streamUrl")]
+    """발급과 함께 routing_type 을 'stream' 으로 둘 WebSocket 주소(``wss://`` 만). webhook_url·sip 와 함께 줄 수 없다."""
+
+    stream_auth_token: Annotated[Optional[str], PropertyInfo(alias="streamAuthToken")]
+    """stream 연결 업그레이드 요청에 ``Authorization: Bearer <토큰>`` 으로 실을 토큰. stream_url 과 함께만 줄 수 있다."""
+
 
 class NumberUpdateParams(TypedDict, total=False):
     """번호 설정 수정 요청 파라미터."""
@@ -47,6 +53,12 @@ class NumberUpdateParams(TypedDict, total=False):
 
     sip_credential_id: Annotated[Optional[str], PropertyInfo(alias="sipCredentialId")]
     """routing_type='softphone' 일 때 필수. 등록 단말의 SIP credential id."""
+
+    stream_url: Annotated[Optional[str], PropertyInfo(alias="streamUrl")]
+    """routing_type='stream' 일 때 연결할 WebSocket 주소(``wss://`` 만). 이미 저장돼 있으면 생략 가능."""
+
+    stream_auth_token: Annotated[Optional[str], PropertyInfo(alias="streamAuthToken")]
+    """stream 연결 요청에 ``Authorization: Bearer`` 로 실을 토큰. 빈 문자열 = 지움."""
 
     webhook_url: Annotated[Optional[str], PropertyInfo(alias="webhookUrl")]
     """수신 전화 처리용 Webhook URL."""

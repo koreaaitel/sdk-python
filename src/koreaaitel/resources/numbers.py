@@ -17,6 +17,8 @@ def _create_body(
     status_callback_events: str | None,
     sip: SipTarget | None = None,
     number: str | None = None,
+    stream_url: str | None = None,
+    stream_auth_token: str | None = None,
 ) -> dict[str, object]:
     return strip_not_given({
         "webhookUrl": webhook_url,
@@ -26,6 +28,8 @@ def _create_body(
         "statusCallbackEvents": status_callback_events,
         "sip": _sip_body(sip) if sip is not None else None,
         "number": number,
+        "streamUrl": stream_url,
+        "streamAuthToken": stream_auth_token,
     })
 
 
@@ -65,6 +69,8 @@ def _update_body(
     status_callback: str | None,
     status_callback_events: str | None,
     dictionary_id: str | None,
+    stream_url: str | None = None,
+    stream_auth_token: str | None = None,
 ) -> dict[str, object]:
     return strip_not_given({
         "routingType": routing_type,
@@ -73,6 +79,8 @@ def _update_body(
         "forwardTo": forward_to,
         "sipEndpointId": sip_endpoint_id,
         "sipCredentialId": sip_credential_id,
+        "streamUrl": stream_url,
+        "streamAuthToken": stream_auth_token,
         "webhookUrl": webhook_url,
         "webhookMethod": webhook_method,
         "webhookHeaders": webhook_headers,
@@ -93,6 +101,8 @@ class Numbers(SyncAPIResource):
                status_callback_events: str | None = None,
                sip: SipTarget | None = None,
                number: str | None = None,
+               stream_url: str | None = None,
+               stream_auth_token: str | None = None,
                extra_headers: dict[str, str] | None = None,
                extra_query: dict[str, object] | None = None, timeout: float | None = None) -> ProvisionedPhoneNumber:
         """PSTN 번호를 발급합니다.
@@ -102,7 +112,8 @@ class Numbers(SyncAPIResource):
 
         웹훅으로 받으려면 ``webhook_url`` 을, SIP 로 받으려면 ``sip`` 을 줍니다. ``sip`` 을 주면 요청 한 번으로
         SIP 엔드포인트·라우트를 만들고(같은 주소의 엔드포인트가 있으면 재사용) 번호를 연결합니다.
-        둘 다 주지 않으면 routing_type='webhook' 이고 webhook_url 이 비어 있어, 이어서 update() 로 착신 라우팅을 지정하세요.
+        웹훅 서버 없이 WebSocket 으로 바로 받으려면 ``stream_url``(``wss://``)을 줍니다(routing_type='stream').
+        셋 다 주지 않으면 routing_type='webhook' 이고 webhook_url 이 비어 있어, 이어서 update() 로 착신 라우팅을 지정하세요.
 
         회선 수 한도 안이면 문자 발신번호로도 자동 등록되며, 결과는 ``sms_sender`` 에 실립니다.
         ``sms_sender.registered`` 가 False 여도 발급은 성공입니다 — 그 번호로 문자를 보내려면
@@ -117,6 +128,11 @@ class Numbers(SyncAPIResource):
             sip: 발급과 함께 SIP 로 연결할 착신 주소 ``{"uri", "transport", "media_crypto", "endpoint_name"}``.
                 webhook_url·webhook_headers 와 함께 줄 수 없습니다.
             number: 직접 고른 070 번호(:meth:`available` 결과). 없으면 자동 배정.
+            stream_url: 발급과 함께 routing_type 을 'stream' 으로 둘 WebSocket 주소(``wss://`` 만).
+                걸려 온 전화가 웹훅·VoiceML 없이 그 WebSocket 에 Stream 프로토콜로 연결됩니다.
+                webhook_url·webhook_headers·sip 와 함께 줄 수 없습니다.
+            stream_auth_token: stream 연결 업그레이드 요청에 ``Authorization: Bearer <토큰>`` 으로 실을 토큰.
+                stream_url 과 함께만 줄 수 있고, 응답에는 끝 4자리(``stream_auth_token_hint``)만 돌아옵니다.
             extra_headers: 추가 HTTP 헤더.
             extra_query: 추가 쿼리 파라미터.
             timeout: 이 요청의 타임아웃 (초).
@@ -130,7 +146,8 @@ class Numbers(SyncAPIResource):
             ServiceUnavailableError: 발급 가능한 번호 없음.
         """
         body = _create_body(webhook_url, webhook_method, webhook_headers,
-                            status_callback, status_callback_events, sip, number)
+                            status_callback, status_callback_events, sip, number,
+                            stream_url, stream_auth_token)
         return self._client._post(
             f"{self._base_path}/numbers", body=body if body else None, cast_to=ProvisionedPhoneNumber,
             extra_headers=extra_headers, extra_query=extra_query, timeout=timeout,
@@ -207,11 +224,13 @@ class Numbers(SyncAPIResource):
                status_callback: str | None = None,
                status_callback_events: str | None = None,
                dictionary_id: str | None = None,
+               stream_url: str | None = None,
+               stream_auth_token: str | None = None,
                extra_headers: dict[str, str] | None = None, extra_query: dict[str, object] | None = None,
                timeout: float | None = None) -> NumberUpdateResponse:
         """등록된 번호의 설정을 수정합니다.
 
-        착신 라우팅(webhook/agent/callflow/forward/sip/softphone)과 webhook, 상태 통지,
+        착신 라우팅(webhook/agent/callflow/forward/sip/softphone/stream)과 webhook, 상태 통지,
         받아쓰기 사전을 변경할 수 있습니다. 보낸 필드만 반영되고 생략한 필드는 유지됩니다.
 
         라우팅을 바꾸면 다른 라우팅 필드는 서버에서 자동으로 비워집니다. 예를 들어
@@ -226,6 +245,8 @@ class Numbers(SyncAPIResource):
             forward_to: routing_type='forward' 일 때 필수. 같은 계정이 보유한 번호.
             sip_endpoint_id: routing_type='sip' 일 때 필수. SipEndpoint id.
             sip_credential_id: routing_type='softphone' 일 때 필수. 등록 단말의 credential id.
+            stream_url: routing_type='stream' 일 때 연결할 WebSocket 주소(``wss://`` 만). 이미 저장돼 있으면 생략 가능.
+            stream_auth_token: stream 연결 요청에 ``Authorization: Bearer`` 로 실을 토큰. 빈 문자열 = 지움.
             webhook_url: Webhook URL.
             webhook_method: 'POST' 또는 'GET'.
             webhook_headers: Webhook 호출 시 덧붙일 헤더.
@@ -249,7 +270,8 @@ class Numbers(SyncAPIResource):
         body = _update_body(webhook_url, webhook_method, webhook_headers, call_context_url,
                             routing_type, agent_id, call_flow_id, forward_to,
                             sip_endpoint_id, sip_credential_id,
-                            status_callback, status_callback_events, dictionary_id)
+                            status_callback, status_callback_events, dictionary_id,
+                            stream_url, stream_auth_token)
         return self._client._put(
             f"{self._base_path}/numbers/{number}", body=body, cast_to=NumberUpdateResponse,
             extra_headers=extra_headers, extra_query=extra_query, timeout=timeout,
@@ -284,11 +306,14 @@ class AsyncNumbers(AsyncAPIResource):
                      status_callback_events: str | None = None,
                      sip: SipTarget | None = None,
                      number: str | None = None,
+                     stream_url: str | None = None,
+                     stream_auth_token: str | None = None,
                      extra_headers: dict[str, str] | None = None,
                      extra_query: dict[str, object] | None = None, timeout: float | None = None) -> ProvisionedPhoneNumber:
         """번호를 비동기로 발급합니다."""
         body = _create_body(webhook_url, webhook_method, webhook_headers,
-                            status_callback, status_callback_events, sip, number)
+                            status_callback, status_callback_events, sip, number,
+                            stream_url, stream_auth_token)
         return await self._client._post(
             f"{self._base_path}/numbers", body=body if body else None, cast_to=ProvisionedPhoneNumber,
             extra_headers=extra_headers, extra_query=extra_query, timeout=timeout,
@@ -340,13 +365,16 @@ class AsyncNumbers(AsyncAPIResource):
                      status_callback: str | None = None,
                      status_callback_events: str | None = None,
                      dictionary_id: str | None = None,
+                     stream_url: str | None = None,
+                     stream_auth_token: str | None = None,
                      extra_headers: dict[str, str] | None = None, extra_query: dict[str, object] | None = None,
                      timeout: float | None = None) -> NumberUpdateResponse:
         """번호 설정(착신 라우팅 + webhook + 상태 통지)을 비동기로 수정합니다."""
         body = _update_body(webhook_url, webhook_method, webhook_headers, call_context_url,
                             routing_type, agent_id, call_flow_id, forward_to,
                             sip_endpoint_id, sip_credential_id,
-                            status_callback, status_callback_events, dictionary_id)
+                            status_callback, status_callback_events, dictionary_id,
+                            stream_url, stream_auth_token)
         return await self._client._put(
             f"{self._base_path}/numbers/{number}", body=body, cast_to=NumberUpdateResponse,
             extra_headers=extra_headers, extra_query=extra_query, timeout=timeout,

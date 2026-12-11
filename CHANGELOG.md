@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### 추가
+
+- **번호 착신을 WebSocket 으로 바로 받기(`routing_type="stream"`).** `numbers.create()`·`numbers.update()`(동기·비동기)에 `stream_url`(`wss://` 만)·`stream_auth_token` 을 받습니다. 걸려 온 전화가 웹훅·VoiceML 없이 그 WebSocket 에 Stream 프로토콜로 연결되고, 토큰은 연결 요청의 `Authorization: Bearer` 로 실립니다. `PhoneNumber` 에 `stream_url`·`stream_auth_token_hint`(토큰 끝 4자리)가 추가됐고 `RoutingType` 에 `"stream"` 이 들어갔습니다.
+
 ## 1.0.0 (2026-12-07)
 
 새 이름 **`koreaaitel`**(PyPI·import)과 **KAT**(클래스)를 씁니다. **쓰던 코드와 설치 명령은 하나도 바꾸지 않아도 그대로 동작합니다** — 옛 이름은 경고(`DeprecationWarning`)만 내고, 새 프로젝트에는 새 이름을 권장합니다. 기능 변화는 없습니다.
