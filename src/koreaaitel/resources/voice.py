@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import builtins
 import re
-from typing import Literal
+from typing import Literal, Optional
 
 from .._models import BaseModel
 from .._resource import AsyncAPIResource, SyncAPIResource
@@ -27,7 +27,7 @@ class VoiceQueue(BaseModel):
 
 class QueueList(BaseModel):
     queues: list[VoiceQueue]
-    next: str | None
+    next: Optional[str]
 
 
 class QueueMember(BaseModel):
@@ -64,12 +64,12 @@ class Conference(BaseModel):
     call_id: str
     status: str
     participant_count: int
-    friendly_name: str | None = None
+    friendly_name: Optional[str] = None
 
 
 class ConferenceList(BaseModel):
     conferences: list[Conference]
-    next: str | None
+    next: Optional[str]
 
 
 class Participant(BaseModel):
@@ -102,8 +102,8 @@ class Operation(BaseModel):
     operation_id: str
     status: str
     type: str
-    call_id: str | None = None
-    participant_id: str | None = None
+    call_id: Optional[str] = None
+    participant_id: Optional[str] = None
 
 
 class VoiceStatus(BaseModel):
