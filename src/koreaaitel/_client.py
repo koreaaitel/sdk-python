@@ -9,6 +9,7 @@ from ._env import _env
 from ._constants import DEFAULT_BASE_URL, DEFAULT_MAX_RETRIES, DEFAULT_TIMEOUT
 from ._exceptions import KATError
 from .resources.accounts import AccountContext, AsyncAccountContext
+from .resources.voice import Queues, AsyncQueues, Conferences, AsyncConferences
 from .resources.calls import AsyncCalls, Calls
 from .resources.kakao import AsyncKakao, Kakao
 from .resources.messages import AsyncMessages, Messages
@@ -84,6 +85,14 @@ class KAT(SyncAPIClient):
             api_key=api_key, base_url=base_url, timeout=timeout,
             max_retries=max_retries, http_client=http_client, default_headers=default_headers,
         )
+
+    @property
+    def conferences(self) -> Conferences:
+        return Conferences(self, self._default_account_id)
+
+    @property
+    def queues(self) -> Queues:
+        return Queues(self, self._default_account_id)
 
     @property
     def calls(self) -> Calls:
@@ -204,6 +213,14 @@ class AsyncKAT(AsyncAPIClient):
             api_key=api_key, base_url=base_url, timeout=timeout,
             max_retries=max_retries, http_client=http_client, default_headers=default_headers,
         )
+
+    @property
+    def conferences(self) -> AsyncConferences:
+        return AsyncConferences(self, self._default_account_id)
+
+    @property
+    def queues(self) -> AsyncQueues:
+        return AsyncQueues(self, self._default_account_id)
 
     @property
     def calls(self) -> AsyncCalls:

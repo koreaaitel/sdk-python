@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 from .assignment_links import AssignmentLinks, AsyncAssignmentLinks
 from .blocked_recipients import AsyncBlockedRecipients, BlockedRecipients
 from .sender_numbers import AsyncSenderNumbers, SenderNumbers
+from .voice import Queues, AsyncQueues, Conferences, AsyncConferences
 from .calls import AsyncCalls, Calls
 from .kakao import AsyncKakao, Kakao
 from .messages import AsyncMessages, Messages
@@ -29,6 +30,14 @@ class AccountContext:
     def __init__(self, client: SyncAPIClient, account_id: str) -> None:
         self._client = client
         self._account_id = account_id
+
+    @property
+    def conferences(self) -> Conferences:
+        return Conferences(self._client, self._account_id)
+
+    @property
+    def queues(self) -> Queues:
+        return Queues(self._client, self._account_id)
 
     @property
     def calls(self) -> Calls:
@@ -73,6 +82,14 @@ class AsyncAccountContext:
     def __init__(self, client: AsyncAPIClient, account_id: str) -> None:
         self._client = client
         self._account_id = account_id
+
+    @property
+    def conferences(self) -> AsyncConferences:
+        return AsyncConferences(self._client, self._account_id)
+
+    @property
+    def queues(self) -> AsyncQueues:
+        return AsyncQueues(self._client, self._account_id)
 
     @property
     def calls(self) -> AsyncCalls:
