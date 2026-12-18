@@ -21,6 +21,7 @@ from .resources.sender_numbers import AsyncSenderNumbers, SenderNumbers
 from .resources.sip_credentials import AsyncSipCredentials, SipCredentials
 from .resources.sip_endpoints import AsyncSipEndpoints, SipEndpoints
 from .resources.webhook_logs import AsyncWebhookLogs, WebhookLogs
+from .resources.verify import AsyncVerify, Verify
 from .webhooks import Webhooks
 
 
@@ -131,6 +132,10 @@ class KAT(SyncAPIClient):
         발송 자체는 ``client.messages.create(..., kakao={...})`` 입니다.
         """
         return Kakao(client=self, account_id=self._default_account_id)
+
+    @property
+    def verify(self) -> Verify:
+        return Verify(client=self, account_id=self._default_account_id)
 
     @property
     def webhook_logs(self) -> WebhookLogs:
@@ -250,6 +255,10 @@ class AsyncKAT(AsyncAPIClient):
     def kakao(self) -> AsyncKakao:
         """카카오 알림톡 리소스(채널·템플릿·카테고리)에 접근합니다."""
         return AsyncKakao(client=self, account_id=self._default_account_id)
+
+    @property
+    def verify(self) -> AsyncVerify:
+        return AsyncVerify(client=self, account_id=self._default_account_id)
 
     @property
     def webhook_logs(self) -> AsyncWebhookLogs:
