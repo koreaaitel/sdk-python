@@ -116,7 +116,7 @@ agent = KATAgent(
     from_="07012341234",
     session_factory=lambda: GPTLive(
         system_prompt="클로숍 카페 상담원입니다. 첫 인사는 「클로숍 카페입니다」입니다.",
-        model="gpt-live-1.1",   # 기본값. "gpt-live-1" 도 된다
+        model="gpt-live-1.2",   # 기본값. "gpt-live-1.1"·"gpt-live-1" 도 된다
         voice="noeul",          # 한국어 음성(기본값)
     ),
 )

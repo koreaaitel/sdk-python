@@ -145,7 +145,8 @@ async def test_start_event_shape(server: FakeServer) -> None:
     try:
         start = server.sent("session.start")[0]["session"]
         assert server.auth[0] == "Bearer sk-test"
-        assert start["model"] == "gpt-live-1.1"
+        assert start["model"] == "gpt-live-1.2"
+        assert "speech_eagerness" not in start
         assert start["audio"] == {"format": {"type": "audio/pcmu", "rate": 8000}, "output": {"voice": "noeul"}}
         resp = start["delegation"]["responses"]
         assert start["delegation"]["type"] == "responses"
@@ -180,6 +181,25 @@ async def test_no_greeting_no_policy(server: FakeServer) -> None:
         assert server.sent("session.commentary.append") == []
     finally:
         await s.stop()
+
+
+async def test_speech_eagerness_sent_on_every_start(server: FakeServer) -> None:
+    s = make(server, speech_eagerness="high")
+    await s.prewarm()
+    call = FakeCall()
+    await s.attach(call)  # type: ignore[arg-type]
+    try:
+        assert server.sent("session.start")[0]["session"]["speech_eagerness"] == "high"
+        await server.connections[0].close()
+        await asyncio.wait_for(_until(lambda: len(server.received) == 2 and server.sent("session.start", 1)), 3)
+        assert server.sent("session.start", 1)[0]["session"]["speech_eagerness"] == "high"
+    finally:
+        await s.stop()
+
+
+def test_speech_eagerness_rejects_unknown_value() -> None:
+    with pytest.raises(ValueError, match="speech_eagerness"):
+        GPTLive(api_key="sk-test", speech_eagerness="eager")  # type: ignore[arg-type]
 
 
 async def test_start_error_raises(server: FakeServer) -> None:
