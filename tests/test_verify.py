@@ -3,16 +3,22 @@ import json
 import httpx
 import pytest
 
-from koreaaitel import AsyncKAT, KAT
+from koreaaitel import KAT, AsyncKAT
 from koreaaitel._exceptions import KATError
 from koreaaitel.types.verify import DuplicateSession, IssuedSession
 
 sid = "VS_" + "a" * 32
 db = "DB_" + "b" * 32
 cid = "VC_" + "c" * 32
-owner = dict(app_id="demo", external_user_id="user-1")
+owner = {"app_id": "demo", "external_user_id": "user-1"}
 params = dict(**owner, key_fingerprint="a" * 64, idempotency_key="req-1", phone_number="01000000000", platform="ios")
-base = dict(appId="demo", externalUserId="user-1", verificationSessionId=sid, platform="ios", expiresAt="later")
+base = {
+    "appId": "demo",
+    "externalUserId": "user-1",
+    "verificationSessionId": sid,
+    "platform": "ios",
+    "expiresAt": "later",
+}
 session = dict(
     **base,
     policyId="mobile_basic",
@@ -28,7 +34,7 @@ session = dict(
 ticket = dict(**session, sessionToken="vst_" + "x" * 43)
 binding = dict(**base, deviceBindingId=db, verifiedAt="now", revokedAt=None, lastAuthenticatedAt=None, status="active")
 challenge = "kat-binding-v1." + "x" * 43
-proof = dict(challenge_id=cid, challenge=challenge, signature="MEYCIQ==")
+proof = {"challenge_id": cid, "challenge": challenge, "signature": "MEYCIQ=="}
 
 
 def transport(requests):
@@ -37,14 +43,14 @@ def transport(requests):
         path = req.url.path
         if path == "/v2/verification-sessions":
             assert "X-Verify-App-Id" not in req.headers
-            assert json.loads(req.content) == dict(
-                appId="demo",
-                externalUserId="user-1",
-                keyFingerprint="a" * 64,
-                phoneNumber="01000000000",
-                idempotencyKey="req-1",
-                platform="ios",
-            )
+            assert json.loads(req.content) == {
+                "appId": "demo",
+                "externalUserId": "user-1",
+                "keyFingerprint": "a" * 64,
+                "phoneNumber": "01000000000",
+                "idempotencyKey": "req-1",
+                "platform": "ios",
+            }
             return (
                 httpx.Response(201, json=ticket)
                 if len(requests) == 1
@@ -61,8 +67,9 @@ def transport(requests):
             return httpx.Response(200, json={**binding, "status": "revoked" if req.method == "DELETE" else "active"})
         root = "/v2/device-bindings/" + db + "/challenges"
         if path == root:
+            assert json.loads(req.content) == {"idempotencyKey": "action-1"}
             return httpx.Response(
-                201, json=dict(deviceBindingId=db, challengeId=cid, challenge=challenge, expiresAt="later")
+                201, json={"deviceBindingId": db, "challengeId": cid, "challenge": challenge, "expiresAt": "later"}
             )
         assert path == root + "/" + cid + "/verify"
         assert json.loads(req.content) == {"challenge": challenge, "signature": proof["signature"]}
@@ -83,7 +90,7 @@ def test_scoped_routes():
         assert sdk.cancel_session(sid, **owner).status == "canceled"
         assert sdk.list_bindings(after=db, **owner).data[0].device_binding_id == db
         assert sdk.get_binding(db, **owner).status == "active"
-        assert sdk.create_binding_challenge(db, **owner).challenge_id == cid
+        assert sdk.create_binding_challenge(db, idempotency_key="action-1", **owner).challenge_id == cid
         assert sdk.verify_binding(db, **owner, **proof).binding_verified
         assert sdk.revoke_binding(db, **owner).status == "revoked"
         assert [r.method for r in requests] == ["POST", "POST", "GET", "DELETE", "GET", "GET", "POST", "POST", "DELETE"]
@@ -99,7 +106,7 @@ async def test_async_routes():
         assert (await sdk.cancel_session(sid, **owner)).status == "canceled"
         assert (await sdk.list_bindings(after=db, **owner)).next_cursor is None
         assert (await sdk.get_binding(db, **owner)).status == "active"
-        assert (await sdk.create_binding_challenge(db, **owner)).challenge == challenge
+        assert (await sdk.create_binding_challenge(db, idempotency_key="action-1", **owner)).challenge == challenge
         assert (await sdk.verify_binding(db, **owner, **proof)).binding_verified
         assert (await sdk.revoke_binding(db, **owner)).status == "revoked"
 

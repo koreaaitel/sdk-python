@@ -133,10 +133,16 @@ class Verify(SyncAPIResource):
         )
         return _binding(value, app_id, external_user_id, binding_id)
 
-    def create_binding_challenge(self, binding_id: str, *, app_id: str, external_user_id: str) -> BindingChallenge:
+    def create_binding_challenge(
+        self, binding_id: str, *, app_id: str, external_user_id: str, idempotency_key: str | None = None
+    ) -> BindingChallenge:
         path = "/v2/device-bindings/" + _valid(binding_id, _DB) + "/challenges"
         value = self._client._post(
-            path, body={}, cast_to=BindingChallenge, max_retries=0, extra_headers=_headers(app_id, external_user_id)
+            path,
+            body={} if idempotency_key is None else {"idempotencyKey": _valid(idempotency_key)},
+            cast_to=BindingChallenge,
+            max_retries=0,
+            extra_headers=_headers(app_id, external_user_id),
         )
         _check(value.device_binding_id == binding_id)
         return value
@@ -235,11 +241,15 @@ class AsyncVerify(AsyncAPIResource):
         return _binding(value, app_id, external_user_id, binding_id)
 
     async def create_binding_challenge(
-        self, binding_id: str, *, app_id: str, external_user_id: str
+        self, binding_id: str, *, app_id: str, external_user_id: str, idempotency_key: str | None = None
     ) -> BindingChallenge:
         path = "/v2/device-bindings/" + _valid(binding_id, _DB) + "/challenges"
         value = await self._client._post(
-            path, body={}, cast_to=BindingChallenge, max_retries=0, extra_headers=_headers(app_id, external_user_id)
+            path,
+            body={} if idempotency_key is None else {"idempotencyKey": _valid(idempotency_key)},
+            cast_to=BindingChallenge,
+            max_retries=0,
+            extra_headers=_headers(app_id, external_user_id),
         )
         _check(value.device_binding_id == binding_id)
         return value
