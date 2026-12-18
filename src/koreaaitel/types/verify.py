@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Literal, Union
+from typing import Literal, Optional, Union
 
 from pydantic import ConfigDict, Field, RootModel, StrictBool
 
@@ -22,9 +22,9 @@ class VerificationSession(VerifyOwner):
     status: Literal["pending", "verified", "failed", "expired", "canceled"]
     phone_number_verified: StrictBool
     device_bound: StrictBool
-    device_binding_id: str | None = Field(pattern=r"^DB_[a-f0-9]{32}$")
+    device_binding_id: Optional[str] = Field(pattern=r"^DB_[a-f0-9]{32}$")
     expires_at: str
-    verified_at: str | None
+    verified_at: Optional[str]
 
 
 class IssuedSession(VerificationSession):
@@ -45,13 +45,13 @@ class DeviceBinding(VerifyOwner):
     status: Literal["active", "suspended", "expired", "revoked"]
     verified_at: str
     expires_at: str
-    revoked_at: str | None
-    last_authenticated_at: str | None
+    revoked_at: Optional[str]
+    last_authenticated_at: Optional[str]
 
 
 class BindingPage(BaseModel):
     data: list[DeviceBinding]
-    next_cursor: str | None = Field(pattern=r"^DB_[a-f0-9]{32}$")
+    next_cursor: Optional[str] = Field(pattern=r"^DB_[a-f0-9]{32}$")
 
 
 class BindingChallenge(BaseModel):
