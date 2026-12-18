@@ -50,18 +50,44 @@ if TYPE_CHECKING:
 
 log = logging.getLogger("koreaaitel.agent")
 
-GPTLiveModel = Union[Literal["gpt-live-1.1", "gpt-live-1"], str]
+GPTLiveModel = Union[Literal["gpt-live-1.2", "gpt-live-1.1", "gpt-live-1"], str]
 """GPT-Live 모델 이름. 목록 밖 값도 그대로 보낸다(새 모델이 나오면 SDK 를 올리지 않고 쓴다)."""
 
-GPTLiveVoice = Union[Literal["noeul", "marin", "cedar", "beacon", "cinder", "stone", "vesper"], str]
-"""GPT-Live 음성. ``noeul`` 이 한국어 음성이다. 목록은 OpenAI 문서를 따르고, 없는 이름은 OpenAI 가
+GPTLiveVoice = Union[
+    Literal[
+        "noeul",
+        "sandeul",
+        "marin",
+        "cedar",
+        "beacon",
+        "cinder",
+        "stone",
+        "vesper",
+        "yaz",
+        "orkun",
+        "bailin",
+        "tanyang",
+        "senda",
+        "lino",
+        "yomna",
+        "nader",
+        "aabha",
+    ],
+    str,
+]
+"""GPT-Live 음성. 한국어 음성은 ``noeul``(여성)과 ``sandeul``(남성, 1.2 에서 추가)이다.
+목록은 OpenAI 문서를 따르고, 없는 이름은 OpenAI 가
 ``forbidden`` 으로 거절한다(SDK 는 검사하지 않는다)."""
+
+GPTLiveSpeechEagerness = Literal["low", "medium", "high"]
+"""모델이 얼마나 서둘러 말을 시작하나. 생략하면 보내지 않고 OpenAI 기본값(``medium``)을 쓴다.
+세션 시작 때만 정할 수 있다(``session.update`` 로는 못 바꾼다)."""
 
 GPTLiveDelegationMode = Literal["responses", "client"]
 """위임된 일을 누가 맡나. ``responses``: OpenAI 백엔드 모델이 도구를 부른다. ``client``: 앱이 받는다."""
 
 DEFAULT_URL = "wss://api.openai.com/v1/live/sessions"
-DEFAULT_MODEL = "gpt-live-1.1"
+DEFAULT_MODEL = "gpt-live-1.2"
 DEFAULT_VOICE = "noeul"
 DEFAULT_BACKEND_MODEL = "gpt-5.6-luna"
 DEFAULT_BACKEND_REASONING_EFFORT = "low"
@@ -346,6 +372,7 @@ class GPTLive:
         system_prompt: str = "",
         model: GPTLiveModel = DEFAULT_MODEL,
         voice: GPTLiveVoice = DEFAULT_VOICE,
+        speech_eagerness: GPTLiveSpeechEagerness | None = None,
         backend_model: str = DEFAULT_BACKEND_MODEL,
         backend_instructions: str | None = None,
         backend_reasoning_effort: str | None = DEFAULT_BACKEND_REASONING_EFFORT,
@@ -362,8 +389,10 @@ class GPTLive:
         Args:
             api_key: OpenAI API 키. 생략하면 ``OPENAI_API_KEY``.
             system_prompt: 음성 모델의 지침(말투·역할·첫 인사). 시작 뒤에는 바꿀 수 없다.
-            model: ``gpt-live-1.1``(기본) 또는 ``gpt-live-1``.
-            voice: 음성. 기본 ``noeul``(한국어). 시작 뒤 바꿀 수 없다.
+            model: ``gpt-live-1.2``(기본), ``gpt-live-1.1`` 또는 ``gpt-live-1``.
+            voice: 음성. 기본 ``noeul``(한국어 여성). ``sandeul`` 은 한국어 남성(1.2). 시작 뒤 바꿀 수 없다.
+            speech_eagerness: 말을 시작하는 적극성 ``low``·``medium``·``high``. 생략하면 보내지 않고
+                OpenAI 기본값(``medium``)을 쓴다. 시작 뒤 바꿀 수 없다(재연결 때도 같은 값을 싣는다).
             backend_model: 위임된 일과 도구 호출을 맡는 Responses 모델.
             backend_instructions: 백엔드 모델 지침. 생략하면 ``system_prompt`` 를 업무 지침으로 두른
                 기본 지침(:func:`default_backend_instructions`).
@@ -377,6 +406,8 @@ class GPTLive:
                 ``client`` 는 ``on_delegation`` 이 받는다(``backend_*`` 설정은 쓰지 않는다).
             on_delegation: ``delegation="client"`` 의 위임 처리기. 위임마다 따로 돈다.
         """
+        if speech_eagerness is not None and speech_eagerness not in ("low", "medium", "high"):
+            raise ValueError(f"speech_eagerness must be 'low', 'medium' or 'high', got {speech_eagerness!r}")
         if delegation not in ("responses", "client"):
             raise ValueError(f"delegation must be 'responses' or 'client', got {delegation!r}")
         if delegation == "client" and on_delegation is None:
@@ -391,6 +422,7 @@ class GPTLive:
         self._system_prompt = system_prompt
         self._model = model
         self._voice = voice
+        self._speech_eagerness: GPTLiveSpeechEagerness | None = speech_eagerness
         self._backend_model = backend_model
         self._backend_instructions = backend_instructions
         self._backend_reasoning_effort = backend_reasoning_effort
@@ -572,6 +604,8 @@ class GPTLive:
             if self._delegation == "client"
             else {"type": "responses", "responses": self._responses_config(schemas)},
         }
+        if self._speech_eagerness is not None:
+            session["speech_eagerness"] = self._speech_eagerness
         if items:
             session["input"] = items
         return {"type": "session.start", "event_id": _event_id("session_start"), "session": session}

@@ -47,7 +47,7 @@ def main() -> None:
         # 통화마다 새 세션 — 동시 통화를 받아도 대화가 섞이지 않는다.
         session_factory=lambda: GPTLive(
             system_prompt=SYSTEM_PROMPT,
-            model="gpt-live-1.1",  # 기본값
+            model="gpt-live-1.2",  # 기본값
             voice="noeul",  # 한국어 음성(기본값)
             backend_model="gpt-5.6-luna",  # 도구를 부르는 백엔드 모델(기본값)
         ),
