@@ -8,6 +8,7 @@ from .._resource import AsyncAPIResource, SyncAPIResource
 from ..types.verify import (
     BindingChallenge,
     BindingPage,
+    CallerRegistration,
     DeviceBinding,
     DuplicateSession,
     IssuedSession,
@@ -18,6 +19,8 @@ from ..types.verify import (
 )
 
 _IDENTIFIER = r"[A-Za-z0-9_.:@-]{1,128}"
+_REGISTRATIONS = "/v2/caller-registrations"
+_CR = r"CR_[a-f0-9]{32}"
 _DB = r"DB_[a-f0-9]{32}"
 _VS = r"VS_[a-f0-9]{32}"
 
@@ -60,6 +63,69 @@ def _binding(value: DeviceBinding, app: str, user: str, binding_id: str) -> Devi
 
 
 class Verify(SyncAPIResource):
+    def create_caller_registration(
+        self, *, app_id: str, external_user_id: str, device_binding_id: str, shared_number: str
+    ) -> CallerRegistration:
+        """Preview. Associate a verified device with a shared number without calling."""
+        value = self._client._post(
+            _REGISTRATIONS,
+            body={
+                "deviceBindingId": _valid(device_binding_id, _DB),
+                "sharedNumber": _valid(shared_number, r"070[0-9]{8}"),
+            },
+            extra_headers=_headers(app_id, external_user_id),
+            cast_to=CallerRegistration,
+            max_retries=0,
+        )
+        _check(value.status == "active")
+        return value
+
+    def get_caller_registration(
+        self, registration_id: str, *, app_id: str, external_user_id: str
+    ) -> CallerRegistration:
+        value = self._client._request(
+            "GET",
+            _REGISTRATIONS + "/" + _valid(registration_id, _CR),
+            extra_headers=_headers(app_id, external_user_id),
+            cast_to=CallerRegistration,
+            max_retries=0,
+        )
+        if value is None:
+            raise KATError("Missing caller registration")
+        _check(value.registration_id == registration_id)
+        return value
+
+    def suspend_caller_registration(
+        self, registration_id: str, *, app_id: str, external_user_id: str
+    ) -> CallerRegistration:
+        value = self._client._request(
+            "POST",
+            _REGISTRATIONS + "/" + _valid(registration_id, _CR) + "/suspend",
+            body={},
+            extra_headers=_headers(app_id, external_user_id),
+            cast_to=CallerRegistration,
+            max_retries=0,
+        )
+        if value is None:
+            raise KATError("Missing caller registration")
+        _check(value.registration_id == registration_id and value.status in ("suspended", "revoked"))
+        return value
+
+    def revoke_caller_registration(
+        self, registration_id: str, *, app_id: str, external_user_id: str
+    ) -> CallerRegistration:
+        value = self._client._request(
+            "DELETE",
+            _REGISTRATIONS + "/" + _valid(registration_id, _CR),
+            extra_headers=_headers(app_id, external_user_id),
+            cast_to=CallerRegistration,
+            max_retries=0,
+        )
+        if value is None:
+            raise KATError("Missing caller registration")
+        _check(value.registration_id == registration_id and value.status == "revoked")
+        return value
+
     def create_session(
         self,
         *,
@@ -167,6 +233,69 @@ class Verify(SyncAPIResource):
 
 
 class AsyncVerify(AsyncAPIResource):
+    async def create_caller_registration(
+        self, *, app_id: str, external_user_id: str, device_binding_id: str, shared_number: str
+    ) -> CallerRegistration:
+        """Preview. Associate a verified device with a shared number without calling."""
+        value = await self._client._post(
+            _REGISTRATIONS,
+            body={
+                "deviceBindingId": _valid(device_binding_id, _DB),
+                "sharedNumber": _valid(shared_number, r"070[0-9]{8}"),
+            },
+            extra_headers=_headers(app_id, external_user_id),
+            cast_to=CallerRegistration,
+            max_retries=0,
+        )
+        _check(value.status == "active")
+        return value
+
+    async def get_caller_registration(
+        self, registration_id: str, *, app_id: str, external_user_id: str
+    ) -> CallerRegistration:
+        value = await self._client._request(
+            "GET",
+            _REGISTRATIONS + "/" + _valid(registration_id, _CR),
+            extra_headers=_headers(app_id, external_user_id),
+            cast_to=CallerRegistration,
+            max_retries=0,
+        )
+        if value is None:
+            raise KATError("Missing caller registration")
+        _check(value.registration_id == registration_id)
+        return value
+
+    async def suspend_caller_registration(
+        self, registration_id: str, *, app_id: str, external_user_id: str
+    ) -> CallerRegistration:
+        value = await self._client._request(
+            "POST",
+            _REGISTRATIONS + "/" + _valid(registration_id, _CR) + "/suspend",
+            body={},
+            extra_headers=_headers(app_id, external_user_id),
+            cast_to=CallerRegistration,
+            max_retries=0,
+        )
+        if value is None:
+            raise KATError("Missing caller registration")
+        _check(value.registration_id == registration_id and value.status in ("suspended", "revoked"))
+        return value
+
+    async def revoke_caller_registration(
+        self, registration_id: str, *, app_id: str, external_user_id: str
+    ) -> CallerRegistration:
+        value = await self._client._request(
+            "DELETE",
+            _REGISTRATIONS + "/" + _valid(registration_id, _CR),
+            extra_headers=_headers(app_id, external_user_id),
+            cast_to=CallerRegistration,
+            max_retries=0,
+        )
+        if value is None:
+            raise KATError("Missing caller registration")
+        _check(value.registration_id == registration_id and value.status == "revoked")
+        return value
+
     async def create_session(
         self,
         *,

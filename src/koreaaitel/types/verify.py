@@ -64,3 +64,9 @@ class BindingChallenge(BaseModel):
 class VerifiedBinding(DeviceBinding):
     binding_verified: StrictBool
     challenge_id: str
+
+
+class CallerRegistration(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    registration_id: str = Field(pattern=r"^CR_[a-f0-9]{32}$")
+    status: Literal["active", "stopped", "suspended", "revoked", "expired"]

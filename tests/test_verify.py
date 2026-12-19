@@ -150,3 +150,79 @@ def test_no_post_retry():
         with pytest.raises(KATError):
             sdk.verify_binding(db, **owner, **proof)
         assert len(requests) == 2
+
+
+rid = "CR_" + "d" * 32
+reg = dict(**owner, device_binding_id=db, shared_number="07000000000")
+
+
+def registration_transport():
+    path = "/v2/caller-registrations"
+    expected = iter(
+        [
+            ("POST", path, "active"),
+            ("GET", path + "/" + rid, "stopped"),
+            ("POST", path + "/" + rid + "/suspend", "suspended"),
+            ("DELETE", path + "/" + rid, "revoked"),
+        ]
+    )
+
+    def respond(req):
+        method, url, status = next(expected)
+        assert (req.method, req.url.path) == (method, url)
+        assert req.headers["X-Verify-App-Id"] == "demo"
+        assert req.headers["X-Verify-User-Id"] == "user-1"
+        if url == path:
+            assert json.loads(req.content) == {"deviceBindingId": db, "sharedNumber": "07000000000"}
+        return httpx.Response(200, json={"registrationId": rid, "status": status})
+
+    return httpx.MockTransport(respond)
+
+
+def test_registration():
+    with httpx.Client(base_url="https://example.invalid", transport=registration_transport()) as http:
+        sdk = KAT(api_key="test", account_id="AC", http_client=http).verify
+        assert sdk.create_caller_registration(**reg).registration_id == rid
+        assert sdk.get_caller_registration(rid, **owner).status == "stopped"
+        assert sdk.suspend_caller_registration(rid, **owner).status == "suspended"
+        assert sdk.revoke_caller_registration(rid, **owner).status == "revoked"
+
+
+@pytest.mark.asyncio
+async def test_registration_async():
+    async with httpx.AsyncClient(base_url="https://example.invalid", transport=registration_transport()) as http:
+        sdk = AsyncKAT(api_key="test", account_id="AC", http_client=http).verify
+        assert (await sdk.create_caller_registration(**reg)).registration_id == rid
+        assert (await sdk.get_caller_registration(rid, **owner)).status == "stopped"
+        assert (await sdk.suspend_caller_registration(rid, **owner)).status == "suspended"
+        assert (await sdk.revoke_caller_registration(rid, **owner)).status == "revoked"
+
+
+def test_registration_rejections():
+    calls = []
+
+    def respond(req):
+        calls.append(req)
+        if len(calls) <= 2:
+            return httpx.Response(200, json={"registrationId": rid, "status": "active"})
+        return httpx.Response(503, json={})
+
+    with httpx.Client(base_url="https://example.invalid", transport=httpx.MockTransport(respond)) as http:
+        sdk = KAT(api_key="test", account_id="AC", http_client=http).verify
+        with pytest.raises(ValueError):
+            sdk.create_caller_registration(**dict(reg, shared_number="01000000000"))
+        with pytest.raises(ValueError):
+            sdk.get_caller_registration("../", **owner)
+        assert not calls
+        with pytest.raises(KATError):
+            sdk.get_caller_registration("CR_" + "a" * 32, **owner)
+        with pytest.raises(KATError):
+            sdk.revoke_caller_registration(rid, **owner)
+        for action in [
+            lambda: sdk.create_caller_registration(**reg),
+            lambda: sdk.suspend_caller_registration(rid, **owner),
+            lambda: sdk.revoke_caller_registration(rid, **owner),
+        ]:
+            with pytest.raises(KATError):
+                action()
+        assert len(calls) == 5
