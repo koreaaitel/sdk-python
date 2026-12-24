@@ -3,6 +3,7 @@
 ## 1.5.0 (2026-12-24)
 
 - `GeminiRealtime(language_code="ko-KR")` 로 에이전트 음성의 언어와 억양을 정합니다. Gemini 의 `speech_config.language_code` 에 그대로 전달되며, 지정하지 않으면 보내지 않습니다. 세션이 다시 연결될 때도 같은 값을 보냅니다.
+- google-genai 3.x 를 설치한 환경에서 `GeminiRealtime` 이 접속할 때 404 로 실패하던 문제를 고쳤습니다. `api_version` 을 지정하지 않으면 `v1beta` 로 접속합니다. Vertex AI 와 `GOOGLE_GENAI_API_VERSION` 환경변수로 정한 버전은 그대로 따릅니다.
 
 ## 1.4.0 (2026-12-19)
 

@@ -62,6 +62,21 @@ def default_tool_behavior(model: str) -> str | None:
     return None
 
 
+def _default_api_version() -> str | None:
+    """``api_version`` 을 지정하지 않았을 때 쓸 값. ``None`` 이면 google-genai 의 기본값을 따른다.
+
+    google-genai 3.0 부터 Gemini API 기본값이 v1 인데 Live 는 v1 주소에서 404 로 거절된다.
+    Vertex AI 는 버전 이름이 달라(v1beta1) 넣지 않고, 환경변수로 정한 버전도 덮지 않는다.
+    """
+    if os.environ.get("GOOGLE_GENAI_API_VERSION"):
+        return None
+    for name in ("GOOGLE_GENAI_USE_ENTERPRISE", "GOOGLE_GENAI_USE_VERTEXAI"):
+        value = os.environ.get(name)
+        if value is not None:
+            return None if value.lower() in ("true", "1") else "v1beta"
+    return "v1beta"
+
+
 def _resolve_ref(ref: str, defs: dict[str, Any]) -> dict[str, Any]:
     """$ref 문자열을 $defs에서 찾아 반환한다."""
     parts = ref.lstrip("#/").split("/")
@@ -237,9 +252,10 @@ class GeminiRealtime:
         client_kwargs: dict[str, Any] = {}
         if api_key:
             client_kwargs["api_key"] = api_key
-        if api_version:
-            # 기본값은 v1beta. proactivity 등 일부 기능은 다른 버전을 요구할 수 있어 그대로 넘긴다.
-            client_kwargs["http_options"] = {"api_version": api_version}
+        # proactivity 등 일부 기능은 다른 버전을 요구할 수 있어 지정한 값은 그대로 넘긴다.
+        resolved_api_version = api_version or _default_api_version()
+        if resolved_api_version:
+            client_kwargs["http_options"] = {"api_version": resolved_api_version}
         self._client = genai.Client(**client_kwargs)
         self._trace_t0: float | None = None
         self._live_ctx: Any | None = None  # async context manager

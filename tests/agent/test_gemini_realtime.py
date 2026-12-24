@@ -360,9 +360,34 @@ def test_api_version_reaches_genai_client(monkeypatch):
     assert seen["api_key"] == "AIza-test"
     assert seen["http_options"] == {"api_version": "v1alpha"}
 
-    seen.clear()
+
+_GENAI_ENV = ("GOOGLE_GENAI_API_VERSION", "GOOGLE_GENAI_USE_ENTERPRISE", "GOOGLE_GENAI_USE_VERTEXAI")
+
+
+@pytest.mark.parametrize(
+    ("env", "expected"),
+    [
+        ({}, "v1beta"),
+        ({"GOOGLE_GENAI_USE_VERTEXAI": "false"}, "v1beta"),
+        ({"GOOGLE_GENAI_USE_VERTEXAI": "true"}, None),
+        ({"GOOGLE_GENAI_USE_VERTEXAI": "1"}, None),
+        ({"GOOGLE_GENAI_USE_ENTERPRISE": "true"}, None),
+        ({"GOOGLE_GENAI_USE_ENTERPRISE": "false", "GOOGLE_GENAI_USE_VERTEXAI": "true"}, "v1beta"),
+        ({"GOOGLE_GENAI_API_VERSION": "v1alpha"}, None),
+    ],
+)
+def test_default_api_version(monkeypatch, env, expected):
+    """Gemini API 는 v1beta 로 고정하고, Vertex AI 와 환경변수로 정한 버전은 건드리지 않는다."""
+    import koreaaitel.agent.pipeline.realtime._gemini as mod
+
+    for name in _GENAI_ENV:
+        monkeypatch.delenv(name, raising=False)
+    for name, value in env.items():
+        monkeypatch.setenv(name, value)
+    seen: dict = {}
+    monkeypatch.setattr(mod.genai, "Client", lambda **kwargs: seen.update(kwargs) or MagicMock())
     GeminiRealtime(api_key="AIza-test")
-    assert "http_options" not in seen
+    assert seen.get("http_options") == (None if expected is None else {"api_version": expected})
 
 
 # ── 도구별 behavior/scheduling + NON_BLOCKING 런타임 (0.61.0) ────────────────────
