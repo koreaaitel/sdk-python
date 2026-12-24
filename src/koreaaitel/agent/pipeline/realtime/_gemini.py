@@ -185,6 +185,7 @@ class GeminiRealtime:
         context_window_compression: dict[str, Any] | None = None,
         session_resumption: bool = True,
         reconnect_max_attempts: int = 3,
+        language_code: str | None = None,
     ) -> None:
         if not _HAS_GENAI:
             raise ImportError(
@@ -197,6 +198,7 @@ class GeminiRealtime:
         self._model = model
         self._voice = voice
         self._language = language
+        self._language_code = language_code
         self._greeting = greeting
         self._tools = tool_registry or ToolRegistry()
         self._builtin_tools: set[BuiltinTool] | None = None
@@ -301,6 +303,10 @@ class GeminiRealtime:
             "input_audio_transcription": dict(self._input_audio_transcription or {}),
             "output_audio_transcription": {},
         }
+
+        # language(기본 "ko", 기록용)와 잇지 않는다 — 이으면 지정하지 않은 세션의 음성까지 바뀐다.
+        if self._language_code:
+            config["speech_config"]["language_code"] = self._language_code
 
         if self._realtime_input_config:
             config["realtime_input_config"] = self._realtime_input_config

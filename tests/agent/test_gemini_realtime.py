@@ -300,6 +300,33 @@ async def test_input_audio_transcription_default_empty():
     await session.stop()
 
 
+@pytest.mark.asyncio
+async def test_language_code_reaches_speech_config():
+    """language_code 는 음성 이름과 함께 speech_config 에 실린다."""
+    from google.genai import types
+
+    session = GeminiRealtime(api_key="AIza-test", voice="Kore", language_code="ko-KR", greeting=False)
+    captured, _ = _capture_connect(session)
+    await session.start(MagicMock())
+    speech_config = captured["config"]["speech_config"]
+    assert speech_config == {
+        "voice_config": {"prebuilt_voice_config": {"voice_name": "Kore"}},
+        "language_code": "ko-KR",
+    }
+    types.LiveConnectConfig(speech_config=speech_config)
+    await session.stop()
+
+
+@pytest.mark.asyncio
+async def test_language_code_absent_by_default():
+    """지정하지 않으면 보내지 않는다. language 는 speech_config 에 영향을 주지 않는다."""
+    session = GeminiRealtime(api_key="AIza-test", language="ko", greeting=False)
+    captured, _ = _capture_connect(session)
+    await session.start(MagicMock())
+    assert "language_code" not in captured["config"]["speech_config"]
+    await session.stop()
+
+
 def test_input_audio_transcription_validates_with_google_genai():
     """설치된 google-genai 가 두 필드를 받는다(하한 2.13.0 미만이면 pydantic extra=forbid 로 실패)."""
     from google.genai import types

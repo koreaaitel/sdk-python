@@ -176,6 +176,26 @@ session=GeminiRealtime(
 `gemini-3.8-live`·`gemini-3.8-live-extended-thinking`·`gemini-3.1-flash-live-preview` 모두 두 키를 받습니다(2026-10-20 확인).
 google-genai 2.13.0 이상이 필요합니다.
 
+#### 음성 언어 설정
+
+에이전트 음성의 언어와 억양을 `language_code` 로 정할 수 있습니다. Gemini 의 `speech_config.language_code` 에 그대로 전달됩니다.
+
+```python
+session=GeminiRealtime(
+    system_prompt="상담원입니다. 항상 한국어로만 말하세요.",
+    model="gemini-3.8-live",
+    language_code="ko-KR",
+)
+```
+
+| 파라미터 | 타입 | 설명 |
+| --- | --- | --- |
+| `language_code` | `str` | BCP-47 언어 코드(예: `ko-KR`). 지정하지 않으면 보내지 않습니다. |
+
+지원 모델은 [Gemini Live API 문서](https://aistudio.google.com/docs/live-api/capabilities#change-voice-and-language)를 확인하세요.
+이 값은 모델이 한국어로만 말하도록 강제하지 않으므로, 응답 언어는 시스템 프롬프트에도 적어 주세요.
+`language` 는 기록용 값이며 Gemini 음성에 영향을 주지 않습니다.
+
 #### 모델과 thinking 설정
 
 `model` 에는 Gemini Live API 모델명을 그대로 넣습니다. 새 모델이 나와도 SDK 업데이트 없이 이름만 바꾸면 됩니다.
