@@ -300,6 +300,33 @@ async def test_input_audio_transcription_default_empty():
     await session.stop()
 
 
+@pytest.mark.asyncio
+async def test_language_code_reaches_speech_config():
+    """language_code 는 음성 이름과 함께 speech_config 에 실린다."""
+    from google.genai import types
+
+    session = GeminiRealtime(api_key="AIza-test", voice="Kore", language_code="ko-KR", greeting=False)
+    captured, _ = _capture_connect(session)
+    await session.start(MagicMock())
+    speech_config = captured["config"]["speech_config"]
+    assert speech_config == {
+        "voice_config": {"prebuilt_voice_config": {"voice_name": "Kore"}},
+        "language_code": "ko-KR",
+    }
+    types.LiveConnectConfig(speech_config=speech_config)
+    await session.stop()
+
+
+@pytest.mark.asyncio
+async def test_language_code_absent_by_default():
+    """지정하지 않으면 보내지 않는다. language 는 speech_config 에 영향을 주지 않는다."""
+    session = GeminiRealtime(api_key="AIza-test", language="ko", greeting=False)
+    captured, _ = _capture_connect(session)
+    await session.start(MagicMock())
+    assert "language_code" not in captured["config"]["speech_config"]
+    await session.stop()
+
+
 def test_input_audio_transcription_validates_with_google_genai():
     """설치된 google-genai 가 두 필드를 받는다(하한 2.13.0 미만이면 pydantic extra=forbid 로 실패)."""
     from google.genai import types
@@ -333,9 +360,34 @@ def test_api_version_reaches_genai_client(monkeypatch):
     assert seen["api_key"] == "AIza-test"
     assert seen["http_options"] == {"api_version": "v1alpha"}
 
-    seen.clear()
+
+_GENAI_ENV = ("GOOGLE_GENAI_API_VERSION", "GOOGLE_GENAI_USE_ENTERPRISE", "GOOGLE_GENAI_USE_VERTEXAI")
+
+
+@pytest.mark.parametrize(
+    ("env", "expected"),
+    [
+        ({}, "v1beta"),
+        ({"GOOGLE_GENAI_USE_VERTEXAI": "false"}, "v1beta"),
+        ({"GOOGLE_GENAI_USE_VERTEXAI": "true"}, None),
+        ({"GOOGLE_GENAI_USE_VERTEXAI": "1"}, None),
+        ({"GOOGLE_GENAI_USE_ENTERPRISE": "true"}, None),
+        ({"GOOGLE_GENAI_USE_ENTERPRISE": "false", "GOOGLE_GENAI_USE_VERTEXAI": "true"}, "v1beta"),
+        ({"GOOGLE_GENAI_API_VERSION": "v1alpha"}, None),
+    ],
+)
+def test_default_api_version(monkeypatch, env, expected):
+    """Gemini API 는 v1beta 로 고정하고, Vertex AI 와 환경변수로 정한 버전은 건드리지 않는다."""
+    import koreaaitel.agent.pipeline.realtime._gemini as mod
+
+    for name in _GENAI_ENV:
+        monkeypatch.delenv(name, raising=False)
+    for name, value in env.items():
+        monkeypatch.setenv(name, value)
+    seen: dict = {}
+    monkeypatch.setattr(mod.genai, "Client", lambda **kwargs: seen.update(kwargs) or MagicMock())
     GeminiRealtime(api_key="AIza-test")
-    assert "http_options" not in seen
+    assert seen.get("http_options") == (None if expected is None else {"api_version": expected})
 
 
 # ── 도구별 behavior/scheduling + NON_BLOCKING 런타임 (0.61.0) ────────────────────
