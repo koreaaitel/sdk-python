@@ -25,6 +25,8 @@ classifiers = [
 dependencies = [
     "httpx>=0.23.0,<1",
     "pydantic>=2.0.0,<3",
+    # 생성한 v3beta 코드가 쓴다.
+    "requests>=2.31.0",
     "typing-extensions>=4.7.0",
 ]
 
@@ -104,9 +106,15 @@ testpaths = ["tests"]
 [tool.mypy]
 strict = true
 
+[[tool.mypy.overrides]]
+# Fern 이 만든 코드 — 손으로 고치지 않으므로 오류도 여기서 다루지 않는다.
+module = "koreaaitel.v3beta.*"
+ignore_errors = true
+
 [tool.ruff]
 target-version = "py39"
 line-length = 120
+extend-exclude = ["src/koreaaitel/v3beta"]
 
 [tool.ruff.lint.per-file-ignores]
 # 옛 import 이름 clawops 의 타입 스텁 — koreaaitel 의 공개 이름을 통째로 다시 내보내는 게 목적이다.

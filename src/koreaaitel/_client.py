@@ -24,6 +24,9 @@ from .resources.webhook_logs import AsyncWebhookLogs, WebhookLogs
 from .resources.verify import AsyncVerify, Verify
 from .webhooks import Webhooks
 
+if TYPE_CHECKING:
+    from .v3beta.client import AsyncKoreaaitelApi, KoreaaitelApi
+
 
 
 
@@ -55,6 +58,7 @@ class KAT(SyncAPIClient):
     """
 
     _default_account_id: str
+    _v3beta: KoreaaitelApi | None = None
 
     def __init__(
         self,
@@ -94,6 +98,25 @@ class KAT(SyncAPIClient):
     @property
     def queues(self) -> Queues:
         return Queues(self, self._default_account_id)
+
+    @property
+    def v3beta(self) -> KoreaaitelApi:
+        """v3 API(베타). 요청과 응답 형식이 예고 없이 바뀝니다.
+
+        코드는 v3 스펙에서 생성한다 — ``v3beta/`` 를 손으로 고치지 않는다.
+        """
+        if self._v3beta is None:
+            from .v3beta.client import KoreaaitelApi
+
+            self._v3beta = KoreaaitelApi(
+                token=self._api_key,
+                base_url=self._base_url,
+                timeout=self._timeout.read,
+                retry={"attempts": self._max_retries},
+                headers={"User-Agent": self._build_headers()["User-Agent"]},
+                httpx_client=self._client,
+            )
+        return self._v3beta
 
     @property
     def calls(self) -> Calls:
@@ -187,6 +210,7 @@ class AsyncKAT(AsyncAPIClient):
     """
 
     _default_account_id: str
+    _v3beta: AsyncKoreaaitelApi | None = None
 
     def __init__(
         self,
@@ -226,6 +250,24 @@ class AsyncKAT(AsyncAPIClient):
     @property
     def queues(self) -> AsyncQueues:
         return AsyncQueues(self, self._default_account_id)
+
+    @property
+    def v3beta(self) -> AsyncKoreaaitelApi:
+        """v3 API(베타). 요청과 응답 형식이 예고 없이 바뀝니다.
+
+        코드는 v3 스펙에서 생성한다 — ``v3beta/`` 를 손으로 고치지 않는다.
+        """
+        if self._v3beta is None:
+            from .v3beta.client import AsyncKoreaaitelApi
+
+            self._v3beta = AsyncKoreaaitelApi(
+                token=self._api_key,
+                base_url=self._base_url,
+                timeout=self._timeout.read,
+                retry={"attempts": self._max_retries},
+                headers={"User-Agent": self._build_headers()["User-Agent"]},
+            )
+        return self._v3beta
 
     @property
     def calls(self) -> AsyncCalls:

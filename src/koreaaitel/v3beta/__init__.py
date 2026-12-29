@@ -1,0 +1,61 @@
+from typing import TYPE_CHECKING
+
+from .client import (
+    KoreaaitelApi as KoreaaitelApi,
+    AsyncKoreaaitelApi as AsyncKoreaaitelApi,
+)
+from .net.environment import KoreaaitelApiEnvironment as KoreaaitelApiEnvironment
+from .version import __version__ as __version__
+from .errors import (
+    BadRequestError as BadRequestError,
+    ForbiddenError as ForbiddenError,
+    InternalServerError as InternalServerError,
+    NotFoundError as NotFoundError,
+    ServiceUnavailableError as ServiceUnavailableError,
+    TooManyRequestsError as TooManyRequestsError,
+    UnauthorizedError as UnauthorizedError,
+)
+
+if TYPE_CHECKING:
+    from .types import (
+        CallListV3 as CallListV3,
+        Status as Status,
+        Direction as Direction,
+        CallDetailV3 as CallDetailV3,
+        CallDetailV3Status as CallDetailV3Status,
+        CallDetailV3Direction as CallDetailV3Direction,
+        CallDetailV3AnsweredBy as CallDetailV3AnsweredBy,
+        CallDetailV3Recording as CallDetailV3Recording,
+        CallDetailV3Hangup as CallDetailV3Hangup,
+        CallDetailV3Transfer as CallDetailV3Transfer,
+        CallDetailV3CallerAccess as CallDetailV3CallerAccess,
+        CallDetailV3TransfersItem as CallDetailV3TransfersItem,
+        CallDetailV3HangupSource as CallDetailV3HangupSource,
+        CallDetailV3TransferStatus as CallDetailV3TransferStatus,
+        CallV3 as CallV3,
+        CallV3Status as CallV3Status,
+        CallV3Direction as CallV3Direction,
+        CallV3AnsweredBy as CallV3AnsweredBy,
+        CallV3Recording as CallV3Recording,
+        CallV3Hangup as CallV3Hangup,
+        CallV3Transfer as CallV3Transfer,
+        CallV3HangupSource as CallV3HangupSource,
+        CallV3TransferStatus as CallV3TransferStatus,
+        ErrorV3 as ErrorV3,
+        ErrorV3ErrorsItem as ErrorV3ErrorsItem,
+        CallNumberFilter as CallNumberFilter,
+    )
+
+from . import types as _models
+
+
+def __getattr__(name):
+    """Falls back to the lazy ``.types`` registry for any name not re-exported above."""
+    try:
+        return getattr(_models, name)
+    except AttributeError:
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}") from None
+
+
+def __dir__():
+    return sorted(set(globals()) | set(dir(_models)))
