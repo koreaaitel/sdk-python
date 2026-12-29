@@ -58,6 +58,30 @@ class NotFoundError(ApiError):
         )
 
 
+class ConflictError(ApiError):
+    """Raised on HTTP 409 responses."""
+
+    def __init__(self, body: Any = None, headers: Optional[Mapping[str, str]] = None):
+        super().__init__(
+            status=409,
+            status_code=409,
+            headers=headers,
+            body=body,
+        )
+
+
+class UnprocessableEntityError(ApiError):
+    """Raised on HTTP 422 responses."""
+
+    def __init__(self, body: Any = None, headers: Optional[Mapping[str, str]] = None):
+        super().__init__(
+            status=422,
+            status_code=422,
+            headers=headers,
+            body=body,
+        )
+
+
 class TooManyRequestsError(ApiError):
     """Raised on HTTP 429 responses."""
 
@@ -99,6 +123,8 @@ _STATUS_TO_ERROR: Dict[int, Type[ApiError]] = {
     401: UnauthorizedError,
     403: ForbiddenError,
     404: NotFoundError,
+    409: ConflictError,
+    422: UnprocessableEntityError,
     429: TooManyRequestsError,
     500: InternalServerError,
     503: ServiceUnavailableError,

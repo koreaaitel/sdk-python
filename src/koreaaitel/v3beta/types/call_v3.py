@@ -59,9 +59,9 @@ class CallV3Hangup(BaseModel):
     :type cause: str
     :param source: 통화를 끝낸 쪽입니다. `carrier`(통신망), `callee`(받는 쪽), `caller`(거는 쪽), `app`(통화 처리 오류, 고객 웹훅 오류 포함), `system`(시스템이 정리함). 알 수 없으면 null 입니다.
     :type source: CallV3HangupSource
-    :param q850code: q850code
+    :param q850code: 통신망이 준 Q.850 종료 코드입니다.
     :type q850code: int
-    :param sip_code: sip_code
+    :param sip_code: 통신망이 준 SIP 응답 코드입니다.
     :type sip_code: int
     """
 
@@ -72,10 +72,14 @@ class CallV3Hangup(BaseModel):
         description="통화를 끝낸 쪽입니다. `carrier`(통신망), `callee`(받는 쪽), `caller`(거는 쪽), `app`(통화 처리 오류, 고객 웹훅 오류 포함), `system`(시스템이 정리함). 알 수 없으면 null 입니다."
     )
     q850code: Optional[int] = Field(
-        validation_alias="q850Code", serialization_alias="q850Code"
+        validation_alias="q850Code",
+        serialization_alias="q850Code",
+        description="통신망이 준 Q.850 종료 코드입니다.",
     )
     sip_code: Optional[int] = Field(
-        validation_alias="sipCode", serialization_alias="sipCode"
+        validation_alias="sipCode",
+        serialization_alias="sipCode",
+        description="통신망이 준 SIP 응답 코드입니다.",
     )
 
 
@@ -89,13 +93,13 @@ class CallV3Transfer(BaseModel):
 
     :param to: 전환 대상입니다. 전화번호면 E.164 형식이고 `sip:` 주소일 수 있습니다.
     :type to: str
-    :param status: status
+    :param status: 전환 결과입니다. `completed`(연결됨), `failed`(연결하지 못함), `no_answer`(받지 않음), `busy`(통화 중), `canceled`(연결 전에 취소). 새 값이 추가될 수 있습니다.
     :type status: CallV3TransferStatus
     :param duration_seconds: 대상이 받은 뒤의 시간(초)입니다. 과금 시간이 아닙니다.
     :type duration_seconds: int
-    :param q850code: q850code
+    :param q850code: 전환한 통화의 Q.850 종료 코드입니다.
     :type q850code: int
-    :param sip_code: sip_code
+    :param sip_code: 전환한 통화의 SIP 응답 코드입니다.
     :type sip_code: int
     :param reason_text: 통신망 원본 설명입니다. 분기 조건으로 쓰지 마세요.
     :type reason_text: str
@@ -104,17 +108,23 @@ class CallV3Transfer(BaseModel):
     to: Optional[str] = Field(
         description="전환 대상입니다. 전화번호면 E.164 형식이고 `sip:` 주소일 수 있습니다."
     )
-    status: CallV3TransferStatus
+    status: CallV3TransferStatus = Field(
+        description="전환 결과입니다. `completed`(연결됨), `failed`(연결하지 못함), `no_answer`(받지 않음), `busy`(통화 중), `canceled`(연결 전에 취소). 새 값이 추가될 수 있습니다."
+    )
     duration_seconds: Optional[int] = Field(
         validation_alias="durationSeconds",
         serialization_alias="durationSeconds",
         description="대상이 받은 뒤의 시간(초)입니다. 과금 시간이 아닙니다.",
     )
     q850code: Optional[int] = Field(
-        validation_alias="q850Code", serialization_alias="q850Code"
+        validation_alias="q850Code",
+        serialization_alias="q850Code",
+        description="전환한 통화의 Q.850 종료 코드입니다.",
     )
     sip_code: Optional[int] = Field(
-        validation_alias="sipCode", serialization_alias="sipCode"
+        validation_alias="sipCode",
+        serialization_alias="sipCode",
+        description="전환한 통화의 SIP 응답 코드입니다.",
     )
     reason_text: Optional[str] = Field(
         validation_alias="reasonText",
@@ -126,11 +136,11 @@ class CallV3Transfer(BaseModel):
 class CallV3(BaseModel):
     """CallV3
 
-    :param call_id: call_id
+    :param call_id: 통화 ID입니다.
     :type call_id: str
     :param status: 통화가 어떻게 끝났는지를 크게 나눈 값입니다. 왜 끝났는지는 `hangup.cause` 로 보세요. 새 값이 추가될 수 있습니다. 진행 중: `queued`(발신 대기), `ringing`(연결 전 진행), `in_progress`(통화 중). 종료: `completed`(받은 통화가 끝남. 받은 뒤 웹훅 오류 등으로 끝난 통화 포함), `no_answer`(받지 않음), `busy`(통화 중이거나 동시통화 한도 초과), `rejected`(거절), `canceled`(받기 전에 건 쪽이 끊음), `failed`(연결하지 못함). `awaiting_caller`(고객이 걸어 오기를 기다림)와 `expired`(기한까지 걸어 오지 않음)는 통화 하나를 조회할 때만 나옵니다.
     :type status: CallV3Status
-    :param direction: direction
+    :param direction: 통화 방향입니다. `inbound`(받은 통화), `outbound`(건 통화).
     :type direction: CallV3Direction
     :param from_: 발신번호입니다. E.164 형식입니다. 바꿀 수 없는 값은 받은 그대로 줍니다(`sip:` 주소, 번호를 숨긴 `anonymous`, 짧은 번호 등).
     :type from_: str
@@ -164,11 +174,17 @@ class CallV3(BaseModel):
     :type transfer: CallV3Transfer
     """
 
-    call_id: str = Field(validation_alias="callId", serialization_alias="callId")
+    call_id: str = Field(
+        validation_alias="callId",
+        serialization_alias="callId",
+        description="통화 ID입니다.",
+    )
     status: CallV3Status = Field(
         description="통화가 어떻게 끝났는지를 크게 나눈 값입니다. 왜 끝났는지는 `hangup.cause` 로 보세요. 새 값이 추가될 수 있습니다. 진행 중: `queued`(발신 대기), `ringing`(연결 전 진행), `in_progress`(통화 중). 종료: `completed`(받은 통화가 끝남. 받은 뒤 웹훅 오류 등으로 끝난 통화 포함), `no_answer`(받지 않음), `busy`(통화 중이거나 동시통화 한도 초과), `rejected`(거절), `canceled`(받기 전에 건 쪽이 끊음), `failed`(연결하지 못함). `awaiting_caller`(고객이 걸어 오기를 기다림)와 `expired`(기한까지 걸어 오지 않음)는 통화 하나를 조회할 때만 나옵니다."
     )
-    direction: CallV3Direction
+    direction: CallV3Direction = Field(
+        description="통화 방향입니다. `inbound`(받은 통화), `outbound`(건 통화)."
+    )
     from_: str = Field(
         validation_alias="from",
         serialization_alias="from",
