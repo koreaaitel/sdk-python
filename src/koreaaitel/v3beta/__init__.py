@@ -8,12 +8,14 @@ from .net.environment import KoreaaitelApiEnvironment as KoreaaitelApiEnvironmen
 from .version import __version__ as __version__
 from .errors import (
     BadRequestError as BadRequestError,
+    ConflictError as ConflictError,
     ForbiddenError as ForbiddenError,
     InternalServerError as InternalServerError,
     NotFoundError as NotFoundError,
     ServiceUnavailableError as ServiceUnavailableError,
     TooManyRequestsError as TooManyRequestsError,
     UnauthorizedError as UnauthorizedError,
+    UnprocessableEntityError as UnprocessableEntityError,
 )
 
 if TYPE_CHECKING:
@@ -32,6 +34,12 @@ if TYPE_CHECKING:
         CallDetailV3TransfersItem as CallDetailV3TransfersItem,
         CallDetailV3HangupSource as CallDetailV3HangupSource,
         CallDetailV3TransferStatus as CallDetailV3TransferStatus,
+        CreateTranscriptsRequest as CreateTranscriptsRequest,
+        TranscriptV3 as TranscriptV3,
+        TranscriptV3Status as TranscriptV3Status,
+        TranscriptDetailV3 as TranscriptDetailV3,
+        TranscriptDetailV3Status as TranscriptDetailV3Status,
+        TranscriptDetailV3SegmentsItem as TranscriptDetailV3SegmentsItem,
         CallV3 as CallV3,
         CallV3Status as CallV3Status,
         CallV3Direction as CallV3Direction,

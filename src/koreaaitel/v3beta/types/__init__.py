@@ -30,6 +30,18 @@ if typing.TYPE_CHECKING:
         CallDetailV3HangupSource as CallDetailV3HangupSource,
         CallDetailV3TransferStatus as CallDetailV3TransferStatus,
     )
+    from .create_transcripts_request import (
+        CreateTranscriptsRequest as CreateTranscriptsRequest,
+    )
+    from .transcript_v3 import (
+        TranscriptV3 as TranscriptV3,
+        TranscriptV3Status as TranscriptV3Status,
+    )
+    from .transcript_detail_v3 import (
+        TranscriptDetailV3 as TranscriptDetailV3,
+        TranscriptDetailV3Status as TranscriptDetailV3Status,
+        TranscriptDetailV3SegmentsItem as TranscriptDetailV3SegmentsItem,
+    )
     from .call_v3 import (
         CallV3 as CallV3,
         CallV3Status as CallV3Status,
@@ -84,6 +96,12 @@ _MODEL_TO_MODULE = {
     "CallDetailV3TransfersItem": "call_detail_v3",
     "CallDetailV3HangupSource": "call_detail_v3",
     "CallDetailV3TransferStatus": "call_detail_v3",
+    "CreateTranscriptsRequest": "create_transcripts_request",
+    "TranscriptV3": "transcript_v3",
+    "TranscriptV3Status": "transcript_v3",
+    "TranscriptDetailV3": "transcript_detail_v3",
+    "TranscriptDetailV3Status": "transcript_detail_v3",
+    "TranscriptDetailV3SegmentsItem": "transcript_detail_v3",
     "CallV3": "call_v3",
     "CallV3Status": "call_v3",
     "CallV3Direction": "call_v3",
@@ -108,6 +126,10 @@ _REBUILD_NAMES = frozenset(
         "CallDetailV3Transfer",
         "CallDetailV3CallerAccess",
         "CallDetailV3TransfersItem",
+        "CreateTranscriptsRequest",
+        "TranscriptV3",
+        "TranscriptDetailV3",
+        "TranscriptDetailV3SegmentsItem",
         "CallV3",
         "CallV3Recording",
         "CallV3Hangup",

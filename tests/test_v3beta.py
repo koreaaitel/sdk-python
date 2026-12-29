@@ -21,8 +21,13 @@ CALL: dict[str, Any] = {
 }
 
 
+TRANSCRIPT = {"callId": "CA1", "status": "pending", "failureCode": None, "completedAt": None}
+SEGMENT = {"speaker": "speaker_0", "startSeconds": 0.42, "endSeconds": 2.11, "text": "안녕하세요"}
+
+
 class _Server(ThreadingHTTPServer):
     requests: list[tuple[str, dict[str, str]]]
+    bodies: list[Any]
     fail_first: bool
 
 
@@ -38,8 +43,20 @@ class _Handler(BaseHTTPRequestHandler):
             return self._json(503, {"error": "잠시 뒤", "code": "temporarily_unavailable"})
         if self.path.startswith("/v3/calls/"):
             return self._json(404, {"error": "통화를 찾을 수 없습니다", "code": "call_not_found"})
+        if self.path.startswith("/v3/transcripts/"):
+            return self._json(200, {**TRANSCRIPT, "status": "completed", "completedAt": "2026-12-28T08:31:02.000Z", "segments": [SEGMENT]})
         last = "cursor=next" in self.path
         return self._json(200, {"data": [CALL], "nextCursor": None if last else "next"})
+
+    def do_POST(self) -> None:
+        self.server.requests.append((self.path, dict(self.headers)))
+        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        self.server.bodies.append(body)
+        if body["callId"] == "saving":
+            return self._json(409, {"error": "녹음을 저장하고 있습니다", "code": "recording_not_ready"})
+        if body["callId"] == "none":
+            return self._json(422, {"error": "통화 녹음이 없습니다", "code": "no_recording"})
+        return self._json(200 if body["callId"] == "again" else 201, {**TRANSCRIPT, "callId": body["callId"]})
 
     def _json(self, status: int, body: dict[str, Any]) -> None:
         payload = json.dumps(body).encode()
@@ -53,7 +70,7 @@ class _Handler(BaseHTTPRequestHandler):
 @pytest.fixture
 def server() -> Iterator[_Server]:
     httpd = _Server(("127.0.0.1", 0), _Handler)
-    httpd.requests, httpd.fail_first = [], False
+    httpd.requests, httpd.bodies, httpd.fail_first = [], [], False
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     yield httpd
     httpd.shutdown()
@@ -122,3 +139,37 @@ def test_v3beta_를_안_쓰면_불러오지_않는다() -> None:
 
     code = "import sys, koreaaitel; assert not [m for m in sys.modules if m.startswith('koreaaitel.v3beta')]"
     subprocess.run([sys.executable, "-c", code], check=True)
+
+
+def test_전사를_만들고_읽는다(server: _Server) -> None:
+    transcripts = KAT(**_options(server)).v3beta.transcripts
+    assert transcripts.create(call_id="CA1", idempotency_key="key-1").status == "pending"
+    path, headers = server.requests[0]
+    assert (path, headers["Idempotency-Key"], server.bodies) == ("/v3/transcripts", "key-1", [{"callId": "CA1"}])
+    assert transcripts.create(call_id="again").call_id == "again"
+    assert "Idempotency-Key" not in server.requests[1][1]
+
+    transcript = transcripts.get("CA1")
+    assert server.requests[2][0] == "/v3/transcripts/CA1"
+    assert transcript.status == "completed"
+    assert transcript.segments is not None
+    assert (transcript.segments[0].start_seconds, transcript.segments[0].text) == (0.42, "안녕하세요")
+
+
+def test_전사_오류는_상태별_클래스와_code_를_주고_다시_보내지_않는다(server: _Server) -> None:
+    from koreaaitel.v3beta.errors import ConflictError, UnprocessableEntityError
+
+    transcripts = KAT(**_options(server)).v3beta.transcripts
+    with pytest.raises(ConflictError) as conflict:
+        transcripts.create(call_id="saving")
+    assert conflict.value.body.code == "recording_not_ready"
+    with pytest.raises(UnprocessableEntityError) as unprocessable:
+        transcripts.create(call_id="none")
+    assert unprocessable.value.body.code == "no_recording"
+    assert len(server.requests) == 2
+
+
+async def test_비동기로_전사를_만들고_읽는다(server: _Server) -> None:
+    transcripts = AsyncKAT(**_options(server)).v3beta.transcripts
+    assert (await transcripts.create(call_id="CA1")).status == "pending"
+    assert (await transcripts.get("CA1")).status == "completed"
