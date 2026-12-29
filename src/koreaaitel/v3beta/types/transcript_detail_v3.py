@@ -21,7 +21,7 @@ class TranscriptDetailV3SegmentsItem(BaseModel):
     :type start_seconds: float
     :param end_seconds: 녹음이 시작된 뒤 말을 끝낸 시점(초)입니다.
     :type end_seconds: float
-    :param text: text
+    :param text: 말한 내용입니다.
     :type text: str
     """
 
@@ -38,7 +38,7 @@ class TranscriptDetailV3SegmentsItem(BaseModel):
         serialization_alias="endSeconds",
         description="녹음이 시작된 뒤 말을 끝낸 시점(초)입니다.",
     )
-    text: str
+    text: str = Field(description="말한 내용입니다.")
 
 
 class TranscriptDetailV3(BaseModel):
