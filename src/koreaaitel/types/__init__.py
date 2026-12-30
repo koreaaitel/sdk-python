@@ -43,6 +43,7 @@ from .message_params import (
 )
 from .number import NumberListItem, NumberUpdateResponse, PhoneNumber, ProvisionedPhoneNumber, RoutingType
 from .number_params import NumberCreateParams, NumberUpdateParams
+from .fax import Fax, FaxContent, FaxDirection, FaxDocument, FaxPage, FaxStatus
 from .recording import RecordingDownload
 from .sender_number import (
     SenderNumber,
@@ -71,6 +72,12 @@ __all__ = [
     "Shared010CallCreateParams",
     "CallListParams",
     "CallUpdateParams",
+    "Fax",
+    "FaxContent",
+    "FaxDirection",
+    "FaxDocument",
+    "FaxPage",
+    "FaxStatus",
     "KakaoChannel",
     "KakaoChannelCategory",
     "KakaoChannelCategoryList",

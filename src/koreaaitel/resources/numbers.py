@@ -71,6 +71,7 @@ def _update_body(
     dictionary_id: str | None,
     stream_url: str | None = None,
     stream_auth_token: str | None = None,
+    fax_enabled: bool | None = None,
 ) -> dict[str, object]:
     return strip_not_given({
         "routingType": routing_type,
@@ -88,6 +89,7 @@ def _update_body(
         "statusCallback": status_callback,
         "statusCallbackEvents": status_callback_events,
         "dictionaryId": dictionary_id,
+        "faxEnabled": fax_enabled,
     })
 
 
@@ -226,6 +228,7 @@ class Numbers(SyncAPIResource):
                dictionary_id: str | None = None,
                stream_url: str | None = None,
                stream_auth_token: str | None = None,
+               fax_enabled: bool | None = None,
                extra_headers: dict[str, str] | None = None, extra_query: dict[str, object] | None = None,
                timeout: float | None = None) -> NumberUpdateResponse:
         """등록된 번호의 설정을 수정합니다.
@@ -254,6 +257,7 @@ class Numbers(SyncAPIResource):
             status_callback: 수신 통화 상태 통지 URL.
             status_callback_events: 구독할 상태 이벤트(공백 구분).
             dictionary_id: 이 번호의 통화 전사에 적용할 받아쓰기 사전 id.
+            fax_enabled: 이 번호로 팩스도 받을지.
             extra_headers: 추가 HTTP 헤더.
             extra_query: 추가 쿼리 파라미터.
             timeout: 이 요청의 타임아웃 (초).
@@ -271,7 +275,7 @@ class Numbers(SyncAPIResource):
                             routing_type, agent_id, call_flow_id, forward_to,
                             sip_endpoint_id, sip_credential_id,
                             status_callback, status_callback_events, dictionary_id,
-                            stream_url, stream_auth_token)
+                            stream_url, stream_auth_token, fax_enabled)
         return self._client._put(
             f"{self._base_path}/numbers/{number}", body=body, cast_to=NumberUpdateResponse,
             extra_headers=extra_headers, extra_query=extra_query, timeout=timeout,
@@ -367,6 +371,7 @@ class AsyncNumbers(AsyncAPIResource):
                      dictionary_id: str | None = None,
                      stream_url: str | None = None,
                      stream_auth_token: str | None = None,
+                     fax_enabled: bool | None = None,
                      extra_headers: dict[str, str] | None = None, extra_query: dict[str, object] | None = None,
                      timeout: float | None = None) -> NumberUpdateResponse:
         """번호 설정(착신 라우팅 + webhook + 상태 통지)을 비동기로 수정합니다."""
@@ -374,7 +379,7 @@ class AsyncNumbers(AsyncAPIResource):
                             routing_type, agent_id, call_flow_id, forward_to,
                             sip_endpoint_id, sip_credential_id,
                             status_callback, status_callback_events, dictionary_id,
-                            stream_url, stream_auth_token)
+                            stream_url, stream_auth_token, fax_enabled)
         return await self._client._put(
             f"{self._base_path}/numbers/{number}", body=body, cast_to=NumberUpdateResponse,
             extra_headers=extra_headers, extra_query=extra_query, timeout=timeout,

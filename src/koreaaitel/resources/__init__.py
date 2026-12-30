@@ -2,6 +2,7 @@ from .accounts import AccountContext, AsyncAccountContext
 from .assignment_links import AssignmentLinks, AsyncAssignmentLinks
 from .blocked_recipients import AsyncBlockedRecipients, BlockedRecipients
 from .calls import AsyncCalls, Calls
+from .faxes import AsyncFaxes, Faxes
 from .kakao import (
     AsyncKakao,
     AsyncKakaoChannels,
@@ -24,6 +25,7 @@ __all__ = [
     "AssignmentLinks", "AsyncAssignmentLinks",
     "AsyncBlockedRecipients", "BlockedRecipients",
     "AsyncSenderNumbers", "SenderNumbers",
+    "AsyncFaxes", "Faxes",
     "AsyncCalls", "AsyncMessages", "AsyncNumbers", "AsyncRecordings",
     "AsyncKakao", "AsyncKakaoChannels", "AsyncKakaoTemplates", "AsyncKakaoBrandTemplates",
     "AsyncSipCredentials", "AsyncSipEndpoints",

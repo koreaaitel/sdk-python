@@ -11,6 +11,7 @@ from ._exceptions import KATError
 from .resources.accounts import AccountContext, AsyncAccountContext
 from .resources.voice import Queues, AsyncQueues, Conferences, AsyncConferences
 from .resources.calls import AsyncCalls, Calls
+from .resources.faxes import AsyncFaxes, Faxes
 from .resources.kakao import AsyncKakao, Kakao
 from .resources.messages import AsyncMessages, Messages
 from .resources.numbers import AsyncNumbers, Numbers
@@ -157,6 +158,11 @@ class KAT(SyncAPIClient):
         return Kakao(client=self, account_id=self._default_account_id)
 
     @property
+    def faxes(self) -> Faxes:
+        """팩스(Faxes) 리소스에 접근합니다."""
+        return Faxes(client=self, account_id=self._default_account_id)
+
+    @property
     def verify(self) -> Verify:
         return Verify(client=self, account_id=self._default_account_id)
 
@@ -297,6 +303,11 @@ class AsyncKAT(AsyncAPIClient):
     def kakao(self) -> AsyncKakao:
         """카카오 알림톡 리소스(채널·템플릿·카테고리)에 접근합니다."""
         return AsyncKakao(client=self, account_id=self._default_account_id)
+
+    @property
+    def faxes(self) -> AsyncFaxes:
+        """팩스(Faxes) 리소스에 접근합니다."""
+        return AsyncFaxes(client=self, account_id=self._default_account_id)
 
     @property
     def verify(self) -> AsyncVerify:

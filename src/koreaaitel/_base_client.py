@@ -125,6 +125,7 @@ class SyncAPIClient:
         extra_query: dict[str, object] | None = None,
         timeout: float | httpx.Timeout | None = None,
         max_retries: int | None = None,
+        follow_redirects: bool = False,
     ) -> httpx.Response:
         headers = self._build_headers(extra_headers)
         body_kwargs = _body_kwargs(body, files, headers)
@@ -137,6 +138,8 @@ class SyncAPIClient:
         if isinstance(req_timeout, (int, float)):
             req_timeout = httpx.Timeout(req_timeout)
 
+        # httpx 는 다른 곳으로 넘어갈 때 Authorization 을 뺀다 — API 키가 저장소로 가지 않는다.
+        redirects: dict[str, Any] = {"follow_redirects": True} if follow_redirects else {}
         retry_budget = self._max_retries if max_retries is None else max_retries
         retries_left = retry_budget
 
@@ -149,6 +152,7 @@ class SyncAPIClient:
                     params=params if params else None,
                     headers=headers,
                     timeout=req_timeout,
+                    **redirects,
                 )
             except httpx.TimeoutException as e:
                 if retries_left > 0:
@@ -299,9 +303,10 @@ class SyncAPIClient:
         *,
         extra_headers: dict[str, str] | None = None,
         timeout: float | httpx.Timeout | None = None,
+        follow_redirects: bool = False,
     ) -> httpx.Response:
         """바이너리 응답(GET) 을 httpx.Response 그대로 반환. 4xx/5xx 는 에러로 매핑."""
-        return self._send("GET", path, extra_headers=extra_headers, timeout=timeout)
+        return self._send("GET", path, extra_headers=extra_headers, timeout=timeout, follow_redirects=follow_redirects)
 
     def close(self) -> None:
         self._client.close()
@@ -373,6 +378,7 @@ class AsyncAPIClient:
         extra_query: dict[str, object] | None = None,
         timeout: float | httpx.Timeout | None = None,
         max_retries: int | None = None,
+        follow_redirects: bool = False,
     ) -> httpx.Response:
         import asyncio
 
@@ -386,6 +392,8 @@ class AsyncAPIClient:
         if isinstance(req_timeout, (int, float)):
             req_timeout = httpx.Timeout(req_timeout)
 
+        # httpx 는 다른 곳으로 넘어갈 때 Authorization 을 뺀다 — API 키가 저장소로 가지 않는다.
+        redirects: dict[str, Any] = {"follow_redirects": True} if follow_redirects else {}
         retry_budget = self._max_retries if max_retries is None else max_retries
         retries_left = retry_budget
 
@@ -394,7 +402,7 @@ class AsyncAPIClient:
                 response = await self._client.request(
                     method=method, url=path, **body_kwargs,
                     params=params if params else None,
-                    headers=headers, timeout=req_timeout,
+                    headers=headers, timeout=req_timeout, **redirects,
                 )
             except httpx.TimeoutException as e:
                 if retries_left > 0:
@@ -536,9 +544,10 @@ class AsyncAPIClient:
         *,
         extra_headers: dict[str, str] | None = None,
         timeout: float | httpx.Timeout | None = None,
+        follow_redirects: bool = False,
     ) -> httpx.Response:
         """바이너리 응답(GET) 을 httpx.Response 그대로 반환. 4xx/5xx 는 에러로 매핑."""
-        return await self._send("GET", path, extra_headers=extra_headers, timeout=timeout)
+        return await self._send("GET", path, extra_headers=extra_headers, timeout=timeout, follow_redirects=follow_redirects)
 
     async def close(self) -> None:
         await self._client.aclose()
