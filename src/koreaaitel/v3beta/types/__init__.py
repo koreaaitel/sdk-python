@@ -15,8 +15,8 @@ from .utils import base_model as _base_model
 
 if typing.TYPE_CHECKING:
     from .call_list_v3 import CallListV3 as CallListV3
-    from .status import Status as Status
-    from .direction import Direction as Direction
+    from .call_status_filter import CallStatusFilter as CallStatusFilter
+    from .call_direction_filter import CallDirectionFilter as CallDirectionFilter
     from .call_detail_v3 import (
         CallDetailV3 as CallDetailV3,
         CallDetailV3Status as CallDetailV3Status,
@@ -41,6 +41,19 @@ if typing.TYPE_CHECKING:
         TranscriptDetailV3 as TranscriptDetailV3,
         TranscriptDetailV3Status as TranscriptDetailV3Status,
         TranscriptDetailV3SegmentsItem as TranscriptDetailV3SegmentsItem,
+    )
+    from .message_list_v3 import MessageListV3 as MessageListV3
+    from .message_status_filter import MessageStatusFilter as MessageStatusFilter
+    from .message_type_filter import MessageTypeFilter as MessageTypeFilter
+    from .message_direction_filter import (
+        MessageDirectionFilter as MessageDirectionFilter,
+    )
+    from .message_v3 import (
+        MessageV3 as MessageV3,
+        MessageV3Status as MessageV3Status,
+        MessageV3Type as MessageV3Type,
+        MessageV3Direction as MessageV3Direction,
+        MessageV3MediaItem as MessageV3MediaItem,
     )
     from .call_v3 import (
         CallV3 as CallV3,
@@ -83,8 +96,8 @@ _BUILTIN_NAMESPACE = {
 
 _MODEL_TO_MODULE = {
     "CallListV3": "call_list_v3",
-    "Status": "status",
-    "Direction": "direction",
+    "CallStatusFilter": "call_status_filter",
+    "CallDirectionFilter": "call_direction_filter",
     "CallDetailV3": "call_detail_v3",
     "CallDetailV3Status": "call_detail_v3",
     "CallDetailV3Direction": "call_detail_v3",
@@ -102,6 +115,15 @@ _MODEL_TO_MODULE = {
     "TranscriptDetailV3": "transcript_detail_v3",
     "TranscriptDetailV3Status": "transcript_detail_v3",
     "TranscriptDetailV3SegmentsItem": "transcript_detail_v3",
+    "MessageListV3": "message_list_v3",
+    "MessageStatusFilter": "message_status_filter",
+    "MessageTypeFilter": "message_type_filter",
+    "MessageDirectionFilter": "message_direction_filter",
+    "MessageV3": "message_v3",
+    "MessageV3Status": "message_v3",
+    "MessageV3Type": "message_v3",
+    "MessageV3Direction": "message_v3",
+    "MessageV3MediaItem": "message_v3",
     "CallV3": "call_v3",
     "CallV3Status": "call_v3",
     "CallV3Direction": "call_v3",
@@ -130,6 +152,9 @@ _REBUILD_NAMES = frozenset(
         "TranscriptV3",
         "TranscriptDetailV3",
         "TranscriptDetailV3SegmentsItem",
+        "MessageListV3",
+        "MessageV3",
+        "MessageV3MediaItem",
         "CallV3",
         "CallV3Recording",
         "CallV3Hangup",

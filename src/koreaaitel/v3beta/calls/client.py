@@ -4,7 +4,14 @@ from ..services.utils.base_service import BaseService
 from ..types.utils.sentinel import SENTINEL
 from ..types.utils.cast_models import cast_models
 from ..types.utils.base_model import construct_lenient
-from ..types import CallDetailV3, CallListV3, CallV3, Direction, ErrorV3, Status
+from ..types import (
+    CallDetailV3,
+    CallDirectionFilter,
+    CallListV3,
+    CallStatusFilter,
+    CallV3,
+    ErrorV3,
+)
 from ..net.transport.serializer import Serializer
 from ..net.transport.pagination import SyncPager
 from ..net.transport.http_response import HttpResponse
@@ -69,8 +76,8 @@ class CallsClient(BaseService):
         from_: Optional[List[str]] = SENTINEL,
         to: Optional[List[str]] = SENTINEL,
         number: Optional[List[str]] = SENTINEL,
-        status: Optional[List[Status]] = SENTINEL,
-        direction: Optional[Direction] = SENTINEL,
+        status: Optional[List[CallStatusFilter]] = SENTINEL,
+        direction: Optional[CallDirectionFilter] = SENTINEL,
         started_after: Optional[str] = SENTINEL,
         started_before: Optional[str] = SENTINEL,
         root_only: Optional[bool] = SENTINEL,
@@ -81,46 +88,91 @@ class CallsClient(BaseService):
         request_options: Optional[RequestOptions] = None,
     ) -> SyncPager[CallV3]:
         """
-        통화를 최근 시작한 순서로 조회합니다. 서로 다른 조건은 모두 만족해야 하고, 같은 이름을 반복한 값은 하나만 맞으면 됩니다.
-        `nextCursor` 가 `null` 이 아니면 같은 조건에 `cursor` 로 넣어 다음 페이지를 조회합니다.
+        통화 목록을 최신순으로 조회합니다. 통화 기록은 12개월 동안 보관합니다.
+
+        **필터**
+        - 여러 필터를 함께 쓰면 모두 만족하는 통화만 조회합니다. 예: `status=completed&direction=outbound`
+        - 같은 필터에 값을 여러 개 넣으면 그중 하나라도 맞는 통화를 조회합니다. 예: `status=busy&status=no_answer`
+
+        **다음 페이지**
+        - 응답의 `nextCursor` 값을 `cursor`에 넣어 다시 요청하세요. 필터는 그대로 두어야 합니다.
+        - `nextCursor`가 `null`이면 마지막 페이지입니다.
 
         Parameters
         ----------
         from_ : typing.Optional[typing.Sequence[str]]
-            발신번호입니다. 여러 번 쓸 수 있습니다. E.164(`+821012345678`), 국내 표기(`01012345678`), 하이픈이 있는 번호를 모두 받습니다. `+` 는 `%2B` 로 보내세요.
+            발신번호입니다. 최대 20개입니다.
+
+            - `01012345678`, `010-1234-5678`, `+821012345678` 형식을 모두 받습니다.
+            - 요청 주소에 직접 쓸 때는 `+`를 `%2B`로 바꾸세요. 예: `from=%2B821012345678`
+            - 값을 여러 개 넣으면 그중 하나라도 맞는 통화를 조회합니다. 예: `from=07012340001&from=07012340002`
 
         to : typing.Optional[typing.Sequence[str]]
-            수신번호입니다. 여러 번 쓸 수 있습니다.
+            수신번호입니다. 최대 20개입니다. 번호 형식은 `from`과 같습니다.
+
+            값을 여러 개 넣으면 그중 하나라도 맞는 통화를 조회합니다. 예: `to=01012345678&to=0212345678`
 
         number : typing.Optional[typing.Sequence[str]]
-            발신번호, 수신번호, 발신자가 원래 건 번호 중 하나라도 같은 통화입니다. `from`·`to` 와 함께 쓰면 `400` 입니다.
+            이 번호가 발신번호(`from`), 수신번호(`to`), 처음 건 번호(`forwardedFrom`) 중 하나인 통화를 조회합니다. 최대 20개입니다.
 
-        status : typing.Optional[typing.Sequence[Status]]
-            통화 상태입니다. 여러 번 쓸 수 있습니다.
+            - 건 통화와 받은 통화를 한 번에 찾을 때 쓰세요.
+            - `from`이나 `to`와 함께 쓰면 `400`을 받습니다.
+            - 번호 형식은 `from`과 같습니다.
+            - 값을 여러 개 넣으면 그중 하나라도 맞는 통화를 조회합니다. 예: `number=07012340001&number=07012340002`
 
-        direction : typing.Optional[Direction]
+        status : typing.Optional[typing.Sequence[CallStatusFilter]]
+            통화 상태입니다. 값을 여러 개 넣으면 그중 하나라도 맞는 통화를 조회합니다. 예: `status=busy&status=no_answer`
+
+            - `queued`: 발신을 기다리는 중
+            - `ringing`: 연결하는 중
+            - `in_progress`: 통화 중
+            - `completed`: 통화한 뒤 끝남
+            - `no_answer`: 받지 않음
+            - `busy`: 상대가 통화 중
+            - `rejected`: 거절함
+            - `canceled`: 받기 전에 건 쪽이 끊음
+            - `failed`: 연결하지 못함
+
+        direction : typing.Optional[CallDirectionFilter]
             통화 방향입니다.
 
+            - `inbound`: 받은 통화
+            - `outbound`: 건 통화
+
         started_after : typing.Optional[str]
-            이 시각부터 시작된 통화입니다(포함). 시간대가 있는 RFC 3339 형식입니다.
+            이 시각부터 시작된 통화만 조회합니다. 정확히 이 시각에 시작된 통화도 포함합니다.
+
+            - 시간대를 꼭 넣으세요. 예: `2026-12-28T00:00:00Z`(UTC), `2026-12-28T09:00:00+09:00`(한국 시간)
+            - 요청 주소에 직접 쓸 때는 `+`를 `%2B`로 바꾸세요.
 
         started_before : typing.Optional[str]
-            이 시각 전에 시작된 통화입니다(포함하지 않음). 시간대가 있는 RFC 3339 형식입니다.
+            이 시각 전에 시작된 통화만 조회합니다. 정확히 이 시각에 시작된 통화는 뺍니다.
+
+            - 시간대를 꼭 넣으세요. 예: `2026-12-29T00:00:00Z`(UTC), `2026-12-29T09:00:00+09:00`(한국 시간)
+            - 요청 주소에 직접 쓸 때는 `+`를 `%2B`로 바꾸세요.
 
         root_only : typing.Optional[bool]
-            `true` 면 다른 통화에서 이어진 통화(`parentCallId` 가 있는 통화)를 뺍니다.
+            `true`면 다른 통화에서 이어진 통화를 뺍니다. 기본값은 `false`입니다.
+
+            이어진 통화는 `parentCallId`가 있는 통화입니다. 통화를 다른 번호로 연결하거나, 같은 계정의 번호로 걸 때 생깁니다.
 
         batch_id : typing.Optional[str]
-            이 통화 배치에서 나간 통화만 조회합니다.
+            이 통화 배치로 건 통화만 조회합니다.
 
         hangup_cause : typing.Optional[typing.Sequence[str]]
-            통화 종료 사유입니다. 여러 번 쓸 수 있습니다.
+            통화가 끝난 이유입니다. 응답의 `hangup.cause` 값을 넣으세요. 최대 20개입니다.
+
+            값을 여러 개 넣으면 그중 하나라도 맞는 통화를 조회합니다. 예: `hangupCause=user_busy&hangupCause=no_answer`
 
         limit : typing.Optional[int]
-            한 번에 받을 통화 수입니다.
+            한 번에 받을 통화 수입니다. 1부터 200까지이고, 기본값은 20입니다.
 
         cursor : typing.Optional[str]
-            이전 응답의 `nextCursor` 입니다. 조건을 바꾸면 쓸 수 없고, `limit` 은 바꿔도 됩니다. 발급 뒤 최소 24시간 쓸 수 있습니다.
+            다음 페이지를 조회할 때 넣는 값입니다. 이전 응답의 `nextCursor`를 그대로 넣으세요.
+
+            - 필터는 이전 요청과 같아야 합니다. 바꾸면 `400 invalid_cursor`를 받습니다.
+            - `limit`은 바꿔도 됩니다.
+            - 받은 뒤 최소 24시간 동안 쓸 수 있습니다.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -128,12 +180,12 @@ class CallsClient(BaseService):
         Returns
         -------
         SyncPager[CallV3]
-            통화 목록
+            통화 목록입니다. 조건에 맞는 통화가 없으면 `data`가 빈 배열입니다.
 
         Examples
         --------
         from koreaaitel import KoreaaitelApi
-        from koreaaitel.types import Direction
+        from koreaaitel.types import CallDirectionFilter
 
         client = KoreaaitelApi(
             token="YOUR_TOKEN",
@@ -172,10 +224,10 @@ class CallsClient(BaseService):
         Validator(str).is_array().is_optional().is_nullable().validate(from_, "from_")
         Validator(str).is_array().is_optional().is_nullable().validate(to, "to")
         Validator(str).is_array().is_optional().is_nullable().validate(number, "number")
-        Validator(Status).is_array().is_optional().is_nullable().validate(
+        Validator(CallStatusFilter).is_array().is_optional().is_nullable().validate(
             status, "status"
         )
-        Validator(Direction).is_optional().is_nullable().validate(
+        Validator(CallDirectionFilter).is_optional().is_nullable().validate(
             direction, "direction"
         )
         Validator(str).is_optional().is_nullable().validate(
@@ -250,12 +302,17 @@ class CallsClient(BaseService):
         self, call_id: str, *, request_options: Optional[RequestOptions] = None
     ) -> CallDetailV3:
         """
-        통화 하나와 전환 이력 전체를 조회합니다.
+        통화 하나를 조회합니다.
+
+        목록에 없는 세 가지를 더 줍니다.
+        - `transfers`: 전환을 시도한 기록 전체
+        - `callerAccess`: 발신자가 먼저 걸어야 하는 통화의 접속번호
+        - `failureCode`: 발신자가 먼저 걸어야 하는 통화를 시작하지 못한 이유
 
         Parameters
         ----------
         call_id : str
-            통화 ID
+            조회할 통화의 ID입니다.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -263,7 +320,7 @@ class CallsClient(BaseService):
         Returns
         -------
         CallDetailV3
-            통화
+            통화 정보입니다.
 
         Examples
         --------
@@ -333,8 +390,8 @@ class RawCallsClient:
         from_: Optional[List[str]] = SENTINEL,
         to: Optional[List[str]] = SENTINEL,
         number: Optional[List[str]] = SENTINEL,
-        status: Optional[List[Status]] = SENTINEL,
-        direction: Optional[Direction] = SENTINEL,
+        status: Optional[List[CallStatusFilter]] = SENTINEL,
+        direction: Optional[CallDirectionFilter] = SENTINEL,
         started_after: Optional[str] = SENTINEL,
         started_before: Optional[str] = SENTINEL,
         root_only: Optional[bool] = SENTINEL,
@@ -397,8 +454,8 @@ class AsyncCallsClient(CallsClient):
         from_: Optional[List[str]] = SENTINEL,
         to: Optional[List[str]] = SENTINEL,
         number: Optional[List[str]] = SENTINEL,
-        status: Optional[List[Status]] = SENTINEL,
-        direction: Optional[Direction] = SENTINEL,
+        status: Optional[List[CallStatusFilter]] = SENTINEL,
+        direction: Optional[CallDirectionFilter] = SENTINEL,
         started_after: Optional[str] = SENTINEL,
         started_before: Optional[str] = SENTINEL,
         root_only: Optional[bool] = SENTINEL,
@@ -409,46 +466,91 @@ class AsyncCallsClient(CallsClient):
         request_options: Optional[RequestOptions] = None,
     ) -> AsyncPager[CallV3]:
         """
-        통화를 최근 시작한 순서로 조회합니다. 서로 다른 조건은 모두 만족해야 하고, 같은 이름을 반복한 값은 하나만 맞으면 됩니다.
-        `nextCursor` 가 `null` 이 아니면 같은 조건에 `cursor` 로 넣어 다음 페이지를 조회합니다.
+        통화 목록을 최신순으로 조회합니다. 통화 기록은 12개월 동안 보관합니다.
+
+        **필터**
+        - 여러 필터를 함께 쓰면 모두 만족하는 통화만 조회합니다. 예: `status=completed&direction=outbound`
+        - 같은 필터에 값을 여러 개 넣으면 그중 하나라도 맞는 통화를 조회합니다. 예: `status=busy&status=no_answer`
+
+        **다음 페이지**
+        - 응답의 `nextCursor` 값을 `cursor`에 넣어 다시 요청하세요. 필터는 그대로 두어야 합니다.
+        - `nextCursor`가 `null`이면 마지막 페이지입니다.
 
         Parameters
         ----------
         from_ : typing.Optional[typing.Sequence[str]]
-            발신번호입니다. 여러 번 쓸 수 있습니다. E.164(`+821012345678`), 국내 표기(`01012345678`), 하이픈이 있는 번호를 모두 받습니다. `+` 는 `%2B` 로 보내세요.
+            발신번호입니다. 최대 20개입니다.
+
+            - `01012345678`, `010-1234-5678`, `+821012345678` 형식을 모두 받습니다.
+            - 요청 주소에 직접 쓸 때는 `+`를 `%2B`로 바꾸세요. 예: `from=%2B821012345678`
+            - 값을 여러 개 넣으면 그중 하나라도 맞는 통화를 조회합니다. 예: `from=07012340001&from=07012340002`
 
         to : typing.Optional[typing.Sequence[str]]
-            수신번호입니다. 여러 번 쓸 수 있습니다.
+            수신번호입니다. 최대 20개입니다. 번호 형식은 `from`과 같습니다.
+
+            값을 여러 개 넣으면 그중 하나라도 맞는 통화를 조회합니다. 예: `to=01012345678&to=0212345678`
 
         number : typing.Optional[typing.Sequence[str]]
-            발신번호, 수신번호, 발신자가 원래 건 번호 중 하나라도 같은 통화입니다. `from`·`to` 와 함께 쓰면 `400` 입니다.
+            이 번호가 발신번호(`from`), 수신번호(`to`), 처음 건 번호(`forwardedFrom`) 중 하나인 통화를 조회합니다. 최대 20개입니다.
 
-        status : typing.Optional[typing.Sequence[Status]]
-            통화 상태입니다. 여러 번 쓸 수 있습니다.
+            - 건 통화와 받은 통화를 한 번에 찾을 때 쓰세요.
+            - `from`이나 `to`와 함께 쓰면 `400`을 받습니다.
+            - 번호 형식은 `from`과 같습니다.
+            - 값을 여러 개 넣으면 그중 하나라도 맞는 통화를 조회합니다. 예: `number=07012340001&number=07012340002`
 
-        direction : typing.Optional[Direction]
+        status : typing.Optional[typing.Sequence[CallStatusFilter]]
+            통화 상태입니다. 값을 여러 개 넣으면 그중 하나라도 맞는 통화를 조회합니다. 예: `status=busy&status=no_answer`
+
+            - `queued`: 발신을 기다리는 중
+            - `ringing`: 연결하는 중
+            - `in_progress`: 통화 중
+            - `completed`: 통화한 뒤 끝남
+            - `no_answer`: 받지 않음
+            - `busy`: 상대가 통화 중
+            - `rejected`: 거절함
+            - `canceled`: 받기 전에 건 쪽이 끊음
+            - `failed`: 연결하지 못함
+
+        direction : typing.Optional[CallDirectionFilter]
             통화 방향입니다.
 
+            - `inbound`: 받은 통화
+            - `outbound`: 건 통화
+
         started_after : typing.Optional[str]
-            이 시각부터 시작된 통화입니다(포함). 시간대가 있는 RFC 3339 형식입니다.
+            이 시각부터 시작된 통화만 조회합니다. 정확히 이 시각에 시작된 통화도 포함합니다.
+
+            - 시간대를 꼭 넣으세요. 예: `2026-12-28T00:00:00Z`(UTC), `2026-12-28T09:00:00+09:00`(한국 시간)
+            - 요청 주소에 직접 쓸 때는 `+`를 `%2B`로 바꾸세요.
 
         started_before : typing.Optional[str]
-            이 시각 전에 시작된 통화입니다(포함하지 않음). 시간대가 있는 RFC 3339 형식입니다.
+            이 시각 전에 시작된 통화만 조회합니다. 정확히 이 시각에 시작된 통화는 뺍니다.
+
+            - 시간대를 꼭 넣으세요. 예: `2026-12-29T00:00:00Z`(UTC), `2026-12-29T09:00:00+09:00`(한국 시간)
+            - 요청 주소에 직접 쓸 때는 `+`를 `%2B`로 바꾸세요.
 
         root_only : typing.Optional[bool]
-            `true` 면 다른 통화에서 이어진 통화(`parentCallId` 가 있는 통화)를 뺍니다.
+            `true`면 다른 통화에서 이어진 통화를 뺍니다. 기본값은 `false`입니다.
+
+            이어진 통화는 `parentCallId`가 있는 통화입니다. 통화를 다른 번호로 연결하거나, 같은 계정의 번호로 걸 때 생깁니다.
 
         batch_id : typing.Optional[str]
-            이 통화 배치에서 나간 통화만 조회합니다.
+            이 통화 배치로 건 통화만 조회합니다.
 
         hangup_cause : typing.Optional[typing.Sequence[str]]
-            통화 종료 사유입니다. 여러 번 쓸 수 있습니다.
+            통화가 끝난 이유입니다. 응답의 `hangup.cause` 값을 넣으세요. 최대 20개입니다.
+
+            값을 여러 개 넣으면 그중 하나라도 맞는 통화를 조회합니다. 예: `hangupCause=user_busy&hangupCause=no_answer`
 
         limit : typing.Optional[int]
-            한 번에 받을 통화 수입니다.
+            한 번에 받을 통화 수입니다. 1부터 200까지이고, 기본값은 20입니다.
 
         cursor : typing.Optional[str]
-            이전 응답의 `nextCursor` 입니다. 조건을 바꾸면 쓸 수 없고, `limit` 은 바꿔도 됩니다. 발급 뒤 최소 24시간 쓸 수 있습니다.
+            다음 페이지를 조회할 때 넣는 값입니다. 이전 응답의 `nextCursor`를 그대로 넣으세요.
+
+            - 필터는 이전 요청과 같아야 합니다. 바꾸면 `400 invalid_cursor`를 받습니다.
+            - `limit`은 바꿔도 됩니다.
+            - 받은 뒤 최소 24시간 동안 쓸 수 있습니다.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -456,7 +558,7 @@ class AsyncCallsClient(CallsClient):
         Returns
         -------
         AsyncPager[CallV3]
-            통화 목록
+            통화 목록입니다. 조건에 맞는 통화가 없으면 `data`가 빈 배열입니다.
         """
         sync_pager = super().list(
             **dict[str, Any](
@@ -492,12 +594,17 @@ class AsyncCallsClient(CallsClient):
         self, call_id: str, *, request_options: Optional[RequestOptions] = None
     ) -> Awaitable[CallDetailV3]:
         """
-        통화 하나와 전환 이력 전체를 조회합니다.
+        통화 하나를 조회합니다.
+
+        목록에 없는 세 가지를 더 줍니다.
+        - `transfers`: 전환을 시도한 기록 전체
+        - `callerAccess`: 발신자가 먼저 걸어야 하는 통화의 접속번호
+        - `failureCode`: 발신자가 먼저 걸어야 하는 통화를 시작하지 못한 이유
 
         Parameters
         ----------
         call_id : str
-            통화 ID
+            조회할 통화의 ID입니다.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -505,7 +612,7 @@ class AsyncCallsClient(CallsClient):
         Returns
         -------
         CallDetailV3
-            통화
+            통화 정보입니다.
 
         Examples
         --------
@@ -544,8 +651,8 @@ class AsyncRawCallsClient:
         from_: Optional[List[str]] = SENTINEL,
         to: Optional[List[str]] = SENTINEL,
         number: Optional[List[str]] = SENTINEL,
-        status: Optional[List[Status]] = SENTINEL,
-        direction: Optional[Direction] = SENTINEL,
+        status: Optional[List[CallStatusFilter]] = SENTINEL,
+        direction: Optional[CallDirectionFilter] = SENTINEL,
         started_after: Optional[str] = SENTINEL,
         started_before: Optional[str] = SENTINEL,
         root_only: Optional[bool] = SENTINEL,

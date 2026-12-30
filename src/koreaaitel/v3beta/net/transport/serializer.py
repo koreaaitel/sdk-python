@@ -193,6 +193,8 @@ class Serializer:
         :return: The Serializer instance for method chaining.
         :rtype: Serializer
         """
+        self._validate_path_value(key, data)
+
         if not nullable and data is None:
             return self
 
@@ -202,11 +204,11 @@ class Serializer:
         data = extract_original_data(data)
 
         if style == "simple":
-            self.path[key] = self._serialize_value(data=data, explode=explode)
+            self.path[key] = self._serialize_value(data=data, explode=explode, safe="")
         elif style == "label":
             separator = "." if explode else ","
             self.path[key] = "." + self._serialize_value(
-                data=data, explode=explode, separator=separator
+                data=data, explode=explode, separator=separator, safe=""
             )
         elif style == "matrix":
             separator = ","
@@ -218,12 +220,27 @@ class Serializer:
 
             prefix = ";" if isinstance(data, dict) and explode else f";{key}="
             self.path[key] = prefix + self._serialize_value(
-                data, explode=explode, separator=separator
+                data, explode=explode, separator=separator, safe=""
             )
         else:
             raise ValueError(f"Unsupported path style: {style}")
 
         return self
+
+    def _validate_path_value(self, key: str, data: Any) -> None:
+        """
+        Rejects a path value that would send the request to a different endpoint.
+
+        :param str key: The path parameter key.
+        :param Any data: The path parameter value.
+        :raises ValueError: If the value is missing, empty, "." or "..".
+        """
+        value = extract_original_data(data) if was_value_set(data) else None
+
+        if value is None or self._serialize_value(value) in ("", ".", ".."):
+            raise ValueError(
+                f'Invalid path parameter "{key}": it must not be missing, empty, "." or "..".'
+            )
 
     def add_query(
         self,
@@ -445,6 +462,7 @@ class Serializer:
         separator: str = ",",
         explode: bool = False,
         quote_str_values: bool = True,
+        safe: str = "/",
     ) -> str:
         """
         Serializes a value based on the specified separator and explode flag.
@@ -460,28 +478,29 @@ class Serializer:
 
         if isinstance(data, list):
             return separator.join(
-                self._serialize_value(item, separator, explode) for item in data
+                self._serialize_value(item, separator, explode, safe=safe)
+                for item in data
             )
 
         if isinstance(data, dict):
             if explode:
                 return separator.join(
                     [
-                        f"{k}={self._serialize_value(v, separator, explode)}"
+                        f"{quote(str(k), safe=safe) if safe == '' else k}={self._serialize_value(v, separator, explode, safe=safe)}"
                         for k, v in data.items()
                     ]
                 )
             else:
                 return separator.join(
                     [
-                        self._serialize_value(item, separator, explode)
+                        self._serialize_value(item, separator, explode, safe=safe)
                         for sublist in data.items()
                         for item in sublist
                     ]
                 )
 
         if isinstance(data, str) and quote_str_values:
-            return quote(data)
+            return quote(data, safe=safe)
         if isinstance(data, bool):
             return str(data).lower()
         if isinstance(data, (int, float)):

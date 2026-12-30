@@ -11,6 +11,7 @@ if TYPE_CHECKING:
     from .core.httpx_session import HttpxSessionLike
     from .calls.client import CallsClient, AsyncCallsClient
     from .transcripts.client import TranscriptsClient, AsyncTranscriptsClient
+    from .messages.client import MessagesClient, AsyncMessagesClient
 
 
 class KoreaaitelApi(BaseService):
@@ -54,6 +55,7 @@ class KoreaaitelApi(BaseService):
         )
         self._calls: Any = None
         self._transcripts: Any = None
+        self._messages: Any = None
         self.set_access_token(token)
         if httpx_client is not None:
             from .core.httpx_session import HttpxSession
@@ -116,6 +118,8 @@ class KoreaaitelApi(BaseService):
             self._calls.set_base_url(base_url)
         if self._transcripts is not None:
             self._transcripts.set_base_url(base_url)
+        if self._messages is not None:
+            self._messages.set_base_url(base_url)
 
         return self
 
@@ -141,6 +145,8 @@ class KoreaaitelApi(BaseService):
             self._calls.set_config(config)
         if self._transcripts is not None:
             self._transcripts.set_config(config)
+        if self._messages is not None:
+            self._messages.set_config(config)
 
         return self
 
@@ -160,6 +166,8 @@ class KoreaaitelApi(BaseService):
             self._calls.set_timeout(timeout)
         if self._transcripts is not None:
             self._transcripts.set_timeout(timeout)
+        if self._messages is not None:
+            self._messages.set_timeout(timeout)
 
         return self
 
@@ -181,6 +189,8 @@ class KoreaaitelApi(BaseService):
             self._calls.set_http_client(http_client)
         if self._transcripts is not None:
             self._transcripts.set_http_client(http_client)
+        if self._messages is not None:
+            self._messages.set_http_client(http_client)
 
         return self
 
@@ -197,6 +207,8 @@ class KoreaaitelApi(BaseService):
             self._calls.set_follow_redirects(follow_redirects)
         if self._transcripts is not None:
             self._transcripts.set_follow_redirects(follow_redirects)
+        if self._messages is not None:
+            self._messages.set_follow_redirects(follow_redirects)
 
         return self
 
@@ -214,6 +226,8 @@ class KoreaaitelApi(BaseService):
             self._calls.set_logging(logger)
         if self._transcripts is not None:
             self._transcripts.set_logging(logger)
+        if self._messages is not None:
+            self._messages.set_logging(logger)
 
         return self
 
@@ -234,6 +248,8 @@ class KoreaaitelApi(BaseService):
             self._calls.set_access_token(access_token)
         if self._transcripts is not None:
             self._transcripts.set_access_token(access_token)
+        if self._messages is not None:
+            self._messages.set_access_token(access_token)
 
         return self
 
@@ -270,6 +286,23 @@ class KoreaaitelApi(BaseService):
             _child._update_request_handler()
             self._transcripts = _child
         return self._transcripts
+
+    @property
+    def messages(self) -> "MessagesClient":
+        """Lazily construct and return the messages resource client."""
+        if self._messages is None:
+            from .messages.client import MessagesClient
+
+            _child = MessagesClient(base_url=self.base_url)
+            _child._default_headers = self._default_headers.copy()
+            _child._timeout = self._timeout
+            _child._http_client = self._http_client
+            _child._follow_redirects = self._follow_redirects
+            _child._logger = self._logger
+            _child._service_config = self._service_config
+            _child._update_request_handler()
+            self._messages = _child
+        return self._messages
 
     @property
     def with_raw_response(self) -> "RawKoreaaitelApi":
@@ -371,6 +404,23 @@ class AsyncKoreaaitelApi(KoreaaitelApi):
             _child._update_request_handler()
             self._transcripts = _child
         return self._transcripts
+
+    @property
+    def messages(self) -> "AsyncMessagesClient":
+        """Lazily construct and return the async messages resource client."""
+        if self._messages is None:
+            from .messages.client import AsyncMessagesClient
+
+            _child = AsyncMessagesClient(base_url=self.base_url)
+            _child._default_headers = self._default_headers.copy()
+            _child._timeout = self._timeout
+            _child._http_client = self._http_client
+            _child._follow_redirects = self._follow_redirects
+            _child._logger = self._logger
+            _child._service_config = self._service_config
+            _child._update_request_handler()
+            self._messages = _child
+        return self._messages
 
     @property
     def with_raw_response(self) -> "AsyncRawKoreaaitelApi":  # type: ignore[override]
