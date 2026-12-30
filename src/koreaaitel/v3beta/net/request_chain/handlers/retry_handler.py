@@ -11,13 +11,16 @@ from ...transport.response import Response
 from ...transport.api_error import ApiConnectionError, ApiError, ApiTimeoutError
 from ...transport.request_error import RequestError
 
+# A request that got no response may still have reached the server, so only these are sent again.
+_SAFE_TO_RESEND = {"GET", "HEAD", "OPTIONS", "PUT", "DELETE"}
+
 
 class RetryHandler(BaseHandler):
     """
     Handler for retrying requests.
     Supports configurable retry attempts, exponential backoff with jitter, and specific status codes or HTTP methods to retry.
 
-    :ivar int _max_attempts: The maximum number of retry attempts.
+    :ivar int _max_attempts: The maximum number of attempts, the first request included.
     :ivar int _delay_in_milliseconds: The initial delay between retry attempts in milliseconds.
     :ivar int _max_delay_in_milliseconds: The maximum delay between retry attempts in milliseconds (caps exponential backoff).
     :ivar float _backoff_factor: Multiplier for exponential backoff.
@@ -60,13 +63,17 @@ class RetryHandler(BaseHandler):
             raise RequestError("Handler chain is incomplete")
 
         retry_config = (request.config or {}).get("retry") or {}
-        max_attempts = retry_config.get("attempts", self._max_attempts)
+        # "attempts" counts retries, so the first request is not part of it.
+        max_attempts = retry_config.get("attempts", self._max_attempts - 1)
+        # Sending a multipart body drops its Content-Type header, which a retry needs again.
+        headers = dict(request.headers or {})
 
         response, error = self._next_handler.handle(request)
 
         try_count = 0
         while try_count < max_attempts and self._should_retry(error, request):
             self._delay(try_count, request, error)
+            request.headers = dict(headers)
             response, error = self._next_handler.handle(request)
             try_count += 1
 
@@ -90,7 +97,8 @@ class RetryHandler(BaseHandler):
 
         try:
             retry_config = (request.config or {}).get("retry") or {}
-            max_attempts = retry_config.get("attempts", self._max_attempts)
+            max_attempts = retry_config.get("attempts", self._max_attempts - 1)
+            headers = dict(request.headers or {})
             try_count = 0
             delivered = False
             stream = self._next_handler.stream(request)
@@ -105,6 +113,7 @@ class RetryHandler(BaseHandler):
                 ):
                     self._delay(try_count, request, error)
                     try_count += 1
+                    request.headers = dict(headers)
                     stream = self._next_handler.stream(request)  # Retry the request
                 else:
                     # An exhausted retry budget is not the end of the stream: every event is
@@ -151,9 +160,9 @@ class RetryHandler(BaseHandler):
         # Cap at max delay
         delay = min(delay, max_delay)
 
-        # Add jitter: random value between 0 and jitter_ms
+        # Add jitter: random value between 0 and jitter_ms, never past the cap
         if jitter > 0:
-            delay += random.uniform(0, jitter)
+            delay = min(delay + random.uniform(0, jitter), max_delay)
 
         # Convert to seconds and sleep
         sleep(delay / 1000)
@@ -239,8 +248,8 @@ class RetryHandler(BaseHandler):
         Determine whether the request should be retried based on status code and HTTP method.
         By default, retries all 5xx server errors and specific 4xx client errors (408 Timeout, 429 Rate Limit).
         Per-request retry config overrides SDK defaults for status codes and HTTP methods.
-        A statusless transport failure is decided by its type rather than by a status code: an
-        ApiTimeoutError is retryable on a retryable method, an ApiConnectionError is not.
+        A request that got no response (timeout or connection failure) is retried only when its
+        method is retryable and safe to send again.
 
         :param Optional[ApiError] error: The error from the previous handler.
         :param Request request: The request being retried.
@@ -263,22 +272,8 @@ class RetryHandler(BaseHandler):
         else:
             should_retry_method = request.method.upper() in self._http_methods_to_retry
 
-        # FSDK-1585: a timeout carries NO status, so none of the status rules below can speak
-        # about it — and `None >= 500` raises TypeError rather than returning False. A timeout
-        # stays retryable: it used to arrive as a synthetic 408, which sat in the default retry
-        # set, and removing that fake status must not silently stop retrying timeouts. It is
-        # retryable regardless of `status_codes_to_retry`, because a list of status codes cannot
-        # express an opinion about a failure that never produced one.
-        if isinstance(error, ApiTimeoutError):
-            return should_retry_method
-
-        # FSDK-1573: a refused connection is NOT retried. It used to escape the handler chain as a
-        # raw requests exception, so it never reached this loop at all — wrapping it in an SDK type
-        # is the ticket's scope, and turning it into a retryable failure would be a behaviour
-        # change nothing asked for. Checked explicitly rather than left to fall through, because
-        # the status rules below would raise TypeError on its absent status.
-        if isinstance(error, ApiConnectionError):
-            return False
+        if isinstance(error, (ApiTimeoutError, ApiConnectionError)):
+            return should_retry_method and request.method.upper() in _SAFE_TO_RESEND
 
         if error.status is None:
             return False

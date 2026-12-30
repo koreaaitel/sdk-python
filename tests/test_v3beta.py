@@ -23,6 +23,11 @@ CALL: dict[str, Any] = {
 
 TRANSCRIPT = {"callId": "CA1", "status": "pending", "failureCode": None, "completedAt": None}
 SEGMENT = {"speaker": "speaker_0", "startSeconds": 0.42, "endSeconds": 2.11, "text": "안녕하세요"}
+MESSAGE = {
+    "messageId": "MG1", "status": "failed", "failureCode": "brand_new", "deliveryConfirmed": None, "type": "alimtalk", "direction": "outbound",
+    "from": "+827000000000", "to": "+821000000000", "subject": None, "body": "본문", "media": [{"path": "/v1/x"}], "fallbackOfMessageId": None,
+    "createdAt": "2026-12-28T08:28:33.000Z", "updatedAt": "2026-12-28T08:28:38.000Z", "futureField": 1,
+}
 
 
 class _Server(ThreadingHTTPServer):
@@ -45,8 +50,10 @@ class _Handler(BaseHTTPRequestHandler):
             return self._json(404, {"error": "통화를 찾을 수 없습니다", "code": "call_not_found"})
         if self.path.startswith("/v3/transcripts/"):
             return self._json(200, {**TRANSCRIPT, "status": "completed", "completedAt": "2026-12-28T08:31:02.000Z", "segments": [SEGMENT]})
+        if self.path.startswith("/v3/messages/"):
+            return self._json(200, MESSAGE)
         last = "cursor=next" in self.path
-        return self._json(200, {"data": [CALL], "nextCursor": None if last else "next"})
+        return self._json(200, {"data": [MESSAGE if self.path.startswith("/v3/messages") else CALL], "nextCursor": None if last else "next"})
 
     def do_POST(self) -> None:
         self.server.requests.append((self.path, dict(self.headers)))
@@ -173,3 +180,35 @@ async def test_비동기로_전사를_만들고_읽는다(server: _Server) -> No
     transcripts = AsyncKAT(**_options(server)).v3beta.transcripts
     assert (await transcripts.create(call_id="CA1")).status == "pending"
     assert (await transcripts.get("CA1")).status == "completed"
+
+
+def test_메시지_목록은_다음_페이지까지_읽고_단건도_읽는다(server: _Server) -> None:
+    messages = KAT(**_options(server)).v3beta.messages
+    found = list(messages.list(status=["failed"], type=["sms", "alimtalk"], created_after="2026-12-28T00:00:00Z", limit=1))
+    assert [(m.message_id, m.failure_code, m.type) for m in found] == [("MG1", "brand_new", "alimtalk")] * 2
+    first, second = (path for path, _ in server.requests)
+    assert first == "/v3/messages?status=failed&type=sms&type=alimtalk&createdAfter=2026-12-28T00%3A00%3A00Z&limit=1"
+    assert second == first + "&cursor=next"
+
+    message = messages.get("MG1")
+    assert server.requests[2][0] == "/v3/messages/MG1"
+    assert (message.from_, message.delivery_confirmed, message.media[0].path) == ("+827000000000", None, "/v1/x")
+
+
+async def test_비동기로_메시지를_읽는다(server: _Server) -> None:
+    messages = AsyncKAT(**_options(server)).v3beta.messages
+    assert [m.message_id async for m in messages.list(limit=1)] == ["MG1", "MG1"]
+    assert (await messages.get("MG1")).body == "본문"
+
+
+def test_ID_는_경로_한_칸으로만_보낸다(server: _Server) -> None:
+    v3 = KAT(**_options(server)).v3beta
+    for get, name in ((v3.messages.get, "messages"), (v3.transcripts.get, "transcripts")):
+        get("../../v1/x?y=1")
+        assert server.requests[-1][0] == f"/v3/{name}/..%2F..%2Fv1%2Fx%3Fy%3D1"
+    sent = len(server.requests)
+    for get in (v3.calls.get, v3.messages.get, v3.transcripts.get):
+        for value in ("", ".", ".."):
+            with pytest.raises(ValueError):
+                get(value)
+    assert len(server.requests) == sent

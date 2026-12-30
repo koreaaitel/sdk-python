@@ -2,7 +2,7 @@ from __future__ import annotations
 import typing
 from typing import Any
 
-Status = typing.Union[
+CallStatusFilter = typing.Union[
     typing.Literal[
         "queued",
         "ringing",

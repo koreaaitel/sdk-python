@@ -70,22 +70,34 @@ class TranscriptsClient(BaseService):
         request_options: Optional[RequestOptions] = None,
     ) -> Union[TranscriptV3, TranscriptV3]:
         """
-        통화 하나의 전사를 만듭니다. 바로 끝나지 않으므로 응답은 전사의 현재 상태입니다.
+        통화 녹음을 글로 옮기는 작업(전사)을 시작합니다.
 
-        전사는 통화마다 하나이고 요금도 한 번만 나옵니다. 이미 처리 중이거나 끝난 통화를 다시 요청하면 새로 만들지 않고 `200` 과 현재 상태를 줍니다.
+        시간이 걸리는 작업이라 응답에는 통화 내용이 없고 현재 상태만 있습니다. 결과는 `GET /v3/transcripts/{callId}`로 확인하세요.
+
+        **같은 통화를 다시 요청하면**
+        - 처리 중이거나 이미 끝난 전사는 새로 시작하지 않습니다. `200`과 현재 상태를 줍니다.
+        - 처리하다 실패한 전사(`transcription_failed`)는 다시 시작하고 `201`을 줍니다. 더 시도할 수 없으면 `409 retry_limit_exceeded`입니다.
+        - 요금은 다시 나오지 않습니다. 통화마다 전사가 끝났을 때 한 번만 나옵니다.
 
         Parameters
         ----------
         call_id : str
-            전사할 통화의 ID입니다.
+            전사할 통화의 ID입니다. 끝난 통화만 전사할 수 있습니다.
 
         idempotency_key : typing.Optional[str]
-            같은 요청을 안전하게 다시 보내기 위한 고유값입니다. UUID를 권합니다. 24시간 유지됩니다.
+            같은 요청이 두 번 처리되지 않게 하는 고유한 값입니다. 요청마다 새 UUID를 만들어 넣으세요.
 
-            - 같은 키와 같은 본문으로 다시 보내면 처음의 상태 코드와 본문을 그대로 줍니다.
-            - 처음 요청을 처리하는 중이면 `409 idempotency_in_progress` 입니다.
-            - 본문이 다르면 `422 idempotency_key_reused` 입니다.
-            - `4xx`·`5xx` 로 끝난 요청은 키를 쓴 것으로 치지 않습니다.
+            응답을 받지 못했을 때 같은 키로 다시 보내면 안전합니다. 키는 24시간 동안 유지됩니다.
+
+            **같은 키로 다시 보내면**
+            - 본문이 같으면 처음 응답을 그대로 줍니다.
+            - 처음 요청을 아직 처리하고 있으면 `409 idempotency_in_progress`입니다.
+            - 본문이 다르면 `422 idempotency_key_reused`입니다.
+            - 처음 요청이 `4xx`나 `5xx`로 끝났으면 새 요청으로 처리합니다.
+
+            **형식**
+            - 공백과 큰따옴표가 없는 영문, 숫자, 기호 1~255자입니다.
+            - 값 전체를 큰따옴표로 감싸도 됩니다.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -93,7 +105,7 @@ class TranscriptsClient(BaseService):
         Returns
         -------
         typing.Union[TranscriptV3, TranscriptV3]
-            이미 처리 중이거나 끝난 전사입니다. 새로 만들지 않았습니다.
+            이미 처리 중이거나 끝난 전사입니다. 새로 시작하지 않았습니다.
 
         Examples
         --------
@@ -175,12 +187,17 @@ class TranscriptsClient(BaseService):
         self, call_id: str, *, request_options: Optional[RequestOptions] = None
     ) -> TranscriptDetailV3:
         """
-        통화 하나의 전사 상태와 내용을 조회합니다. 전사를 요청한 적이 없으면 `404 transcript_not_found` 입니다.
+        통화 전사의 상태와 내용을 조회합니다.
+
+        처리 중이거나 실패한 전사도 `200`입니다. `status`로 구분하세요.
+        - `pending`: 처리 중입니다. 잠시 뒤 다시 조회하세요.
+        - `completed`: 끝났습니다. 내용은 `segments`에 있습니다.
+        - `failed`: 실패했습니다. 이유는 `failureCode`에 있습니다.
 
         Parameters
         ----------
         call_id : str
-            통화 ID
+            전사를 조회할 통화의 ID입니다.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -188,7 +205,7 @@ class TranscriptsClient(BaseService):
         Returns
         -------
         TranscriptDetailV3
-            전사의 상태와 내용
+            전사의 상태와 내용입니다.
 
         Examples
         --------
@@ -304,22 +321,34 @@ class AsyncTranscriptsClient(TranscriptsClient):
         request_options: Optional[RequestOptions] = None,
     ) -> Awaitable[Union[TranscriptV3, TranscriptV3]]:
         """
-        통화 하나의 전사를 만듭니다. 바로 끝나지 않으므로 응답은 전사의 현재 상태입니다.
+        통화 녹음을 글로 옮기는 작업(전사)을 시작합니다.
 
-        전사는 통화마다 하나이고 요금도 한 번만 나옵니다. 이미 처리 중이거나 끝난 통화를 다시 요청하면 새로 만들지 않고 `200` 과 현재 상태를 줍니다.
+        시간이 걸리는 작업이라 응답에는 통화 내용이 없고 현재 상태만 있습니다. 결과는 `GET /v3/transcripts/{callId}`로 확인하세요.
+
+        **같은 통화를 다시 요청하면**
+        - 처리 중이거나 이미 끝난 전사는 새로 시작하지 않습니다. `200`과 현재 상태를 줍니다.
+        - 처리하다 실패한 전사(`transcription_failed`)는 다시 시작하고 `201`을 줍니다. 더 시도할 수 없으면 `409 retry_limit_exceeded`입니다.
+        - 요금은 다시 나오지 않습니다. 통화마다 전사가 끝났을 때 한 번만 나옵니다.
 
         Parameters
         ----------
         call_id : str
-            전사할 통화의 ID입니다.
+            전사할 통화의 ID입니다. 끝난 통화만 전사할 수 있습니다.
 
         idempotency_key : typing.Optional[str]
-            같은 요청을 안전하게 다시 보내기 위한 고유값입니다. UUID를 권합니다. 24시간 유지됩니다.
+            같은 요청이 두 번 처리되지 않게 하는 고유한 값입니다. 요청마다 새 UUID를 만들어 넣으세요.
 
-            - 같은 키와 같은 본문으로 다시 보내면 처음의 상태 코드와 본문을 그대로 줍니다.
-            - 처음 요청을 처리하는 중이면 `409 idempotency_in_progress` 입니다.
-            - 본문이 다르면 `422 idempotency_key_reused` 입니다.
-            - `4xx`·`5xx` 로 끝난 요청은 키를 쓴 것으로 치지 않습니다.
+            응답을 받지 못했을 때 같은 키로 다시 보내면 안전합니다. 키는 24시간 동안 유지됩니다.
+
+            **같은 키로 다시 보내면**
+            - 본문이 같으면 처음 응답을 그대로 줍니다.
+            - 처음 요청을 아직 처리하고 있으면 `409 idempotency_in_progress`입니다.
+            - 본문이 다르면 `422 idempotency_key_reused`입니다.
+            - 처음 요청이 `4xx`나 `5xx`로 끝났으면 새 요청으로 처리합니다.
+
+            **형식**
+            - 공백과 큰따옴표가 없는 영문, 숫자, 기호 1~255자입니다.
+            - 값 전체를 큰따옴표로 감싸도 됩니다.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -327,7 +356,7 @@ class AsyncTranscriptsClient(TranscriptsClient):
         Returns
         -------
         typing.Union[TranscriptV3, TranscriptV3]
-            이미 처리 중이거나 끝난 전사입니다. 새로 만들지 않았습니다.
+            이미 처리 중이거나 끝난 전사입니다. 새로 시작하지 않았습니다.
 
         Examples
         --------
@@ -365,12 +394,17 @@ class AsyncTranscriptsClient(TranscriptsClient):
         self, call_id: str, *, request_options: Optional[RequestOptions] = None
     ) -> Awaitable[TranscriptDetailV3]:
         """
-        통화 하나의 전사 상태와 내용을 조회합니다. 전사를 요청한 적이 없으면 `404 transcript_not_found` 입니다.
+        통화 전사의 상태와 내용을 조회합니다.
+
+        처리 중이거나 실패한 전사도 `200`입니다. `status`로 구분하세요.
+        - `pending`: 처리 중입니다. 잠시 뒤 다시 조회하세요.
+        - `completed`: 끝났습니다. 내용은 `segments`에 있습니다.
+        - `failed`: 실패했습니다. 이유는 `failureCode`에 있습니다.
 
         Parameters
         ----------
         call_id : str
-            통화 ID
+            전사를 조회할 통화의 ID입니다.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -378,7 +412,7 @@ class AsyncTranscriptsClient(TranscriptsClient):
         Returns
         -------
         TranscriptDetailV3
-            전사의 상태와 내용
+            전사의 상태와 내용입니다.
 
         Examples
         --------
