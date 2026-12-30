@@ -25,7 +25,7 @@ TRANSCRIPT = {"callId": "CA1", "status": "pending", "failureCode": None, "comple
 SEGMENT = {"speaker": "speaker_0", "startSeconds": 0.42, "endSeconds": 2.11, "text": "안녕하세요"}
 MESSAGE = {
     "messageId": "MG1", "status": "failed", "failureCode": "brand_new", "deliveryConfirmed": None, "type": "alimtalk", "direction": "outbound",
-    "from": "+827000000000", "to": "+821000000000", "subject": None, "body": "본문", "media": [{"path": "/v1/x"}], "fallbackMessageId": "MG2", "fallbackOfMessageId": None,
+    "from": "+827000000000", "to": "+821000000000", "text": None, "alimtalk": {"channelId": "ch", "templateId": None, "body": "본문"}, "brandMessage": None, "fallbackMessageId": "MG2", "fallbackOfMessageId": None,
     "createdAt": "2026-12-28T08:28:33.000Z", "updatedAt": "2026-12-28T08:28:38.000Z", "futureField": 1,
 }
 
@@ -72,6 +72,10 @@ class _Handler(BaseHTTPRequestHandler):
         self.server.requests.append((self.path, dict(self.headers)))
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         self.server.bodies.append(body)
+        if self.path == "/v3/messages":
+            if self.server.fail_first:
+                return self._json(503, {"error": "잠시 뒤", "code": "temporarily_unavailable"})
+            return self._json(201, {**MESSAGE, "type": "text", "status": "queued", "alimtalk": None, "text": {"format": "mms", "subject": None, "body": "본문", "media": [{"path": "/v1/x"}]}})
         if body["callId"] == "saving":
             return self._json(409, {"error": "녹음을 저장하고 있습니다", "code": "recording_not_ready"})
         if body["callId"] == "none":
@@ -197,21 +201,55 @@ async def test_비동기로_전사를_만들고_읽는다(server: _Server) -> No
 
 def test_메시지_목록은_다음_페이지까지_읽고_단건도_읽는다(server: _Server) -> None:
     messages = KAT(**_options(server)).v3beta.messages
-    found = list(messages.list(status=["failed"], type=["sms", "alimtalk"], created_after="2026-12-28T00:00:00Z", limit=1))
+    found = list(messages.list(status=["failed"], type=["text", "alimtalk"], text_format=["sms"], created_after="2026-12-28T00:00:00Z", limit=1))
     assert [(m.message_id, m.failure_code, m.type) for m in found] == [("MG1", "brand_new", "alimtalk")] * 2
     first, second = (path for path, _ in server.requests)
-    assert first == "/v3/messages?status=failed&type=sms&type=alimtalk&createdAfter=2026-12-28T00%3A00%3A00Z&limit=1"
+    assert first == "/v3/messages?status=failed&type=text&type=alimtalk&textFormat=sms&createdAfter=2026-12-28T00%3A00%3A00Z&limit=1"
     assert second == first + "&cursor=next"
 
     message = messages.get("MG1")
     assert server.requests[2][0] == "/v3/messages/MG1"
-    assert (message.from_, message.delivery_confirmed, message.media[0].path, message.fallback_message_id) == ("+827000000000", None, "/v1/x", "MG2")
+    assert (message.from_, message.delivery_confirmed, message.alimtalk.channel_id, message.alimtalk.template_id, message.text, message.fallback_message_id) == ("+827000000000", None, "ch", None, None, "MG2")
 
 
 async def test_비동기로_메시지를_읽는다(server: _Server) -> None:
     messages = AsyncKAT(**_options(server)).v3beta.messages
     assert [m.message_id async for m in messages.list(limit=1)] == ["MG1", "MG1"]
-    assert (await messages.get("MG1")).body == "본문"
+    assert (await messages.get("MG1")).alimtalk.body == "본문"
+
+
+def test_메시지를_보낸다(server: _Server) -> None:
+    from koreaaitel.v3beta.types import CreateMessagesRequestAlimtalk, CreateMessagesRequestFallback, CreateMessagesRequestText
+
+    messages = KAT(**_options(server)).v3beta.messages
+    text = CreateMessagesRequestText(body="본문", media_urls=["https://example.com/a.jpg"])
+    sent = messages.create(from_="07000000000", to="01000000000", type="text", text=text, idempotency_key="key-1")
+    assert (sent.status, sent.text.format, sent.text.media[0].path, sent.alimtalk) == ("queued", "mms", "/v1/x", None)
+    alimtalk = CreateMessagesRequestAlimtalk(channel_id="ch", template_id="tp", variables={"고객명": "홍길동"})
+    messages.create(from_="07000000000", to="01000000000", type="alimtalk", alimtalk=alimtalk, fallback=CreateMessagesRequestFallback())
+    # 넣지 않은 필드는 보내지 않는다. 서버는 null 을 받지 않는다.
+    number = {"from": "07000000000", "to": "01000000000"}
+    assert server.bodies == [
+        {**number, "type": "text", "text": {"body": "본문", "mediaUrls": ["https://example.com/a.jpg"]}},
+        {**number, "type": "alimtalk", "alimtalk": {"channelId": "ch", "templateId": "tp", "variables": {"고객명": "홍길동"}}, "fallback": {"type": "text"}},
+    ]
+    assert server.requests[0][1]["Idempotency-Key"] == "key-1"
+    assert "Idempotency-Key" not in server.requests[1][1]
+
+
+async def test_메시지_보내기는_5xx_에도_다시_보내지_않는다(server: _Server) -> None:
+    """키 없이 보낸 요청을 다시 보내면 두 번 나갈 수 있다."""
+    from koreaaitel.v3beta.errors import ServiceUnavailableError
+    from koreaaitel.v3beta.types import CreateMessagesRequestText
+
+    server.fail_first = True
+    message: dict[str, Any] = {"from_": "07000000000", "to": "01000000000", "type": "text", "text": CreateMessagesRequestText(body="본문")}
+    with pytest.raises(ServiceUnavailableError):
+        KAT(**_options(server)).v3beta.messages.create(**message)
+    assert len(server.requests) == 1
+    with pytest.raises(ServiceUnavailableError):
+        await AsyncKAT(**_options(server, max_retries=5)).v3beta.messages.create(**message)
+    assert len(server.requests) == 2
 
 
 def test_ID_는_경로_한_칸으로만_보낸다(server: _Server) -> None:

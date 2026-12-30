@@ -37,7 +37,7 @@ class CallV3Recording(BaseModel):
 
     :param enabled: 녹음하도록 설정한 통화인지입니다. 설정 기록이 없는 옛 통화와 아직 시작하지 않은 통화는 `null`입니다. `true`여도 받지 않은 통화처럼 녹음이 없을 수 있습니다. 받을 수 있는지는 `status`로 확인하세요.
     :type enabled: bool
-    :param status: 녹음 상태입니다. 새 값이 추가될 수 있습니다. - `pending`: 통화 중이거나 파일을 저장하는 중 - `completed`: 받을 수 있음 - `null`: 녹음이 없음. 보관 기간이 지나 지워진 녹음도 포함합니다. 통화 목록에서는 끝난 지 15분이 안 된 통화가 녹음이 없어도 `pending`일 수 있습니다. 정확한 상태는 녹음 조회로 확인하세요.
+    :param status: 녹음 상태입니다. 새 값이 추가될 수 있습니다. - `pending`: 통화 중이거나 파일을 저장하는 중 - `completed`: 받을 수 있음 - `null`: 녹음이 없음. 보관 기간이 지나 지워진 녹음도 포함합니다. 통화 목록의 값은 어림값입니다. 정확한 상태는 녹음 조회로 확인하세요. - 끝난 지 15분이 안 된 통화는 녹음이 없어도 `pending`일 수 있습니다. - 드물게 녹음하고 있는 통화가 `null`일 수 있습니다. 파일을 저장하면 `completed`가 됩니다.
     :type status: CallV3RecordingStatus
     """
 
@@ -45,7 +45,7 @@ class CallV3Recording(BaseModel):
         description="녹음하도록 설정한 통화인지입니다. 설정 기록이 없는 옛 통화와 아직 시작하지 않은 통화는 `null`입니다. `true`여도 받지 않은 통화처럼 녹음이 없을 수 있습니다. 받을 수 있는지는 `status`로 확인하세요."
     )
     status: Optional[CallV3RecordingStatus] = Field(
-        description="녹음 상태입니다. 새 값이 추가될 수 있습니다. - `pending`: 통화 중이거나 파일을 저장하는 중 - `completed`: 받을 수 있음 - `null`: 녹음이 없음. 보관 기간이 지나 지워진 녹음도 포함합니다. 통화 목록에서는 끝난 지 15분이 안 된 통화가 녹음이 없어도 `pending`일 수 있습니다. 정확한 상태는 녹음 조회로 확인하세요."
+        description="녹음 상태입니다. 새 값이 추가될 수 있습니다. - `pending`: 통화 중이거나 파일을 저장하는 중 - `completed`: 받을 수 있음 - `null`: 녹음이 없음. 보관 기간이 지나 지워진 녹음도 포함합니다. 통화 목록의 값은 어림값입니다. 정확한 상태는 녹음 조회로 확인하세요. - 끝난 지 15분이 안 된 통화는 녹음이 없어도 `pending`일 수 있습니다. - 드물게 녹음하고 있는 통화가 `null`일 수 있습니다. 파일을 저장하면 `completed`가 됩니다."
     )
 
 

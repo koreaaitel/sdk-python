@@ -4,11 +4,18 @@ from ..services.utils.base_service import BaseService
 from ..types.utils.sentinel import SENTINEL
 from ..types.utils.cast_models import cast_models
 from ..types.utils.base_model import construct_lenient
+from ..types.utils.base_model import build_request_model
 from ..types import (
+    CreateMessagesRequest,
+    CreateMessagesRequestAlimtalk,
+    CreateMessagesRequestFallback,
+    CreateMessagesRequestText,
+    CreateMessagesRequestType,
     ErrorV3,
     MessageDirectionFilter,
     MessageListV3,
     MessageStatusFilter,
+    MessageTextFormatFilter,
     MessageTypeFilter,
     MessageV3,
 )
@@ -38,6 +45,7 @@ class MessagesClient(BaseService):
         super().__init__(*args, **kwargs)
         self._raw_client = self.with_raw_response
         self._list_config: SdkConfig = {}
+        self._create_config: SdkConfig = {}
         self._get_config: SdkConfig = {}
 
     def set_list_config(self, config: SdkConfig):
@@ -48,6 +56,16 @@ class MessagesClient(BaseService):
         :return: The service instance for method chaining.
         """
         self._list_config = config
+        return self
+
+    def set_create_config(self, config: SdkConfig):
+        """
+        Sets method-level configuration for create.
+
+        :param SdkConfig config: Configuration dictionary to override service-level defaults.
+        :return: The service instance for method chaining.
+        """
+        self._create_config = config
         return self
 
     def set_get_config(self, config: SdkConfig):
@@ -78,6 +96,7 @@ class MessagesClient(BaseService):
         number: Optional[List[str]] = SENTINEL,
         status: Optional[List[MessageStatusFilter]] = SENTINEL,
         type: Optional[List[MessageTypeFilter]] = SENTINEL,
+        text_format: Optional[List[MessageTextFormatFilter]] = SENTINEL,
         direction: Optional[MessageDirectionFilter] = SENTINEL,
         created_after: Optional[str] = SENTINEL,
         created_before: Optional[str] = SENTINEL,
@@ -92,7 +111,7 @@ class MessagesClient(BaseService):
 
         **필터**
         - 여러 필터를 함께 쓰면 모두 만족하는 메시지만 조회합니다. 예: `status=failed&direction=outbound`
-        - 같은 필터에 값을 여러 개 넣으면 그중 하나라도 맞는 메시지를 조회합니다. 예: `type=sms&type=lms`
+        - 같은 필터에 값을 여러 개 넣으면 그중 하나라도 맞는 메시지를 조회합니다. 예: `type=text&type=alimtalk`
 
         **다음 페이지**
         - 응답의 `nextCursor` 값을 `cursor`에 넣어 다시 요청하세요. 필터는 그대로 두어야 합니다.
@@ -134,13 +153,18 @@ class MessagesClient(BaseService):
             - `received`: 받은 메시지
 
         type : typing.Optional[typing.Sequence[MessageTypeFilter]]
-            메시지 종류입니다. 값을 여러 개 넣으면 그중 하나라도 맞는 메시지를 조회합니다. 예: `type=sms&type=lms`
+            메시지 종류입니다. 값을 여러 개 넣으면 그중 하나라도 맞는 메시지를 조회합니다. 예: `type=text&type=alimtalk`
+
+            - `text`: 문자
+            - `alimtalk`: 카카오 알림톡
+            - `brand_message`: 카카오 브랜드 메시지
+
+        text_format : typing.Optional[typing.Sequence[MessageTextFormatFilter]]
+            문자의 형식입니다. 넣으면 문자만 조회합니다. 값을 여러 개 넣으면 그중 하나라도 맞는 메시지를 조회합니다. 예: `textFormat=sms&textFormat=lms`
 
             - `sms`: 짧은 문자
             - `lms`: 긴 문자
             - `mms`: 이미지를 넣을 수 있는 문자
-            - `alimtalk`: 카카오 알림톡
-            - `brand_message`: 카카오 브랜드 메시지
 
         direction : typing.Optional[MessageDirectionFilter]
             메시지 방향입니다.
@@ -200,7 +224,10 @@ class MessagesClient(BaseService):
                 "failed"
             ],
             type=[
-                "sms"
+                "text"
+            ],
+            text_format=[
+                "lms"
             ],
             direction="inbound",
             created_after="2026-12-28T00:00:00Z",
@@ -224,6 +251,9 @@ class MessagesClient(BaseService):
         Validator(MessageTypeFilter).is_array().is_optional().is_nullable().validate(
             type, "type"
         )
+        Validator(
+            MessageTextFormatFilter
+        ).is_array().is_optional().is_nullable().validate(text_format, "text_format")
         Validator(MessageDirectionFilter).is_optional().is_nullable().validate(
             direction, "direction"
         )
@@ -252,6 +282,7 @@ class MessagesClient(BaseService):
                     .add_query("number", number)
                     .add_query("status", status)
                     .add_query("type", type)
+                    .add_query("textFormat", text_format)
                     .add_query("direction", direction)
                     .add_query("createdAfter", created_after)
                     .add_query("createdBefore", created_before)
@@ -286,6 +317,177 @@ class MessagesClient(BaseService):
                 cursor = next_cursor
 
         return SyncPager(_paginate(), lambda: self._last_response)
+
+    @cast_models
+    def create(
+        self,
+        *,
+        from_: str,
+        to: str,
+        type: CreateMessagesRequestType,
+        text: Optional[CreateMessagesRequestText] = SENTINEL,
+        alimtalk: Optional[CreateMessagesRequestAlimtalk] = SENTINEL,
+        fallback: Optional[CreateMessagesRequestFallback] = SENTINEL,
+        managed_number: Optional[str] = SENTINEL,
+        idempotency_key: Optional[str] = SENTINEL,
+        request_options: Optional[RequestOptions] = None,
+    ) -> MessageV3:
+        """
+        문자나 카카오 알림톡을 한 사람에게 보냅니다.
+
+        `type`에 종류를 넣고, 같은 이름의 필드에 내용을 넣으세요.
+        - `text`: 문자
+        - `alimtalk`: 카카오 알림톡
+
+        `201`은 보내기로 기록했다는 뜻입니다. 상대가 받았는지는 `GET /v3/messages/{messageId}`로 확인하세요.
+
+        **두 번 보내지 않으려면**
+        - 메시지마다 새 `Idempotency-Key`를 넣으세요. 응답이 없거나 `5xx`면 같은 키로 다시 보내세요.
+        - 키는 24시간 동안 유지됩니다. 그 뒤에 같은 키로 보내면 새 메시지로 보냅니다.
+        - 키 없이 보냈다면 1분쯤 기다린 뒤 메시지 목록에서 보냈는지 확인하세요.
+
+        Parameters
+        ----------
+        from_ : str
+            발신번호입니다. 콘솔에서 승인된 문자 발신번호여야 합니다. 알림톡을 보낼 때도 필요합니다.
+
+            앱에서 문자 보내기를 켠 본인 휴대전화 번호는 승인 없이 쓸 수 있습니다. 이 번호로는 문자만 보낼 수 있고 알림톡은 보낼 수 없습니다.
+
+            `+827012345678`, `07012345678`, `070-1234-5678` 형식을 모두 받습니다.
+
+        to : str
+            수신번호입니다. 국내 번호만 보낼 수 있습니다. 형식은 `from`과 같습니다.
+
+        type : CreateMessagesRequestType
+            보낼 메시지의 종류입니다. 같은 이름의 필드에 내용을 넣으세요.
+
+            - `text`: 문자
+            - `alimtalk`: 카카오 알림톡
+
+        text : typing.Optional[CreateMessagesRequestText]
+            문자의 내용입니다. `type`이 `text`일 때 꼭 넣으세요.
+
+        alimtalk : typing.Optional[CreateMessagesRequestAlimtalk]
+            알림톡의 내용입니다. `type`이 `alimtalk`일 때 꼭 넣으세요. 본문은 템플릿이 정합니다.
+
+        fallback : typing.Optional[CreateMessagesRequestFallback]
+            알림톡이 실패하면 대신 보낼 메시지입니다. 넣지 않으면 대신 보내지 않습니다.
+
+            - `type`이 `alimtalk`일 때만 넣을 수 있습니다.
+            - 대신 보낸 문자는 문자 요금이 나옵니다.
+            - 카카오가 실패라고 알려 준 때만 보냅니다. 결과를 알 수 없으면 두 번 갈 수 있어 보내지 않습니다.
+            - 요청한 뒤에 한도가 차거나 수신거부가 되면 보내지 않습니다.
+
+            대신 보냈는지는 알림톡의 `fallbackMessageId`로 확인하세요.
+
+        managed_number : typing.Optional[str]
+            어느 관리번호의 발송인지 나타내는 번호입니다. `from`과 명의가 다르면 보내지 않습니다.
+
+        idempotency_key : typing.Optional[str]
+            같은 요청이 두 번 처리되지 않게 하는 고유한 값입니다. 요청마다 새 UUID를 만들어 넣으세요.
+
+            응답을 받지 못했거나 `5xx`를 받아 다시 보낼 때는 같은 키를 쓰세요. 키는 24시간 동안 유지됩니다.
+
+            `2xx`를 받은 뒤 실패한 일을 처음부터 다시 할 때는 새 키를 쓰세요. 같은 키로는 처음 응답만 다시 받습니다.
+
+            **같은 키로 다시 보내면**
+            - 본문이 같으면 처음 응답을 그대로 줍니다. 처음 요청이 중간에 끊겼으면 지금 상태를 줄 수도 있습니다.
+            - 처음 요청을 아직 처리하고 있으면 `409 idempotency_in_progress`입니다.
+            - 본문이 다르면 `422 idempotency_key_reused`입니다.
+            - 처음 요청이 `4xx`나 `5xx`로 끝났으면 새 요청으로 처리합니다.
+
+            **형식**
+            - 공백과 큰따옴표가 없는 영문, 숫자, 기호 1~255자입니다.
+            - 값 전체를 큰따옴표로 감싸도 됩니다.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        MessageV3
+            메시지를 보내기로 기록했습니다.
+
+        Examples
+        --------
+        from koreaaitel import KoreaaitelApi
+
+        client = KoreaaitelApi(
+            token="YOUR_TOKEN",
+        )
+        client.messages.create(
+            idempotency_key="\\"00000000-0000-4000-8000-000000000001\\"",
+            from_="+827000000000",
+            to="+821000000000",
+            type="text",
+            text={
+                "body": "예약이 확정되었습니다."
+            },
+        )
+        """
+
+        Validator(str).is_optional().is_nullable().validate(
+            idempotency_key, "idempotency_key"
+        )
+
+        resolved_config = self._get_resolved_config(
+            self._create_config, request_options
+        )
+
+        request_body = build_request_model(
+            CreateMessagesRequest,
+            from_=from_,
+            to=to,
+            type=type,
+            **dict[str, Any](
+                {
+                    k: v
+                    for k, v in {
+                        "text": text,
+                        "alimtalk": alimtalk,
+                        "fallback": fallback,
+                        "managed_number": managed_number,
+                    }.items()
+                    if v is not SENTINEL
+                }
+            ),
+        )
+        Validator(CreateMessagesRequest).validate(request_body, "request_body")
+        serialized_request = (
+            Serializer(
+                f"{self._resolve_base_url(resolved_config) or KoreaaitelApiEnvironment.DEFAULT.url}/v3/messages",
+                [self.get_access_token(resolved_config)],
+                resolved_config,
+            )
+            .add_header("Idempotency-Key", idempotency_key)
+            .add_error(400, ErrorV3)
+            .add_error(401, ErrorV3)
+            .add_error(402, ErrorV3)
+            .add_error(403, ErrorV3)
+            .add_error(404, ErrorV3)
+            .add_error(409, ErrorV3)
+            .add_error(422, ErrorV3)
+            .add_error(429, ErrorV3)
+            .add_error(500, ErrorV3)
+            .add_error(503, ErrorV3)
+            .serialize()
+            .set_method("POST")
+            .set_body(request_body)
+        )
+
+        response, status, _ = self.send_request(serialized_request)
+        return _typing_cast(
+            MessageV3,
+            (
+                None
+                if response in (b"", "")
+                else (
+                    MessageV3.model_validate(response)
+                    if should_validate_response(resolved_config)
+                    else construct_lenient(MessageV3, response)
+                )
+            ),
+        )
 
     @cast_models
     def get(
@@ -377,6 +579,7 @@ class RawMessagesClient:
         number: Optional[List[str]] = SENTINEL,
         status: Optional[List[MessageStatusFilter]] = SENTINEL,
         type: Optional[List[MessageTypeFilter]] = SENTINEL,
+        text_format: Optional[List[MessageTextFormatFilter]] = SENTINEL,
         direction: Optional[MessageDirectionFilter] = SENTINEL,
         created_after: Optional[str] = SENTINEL,
         created_before: Optional[str] = SENTINEL,
@@ -395,6 +598,7 @@ class RawMessagesClient:
                         "number": number,
                         "status": status,
                         "type": type,
+                        "text_format": text_format,
                         "direction": direction,
                         "created_after": created_after,
                         "created_before": created_before,
@@ -407,6 +611,41 @@ class RawMessagesClient:
             request_options=request_options,
         )
         return HttpResponse(data=data, response_source=lambda: data.last_response)
+
+    def create(
+        self,
+        *,
+        from_: str,
+        to: str,
+        type: CreateMessagesRequestType,
+        text: Optional[CreateMessagesRequestText] = SENTINEL,
+        alimtalk: Optional[CreateMessagesRequestAlimtalk] = SENTINEL,
+        fallback: Optional[CreateMessagesRequestFallback] = SENTINEL,
+        managed_number: Optional[str] = SENTINEL,
+        idempotency_key: Optional[str] = SENTINEL,
+        request_options: Optional[RequestOptions] = None,
+    ) -> HttpResponse[MessageV3]:
+        data = MessagesClient.create(
+            self._client,
+            from_=from_,
+            to=to,
+            type=type,
+            **dict[str, Any](
+                {
+                    k: v
+                    for k, v in {
+                        "text": text,
+                        "alimtalk": alimtalk,
+                        "fallback": fallback,
+                        "managed_number": managed_number,
+                        "idempotency_key": idempotency_key,
+                    }.items()
+                    if v is not SENTINEL
+                }
+            ),
+            request_options=request_options,
+        )
+        return HttpResponse(data=data, response=self._client._last_response)
 
     def get(
         self, message_id: str, *, request_options: Optional[RequestOptions] = None
@@ -439,6 +678,7 @@ class AsyncMessagesClient(MessagesClient):
         number: Optional[List[str]] = SENTINEL,
         status: Optional[List[MessageStatusFilter]] = SENTINEL,
         type: Optional[List[MessageTypeFilter]] = SENTINEL,
+        text_format: Optional[List[MessageTextFormatFilter]] = SENTINEL,
         direction: Optional[MessageDirectionFilter] = SENTINEL,
         created_after: Optional[str] = SENTINEL,
         created_before: Optional[str] = SENTINEL,
@@ -453,7 +693,7 @@ class AsyncMessagesClient(MessagesClient):
 
         **필터**
         - 여러 필터를 함께 쓰면 모두 만족하는 메시지만 조회합니다. 예: `status=failed&direction=outbound`
-        - 같은 필터에 값을 여러 개 넣으면 그중 하나라도 맞는 메시지를 조회합니다. 예: `type=sms&type=lms`
+        - 같은 필터에 값을 여러 개 넣으면 그중 하나라도 맞는 메시지를 조회합니다. 예: `type=text&type=alimtalk`
 
         **다음 페이지**
         - 응답의 `nextCursor` 값을 `cursor`에 넣어 다시 요청하세요. 필터는 그대로 두어야 합니다.
@@ -495,13 +735,18 @@ class AsyncMessagesClient(MessagesClient):
             - `received`: 받은 메시지
 
         type : typing.Optional[typing.Sequence[MessageTypeFilter]]
-            메시지 종류입니다. 값을 여러 개 넣으면 그중 하나라도 맞는 메시지를 조회합니다. 예: `type=sms&type=lms`
+            메시지 종류입니다. 값을 여러 개 넣으면 그중 하나라도 맞는 메시지를 조회합니다. 예: `type=text&type=alimtalk`
+
+            - `text`: 문자
+            - `alimtalk`: 카카오 알림톡
+            - `brand_message`: 카카오 브랜드 메시지
+
+        text_format : typing.Optional[typing.Sequence[MessageTextFormatFilter]]
+            문자의 형식입니다. 넣으면 문자만 조회합니다. 값을 여러 개 넣으면 그중 하나라도 맞는 메시지를 조회합니다. 예: `textFormat=sms&textFormat=lms`
 
             - `sms`: 짧은 문자
             - `lms`: 긴 문자
             - `mms`: 이미지를 넣을 수 있는 문자
-            - `alimtalk`: 카카오 알림톡
-            - `brand_message`: 카카오 브랜드 메시지
 
         direction : typing.Optional[MessageDirectionFilter]
             메시지 방향입니다.
@@ -549,6 +794,7 @@ class AsyncMessagesClient(MessagesClient):
                         "number": number,
                         "status": status,
                         "type": type,
+                        "text_format": text_format,
                         "direction": direction,
                         "created_after": created_after,
                         "created_before": created_before,
@@ -566,6 +812,140 @@ class AsyncMessagesClient(MessagesClient):
                 yield page
 
         return AsyncPager(_paginate(), lambda: sync_pager.last_response)
+
+    def create(  # type: ignore[override]
+        self,
+        *,
+        from_: str,
+        to: str,
+        type: CreateMessagesRequestType,
+        text: Optional[CreateMessagesRequestText] = SENTINEL,
+        alimtalk: Optional[CreateMessagesRequestAlimtalk] = SENTINEL,
+        fallback: Optional[CreateMessagesRequestFallback] = SENTINEL,
+        managed_number: Optional[str] = SENTINEL,
+        idempotency_key: Optional[str] = SENTINEL,
+        request_options: Optional[RequestOptions] = None,
+    ) -> Awaitable[MessageV3]:
+        """
+        문자나 카카오 알림톡을 한 사람에게 보냅니다.
+
+        `type`에 종류를 넣고, 같은 이름의 필드에 내용을 넣으세요.
+        - `text`: 문자
+        - `alimtalk`: 카카오 알림톡
+
+        `201`은 보내기로 기록했다는 뜻입니다. 상대가 받았는지는 `GET /v3/messages/{messageId}`로 확인하세요.
+
+        **두 번 보내지 않으려면**
+        - 메시지마다 새 `Idempotency-Key`를 넣으세요. 응답이 없거나 `5xx`면 같은 키로 다시 보내세요.
+        - 키는 24시간 동안 유지됩니다. 그 뒤에 같은 키로 보내면 새 메시지로 보냅니다.
+        - 키 없이 보냈다면 1분쯤 기다린 뒤 메시지 목록에서 보냈는지 확인하세요.
+
+        Parameters
+        ----------
+        from_ : str
+            발신번호입니다. 콘솔에서 승인된 문자 발신번호여야 합니다. 알림톡을 보낼 때도 필요합니다.
+
+            앱에서 문자 보내기를 켠 본인 휴대전화 번호는 승인 없이 쓸 수 있습니다. 이 번호로는 문자만 보낼 수 있고 알림톡은 보낼 수 없습니다.
+
+            `+827012345678`, `07012345678`, `070-1234-5678` 형식을 모두 받습니다.
+
+        to : str
+            수신번호입니다. 국내 번호만 보낼 수 있습니다. 형식은 `from`과 같습니다.
+
+        type : CreateMessagesRequestType
+            보낼 메시지의 종류입니다. 같은 이름의 필드에 내용을 넣으세요.
+
+            - `text`: 문자
+            - `alimtalk`: 카카오 알림톡
+
+        text : typing.Optional[CreateMessagesRequestText]
+            문자의 내용입니다. `type`이 `text`일 때 꼭 넣으세요.
+
+        alimtalk : typing.Optional[CreateMessagesRequestAlimtalk]
+            알림톡의 내용입니다. `type`이 `alimtalk`일 때 꼭 넣으세요. 본문은 템플릿이 정합니다.
+
+        fallback : typing.Optional[CreateMessagesRequestFallback]
+            알림톡이 실패하면 대신 보낼 메시지입니다. 넣지 않으면 대신 보내지 않습니다.
+
+            - `type`이 `alimtalk`일 때만 넣을 수 있습니다.
+            - 대신 보낸 문자는 문자 요금이 나옵니다.
+            - 카카오가 실패라고 알려 준 때만 보냅니다. 결과를 알 수 없으면 두 번 갈 수 있어 보내지 않습니다.
+            - 요청한 뒤에 한도가 차거나 수신거부가 되면 보내지 않습니다.
+
+            대신 보냈는지는 알림톡의 `fallbackMessageId`로 확인하세요.
+
+        managed_number : typing.Optional[str]
+            어느 관리번호의 발송인지 나타내는 번호입니다. `from`과 명의가 다르면 보내지 않습니다.
+
+        idempotency_key : typing.Optional[str]
+            같은 요청이 두 번 처리되지 않게 하는 고유한 값입니다. 요청마다 새 UUID를 만들어 넣으세요.
+
+            응답을 받지 못했거나 `5xx`를 받아 다시 보낼 때는 같은 키를 쓰세요. 키는 24시간 동안 유지됩니다.
+
+            `2xx`를 받은 뒤 실패한 일을 처음부터 다시 할 때는 새 키를 쓰세요. 같은 키로는 처음 응답만 다시 받습니다.
+
+            **같은 키로 다시 보내면**
+            - 본문이 같으면 처음 응답을 그대로 줍니다. 처음 요청이 중간에 끊겼으면 지금 상태를 줄 수도 있습니다.
+            - 처음 요청을 아직 처리하고 있으면 `409 idempotency_in_progress`입니다.
+            - 본문이 다르면 `422 idempotency_key_reused`입니다.
+            - 처음 요청이 `4xx`나 `5xx`로 끝났으면 새 요청으로 처리합니다.
+
+            **형식**
+            - 공백과 큰따옴표가 없는 영문, 숫자, 기호 1~255자입니다.
+            - 값 전체를 큰따옴표로 감싸도 됩니다.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        MessageV3
+            메시지를 보내기로 기록했습니다.
+
+        Examples
+        --------
+        import asyncio
+
+        from koreaaitel import AsyncKoreaaitelApi
+
+        client = AsyncKoreaaitelApi(
+            token="YOUR_TOKEN",
+        )
+
+
+        async def main() -> None:
+            await client.messages.create(
+                idempotency_key="\\"00000000-0000-4000-8000-000000000001\\"",
+                from_="+827000000000",
+                to="+821000000000",
+                type="text",
+                text={
+                    "body": "예약이 확정되었습니다."
+                },
+            )
+
+
+        asyncio.run(main())
+        """
+        return to_async(super().create)(
+            from_=from_,
+            to=to,
+            type=type,
+            **dict[str, Any](
+                {
+                    k: v
+                    for k, v in {
+                        "text": text,
+                        "alimtalk": alimtalk,
+                        "fallback": fallback,
+                        "managed_number": managed_number,
+                        "idempotency_key": idempotency_key,
+                    }.items()
+                    if v is not SENTINEL
+                }
+            ),
+            request_options=request_options,
+        )
 
     def get(  # type: ignore[override]
         self, message_id: str, *, request_options: Optional[RequestOptions] = None
@@ -625,6 +1005,7 @@ class AsyncRawMessagesClient:
         number: Optional[List[str]] = SENTINEL,
         status: Optional[List[MessageStatusFilter]] = SENTINEL,
         type: Optional[List[MessageTypeFilter]] = SENTINEL,
+        text_format: Optional[List[MessageTextFormatFilter]] = SENTINEL,
         direction: Optional[MessageDirectionFilter] = SENTINEL,
         created_after: Optional[str] = SENTINEL,
         created_before: Optional[str] = SENTINEL,
@@ -643,6 +1024,7 @@ class AsyncRawMessagesClient:
                         "number": number,
                         "status": status,
                         "type": type,
+                        "text_format": text_format,
                         "direction": direction,
                         "created_after": created_after,
                         "created_before": created_before,
@@ -655,6 +1037,41 @@ class AsyncRawMessagesClient:
             request_options=request_options,
         )
         return HttpResponse(data=data, response_source=lambda: data.last_response)
+
+    async def create(
+        self,
+        *,
+        from_: str,
+        to: str,
+        type: CreateMessagesRequestType,
+        text: Optional[CreateMessagesRequestText] = SENTINEL,
+        alimtalk: Optional[CreateMessagesRequestAlimtalk] = SENTINEL,
+        fallback: Optional[CreateMessagesRequestFallback] = SENTINEL,
+        managed_number: Optional[str] = SENTINEL,
+        idempotency_key: Optional[str] = SENTINEL,
+        request_options: Optional[RequestOptions] = None,
+    ) -> HttpResponse[MessageV3]:
+        data = await AsyncMessagesClient.create(
+            self._client,
+            from_=from_,
+            to=to,
+            type=type,
+            **dict[str, Any](
+                {
+                    k: v
+                    for k, v in {
+                        "text": text,
+                        "alimtalk": alimtalk,
+                        "fallback": fallback,
+                        "managed_number": managed_number,
+                        "idempotency_key": idempotency_key,
+                    }.items()
+                    if v is not SENTINEL
+                }
+            ),
+            request_options=request_options,
+        )
+        return HttpResponse(data=data, response=self._client._last_response)
 
     async def get(
         self, message_id: str, *, request_options: Optional[RequestOptions] = None

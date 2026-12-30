@@ -46,15 +46,32 @@ if typing.TYPE_CHECKING:
     from .message_list_v3 import MessageListV3 as MessageListV3
     from .message_status_filter import MessageStatusFilter as MessageStatusFilter
     from .message_type_filter import MessageTypeFilter as MessageTypeFilter
+    from .message_text_format_filter import (
+        MessageTextFormatFilter as MessageTextFormatFilter,
+    )
     from .message_direction_filter import (
         MessageDirectionFilter as MessageDirectionFilter,
+    )
+    from .create_messages_request import (
+        CreateMessagesRequest as CreateMessagesRequest,
+        CreateMessagesRequestType as CreateMessagesRequestType,
+        CreateMessagesRequestText as CreateMessagesRequestText,
+        CreateMessagesRequestAlimtalk as CreateMessagesRequestAlimtalk,
+        CreateMessagesRequestFallback as CreateMessagesRequestFallback,
+        CreateMessagesRequestTextFormat as CreateMessagesRequestTextFormat,
+        CreateMessagesRequestFallbackType as CreateMessagesRequestFallbackType,
+        CreateMessagesRequestFallbackText as CreateMessagesRequestFallbackText,
     )
     from .message_v3 import (
         MessageV3 as MessageV3,
         MessageV3Status as MessageV3Status,
         MessageV3Type as MessageV3Type,
         MessageV3Direction as MessageV3Direction,
-        MessageV3MediaItem as MessageV3MediaItem,
+        MessageV3Text as MessageV3Text,
+        MessageV3Alimtalk as MessageV3Alimtalk,
+        MessageV3BrandMessage as MessageV3BrandMessage,
+        MessageV3TextFormat as MessageV3TextFormat,
+        MessageV3TextMediaItem as MessageV3TextMediaItem,
     )
     from .recording_v3 import (
         RecordingV3 as RecordingV3,
@@ -125,12 +142,25 @@ _MODEL_TO_MODULE = {
     "MessageListV3": "message_list_v3",
     "MessageStatusFilter": "message_status_filter",
     "MessageTypeFilter": "message_type_filter",
+    "MessageTextFormatFilter": "message_text_format_filter",
     "MessageDirectionFilter": "message_direction_filter",
+    "CreateMessagesRequest": "create_messages_request",
+    "CreateMessagesRequestType": "create_messages_request",
+    "CreateMessagesRequestText": "create_messages_request",
+    "CreateMessagesRequestAlimtalk": "create_messages_request",
+    "CreateMessagesRequestFallback": "create_messages_request",
+    "CreateMessagesRequestTextFormat": "create_messages_request",
+    "CreateMessagesRequestFallbackType": "create_messages_request",
+    "CreateMessagesRequestFallbackText": "create_messages_request",
     "MessageV3": "message_v3",
     "MessageV3Status": "message_v3",
     "MessageV3Type": "message_v3",
     "MessageV3Direction": "message_v3",
-    "MessageV3MediaItem": "message_v3",
+    "MessageV3Text": "message_v3",
+    "MessageV3Alimtalk": "message_v3",
+    "MessageV3BrandMessage": "message_v3",
+    "MessageV3TextFormat": "message_v3",
+    "MessageV3TextMediaItem": "message_v3",
     "RecordingV3": "recording_v3",
     "RecordingV3Status": "recording_v3",
     "CallV3": "call_v3",
@@ -163,8 +193,14 @@ _REBUILD_NAMES = frozenset(
         "TranscriptDetailV3",
         "TranscriptDetailV3SegmentsItem",
         "MessageListV3",
+        "CreateMessagesRequest",
+        "CreateMessagesRequestText",
+        "CreateMessagesRequestAlimtalk",
+        "CreateMessagesRequestFallback",
         "MessageV3",
-        "MessageV3MediaItem",
+        "MessageV3Text",
+        "MessageV3Alimtalk",
+        "MessageV3BrandMessage",
         "RecordingV3",
         "CallV3",
         "CallV3Recording",

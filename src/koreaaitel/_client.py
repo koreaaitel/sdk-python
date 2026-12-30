@@ -31,6 +31,10 @@ if TYPE_CHECKING:
 
 
 
+# 멱등 키 없이 보낸 POST 를 다시 보내면 메시지가 두 번 나갈 수 있다. v3beta 는 POST 를 자동으로 다시 보내지 않는다.
+_V3_RETRIED_METHODS = ["GET", "PUT", "DELETE"]
+
+
 class KAT(SyncAPIClient):
     """KAT Voice API의 동기 클라이언트.
 
@@ -113,7 +117,7 @@ class KAT(SyncAPIClient):
                 token=self._api_key,
                 base_url=self._base_url,
                 timeout=self._timeout.read,
-                retry={"attempts": self._max_retries},
+                retry={"attempts": self._max_retries, "http_methods_to_retry": _V3_RETRIED_METHODS},
                 headers={"User-Agent": self._build_headers()["User-Agent"]},
                 httpx_client=self._client,
             )
@@ -270,7 +274,7 @@ class AsyncKAT(AsyncAPIClient):
                 token=self._api_key,
                 base_url=self._base_url,
                 timeout=self._timeout.read,
-                retry={"attempts": self._max_retries},
+                retry={"attempts": self._max_retries, "http_methods_to_retry": _V3_RETRIED_METHODS},
                 headers={"User-Agent": self._build_headers()["User-Agent"]},
             )
         return self._v3beta
