@@ -30,21 +30,25 @@ CallDetailV3AnsweredBy = typing.Union[
     typing.Literal["human", "machine", "unknown"], typing.Any
 ]
 
+CallDetailV3RecordingStatus = typing.Union[
+    typing.Literal["pending", "completed"], typing.Any
+]
+
 
 class CallDetailV3Recording(BaseModel):
-    """녹음 정보입니다.
+    """녹음 정보입니다. 파일은 `GET /v3/recordings/{callId}/content`로 받습니다.
 
-    :param enabled: 녹음하도록 설정한 통화인지입니다. 설정 기록이 없는 옛 통화와 아직 시작하지 않은 통화는 `null`입니다. `true`여도 녹음 파일이 없을 수 있습니다. 파일이 있는지는 `path`로 확인하세요.
+    :param enabled: 녹음하도록 설정한 통화인지입니다. 설정 기록이 없는 옛 통화와 아직 시작하지 않은 통화는 `null`입니다. `true`여도 받지 않은 통화처럼 녹음이 없을 수 있습니다. 받을 수 있는지는 `status`로 확인하세요.
     :type enabled: bool
-    :param path: 녹음 파일을 받을 수 있는 경로입니다. 파일이 없으면 `null`입니다. API 주소(`https://api.koreaaitel.com`) 뒤에 붙이고, 같은 인증 정보로 요청하세요.
-    :type path: str
+    :param status: 녹음 상태입니다. 새 값이 추가될 수 있습니다. - `pending`: 통화 중이거나 파일을 저장하는 중 - `completed`: 받을 수 있음 - `null`: 녹음이 없음. 보관 기간이 지나 지워진 녹음도 포함합니다. 통화 목록에서는 끝난 지 15분이 안 된 통화가 녹음이 없어도 `pending`일 수 있습니다. 정확한 상태는 녹음 조회로 확인하세요.
+    :type status: CallDetailV3RecordingStatus
     """
 
     enabled: Optional[bool] = Field(
-        description="녹음하도록 설정한 통화인지입니다. 설정 기록이 없는 옛 통화와 아직 시작하지 않은 통화는 `null`입니다. `true`여도 녹음 파일이 없을 수 있습니다. 파일이 있는지는 `path`로 확인하세요."
+        description="녹음하도록 설정한 통화인지입니다. 설정 기록이 없는 옛 통화와 아직 시작하지 않은 통화는 `null`입니다. `true`여도 받지 않은 통화처럼 녹음이 없을 수 있습니다. 받을 수 있는지는 `status`로 확인하세요."
     )
-    path: Optional[str] = Field(
-        description="녹음 파일을 받을 수 있는 경로입니다. 파일이 없으면 `null`입니다. API 주소(`https://api.koreaaitel.com`) 뒤에 붙이고, 같은 인증 정보로 요청하세요."
+    status: Optional[CallDetailV3RecordingStatus] = Field(
+        description="녹음 상태입니다. 새 값이 추가될 수 있습니다. - `pending`: 통화 중이거나 파일을 저장하는 중 - `completed`: 받을 수 있음 - `null`: 녹음이 없음. 보관 기간이 지나 지워진 녹음도 포함합니다. 통화 목록에서는 끝난 지 15분이 안 된 통화가 녹음이 없어도 `pending`일 수 있습니다. 정확한 상태는 녹음 조회로 확인하세요."
     )
 
 
@@ -274,7 +278,7 @@ class CallDetailV3(BaseModel):
 
     :param call_id: 통화 ID입니다.
     :type call_id: str
-    :param status: 통화 상태입니다. 끝난 이유는 `hangup.cause`에 더 자세히 있습니다. 새 값이 추가될 수 있습니다. **진행 중** - `queued`: 발신을 기다리는 중 - `ringing`: 연결하는 중. 상대 전화가 실제로 울렸다는 뜻은 아닙니다. - `in_progress`: 통화 중 **끝남** - `completed`: 통화한 뒤 끝남. 통화 중에 웹훅 오류로 끊긴 통화도 포함합니다. - `no_answer`: 받지 않음 - `busy`: 상대가 통화 중. 받은 통화에서는 동시통화 한도를 넘은 경우도 포함합니다. - `rejected`: 거절함 - `canceled`: 받기 전에 건 쪽이 끊음 - `failed`: 연결하지 못함 **발신자가 먼저 걸어야 하는 통화**(목록에는 나오지 않습니다) - `awaiting_caller`: 발신자가 접속번호로 걸어 오기를 기다리는 중 - `expired`: 정해진 시각까지 걸어 오지 않아 끝남
+    :param status: 통화 상태입니다. 끝난 이유는 `hangup.cause`에 더 자세히 있습니다. 새 값이 추가될 수 있습니다. 한번 끝난 상태는 바뀌지 않습니다. **진행 중** - `queued`: 발신을 기다리는 중 - `ringing`: 연결하는 중. 상대 전화가 실제로 울렸다는 뜻은 아닙니다. - `in_progress`: 통화 중 **끝남** - `completed`: 통화한 뒤 끝남. 통화 중에 웹훅 오류로 끊긴 통화도 포함합니다. - `no_answer`: 받지 않음 - `busy`: 상대가 통화 중. 받은 통화에서는 동시통화 한도를 넘은 경우도 포함합니다. - `rejected`: 거절함 - `canceled`: 받기 전에 건 쪽이 끊음 - `failed`: 연결하지 못함 **발신자가 먼저 걸어야 하는 통화** 아래 상태는 통화 하나를 조회할 때만 나옵니다. 시작하지 못해 `failed`가 된 통화도 같습니다. 발신자가 걸어 와 통화를 시작하면 같은 `callId`로 목록에도 나옵니다. - `awaiting_caller`: 발신자가 접속번호로 걸어 오기를 기다리는 중 - `expired`: 정해진 시각까지 걸어 오지 않아 끝남
     :type status: CallDetailV3Status
     :param direction: 통화 방향입니다. - `inbound`: 받은 통화 - `outbound`: 건 통화
     :type direction: CallDetailV3Direction
@@ -302,7 +306,7 @@ class CallDetailV3(BaseModel):
     :type parent_call_id: str
     :param batch_id: 통화 배치로 건 통화면 배치의 ID입니다. 아니면 `null`입니다.
     :type batch_id: str
-    :param recording: 녹음 정보입니다.
+    :param recording: 녹음 정보입니다. 파일은 `GET /v3/recordings/{callId}/content`로 받습니다.
     :type recording: CallDetailV3Recording
     :param hangup: 통화가 어떻게 끝났는지입니다. 진행 중이거나 기록이 없으면 `null`입니다.
     :type hangup: CallDetailV3Hangup
@@ -322,7 +326,7 @@ class CallDetailV3(BaseModel):
         description="통화 ID입니다.",
     )
     status: CallDetailV3Status = Field(
-        description="통화 상태입니다. 끝난 이유는 `hangup.cause`에 더 자세히 있습니다. 새 값이 추가될 수 있습니다. **진행 중** - `queued`: 발신을 기다리는 중 - `ringing`: 연결하는 중. 상대 전화가 실제로 울렸다는 뜻은 아닙니다. - `in_progress`: 통화 중 **끝남** - `completed`: 통화한 뒤 끝남. 통화 중에 웹훅 오류로 끊긴 통화도 포함합니다. - `no_answer`: 받지 않음 - `busy`: 상대가 통화 중. 받은 통화에서는 동시통화 한도를 넘은 경우도 포함합니다. - `rejected`: 거절함 - `canceled`: 받기 전에 건 쪽이 끊음 - `failed`: 연결하지 못함 **발신자가 먼저 걸어야 하는 통화**(목록에는 나오지 않습니다) - `awaiting_caller`: 발신자가 접속번호로 걸어 오기를 기다리는 중 - `expired`: 정해진 시각까지 걸어 오지 않아 끝남"
+        description="통화 상태입니다. 끝난 이유는 `hangup.cause`에 더 자세히 있습니다. 새 값이 추가될 수 있습니다. 한번 끝난 상태는 바뀌지 않습니다. **진행 중** - `queued`: 발신을 기다리는 중 - `ringing`: 연결하는 중. 상대 전화가 실제로 울렸다는 뜻은 아닙니다. - `in_progress`: 통화 중 **끝남** - `completed`: 통화한 뒤 끝남. 통화 중에 웹훅 오류로 끊긴 통화도 포함합니다. - `no_answer`: 받지 않음 - `busy`: 상대가 통화 중. 받은 통화에서는 동시통화 한도를 넘은 경우도 포함합니다. - `rejected`: 거절함 - `canceled`: 받기 전에 건 쪽이 끊음 - `failed`: 연결하지 못함 **발신자가 먼저 걸어야 하는 통화** 아래 상태는 통화 하나를 조회할 때만 나옵니다. 시작하지 못해 `failed`가 된 통화도 같습니다. 발신자가 걸어 와 통화를 시작하면 같은 `callId`로 목록에도 나옵니다. - `awaiting_caller`: 발신자가 접속번호로 걸어 오기를 기다리는 중 - `expired`: 정해진 시각까지 걸어 오지 않아 끝남"
     )
     direction: CallDetailV3Direction = Field(
         description="통화 방향입니다. - `inbound`: 받은 통화 - `outbound`: 건 통화"
@@ -385,7 +389,9 @@ class CallDetailV3(BaseModel):
         serialization_alias="batchId",
         description="통화 배치로 건 통화면 배치의 ID입니다. 아니면 `null`입니다.",
     )
-    recording: CallDetailV3Recording = Field(description="녹음 정보입니다.")
+    recording: CallDetailV3Recording = Field(
+        description="녹음 정보입니다. 파일은 `GET /v3/recordings/{callId}/content`로 받습니다."
+    )
     hangup: Optional[CallDetailV3Hangup] = Field(
         description="통화가 어떻게 끝났는지입니다. 진행 중이거나 기록이 없으면 `null`입니다."
     )

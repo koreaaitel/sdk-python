@@ -27,6 +27,7 @@ if typing.TYPE_CHECKING:
         CallDetailV3Transfer as CallDetailV3Transfer,
         CallDetailV3CallerAccess as CallDetailV3CallerAccess,
         CallDetailV3TransfersItem as CallDetailV3TransfersItem,
+        CallDetailV3RecordingStatus as CallDetailV3RecordingStatus,
         CallDetailV3HangupSource as CallDetailV3HangupSource,
         CallDetailV3TransferStatus as CallDetailV3TransferStatus,
     )
@@ -55,6 +56,10 @@ if typing.TYPE_CHECKING:
         MessageV3Direction as MessageV3Direction,
         MessageV3MediaItem as MessageV3MediaItem,
     )
+    from .recording_v3 import (
+        RecordingV3 as RecordingV3,
+        RecordingV3Status as RecordingV3Status,
+    )
     from .call_v3 import (
         CallV3 as CallV3,
         CallV3Status as CallV3Status,
@@ -63,6 +68,7 @@ if typing.TYPE_CHECKING:
         CallV3Recording as CallV3Recording,
         CallV3Hangup as CallV3Hangup,
         CallV3Transfer as CallV3Transfer,
+        CallV3RecordingStatus as CallV3RecordingStatus,
         CallV3HangupSource as CallV3HangupSource,
         CallV3TransferStatus as CallV3TransferStatus,
     )
@@ -107,6 +113,7 @@ _MODEL_TO_MODULE = {
     "CallDetailV3Transfer": "call_detail_v3",
     "CallDetailV3CallerAccess": "call_detail_v3",
     "CallDetailV3TransfersItem": "call_detail_v3",
+    "CallDetailV3RecordingStatus": "call_detail_v3",
     "CallDetailV3HangupSource": "call_detail_v3",
     "CallDetailV3TransferStatus": "call_detail_v3",
     "CreateTranscriptsRequest": "create_transcripts_request",
@@ -124,6 +131,8 @@ _MODEL_TO_MODULE = {
     "MessageV3Type": "message_v3",
     "MessageV3Direction": "message_v3",
     "MessageV3MediaItem": "message_v3",
+    "RecordingV3": "recording_v3",
+    "RecordingV3Status": "recording_v3",
     "CallV3": "call_v3",
     "CallV3Status": "call_v3",
     "CallV3Direction": "call_v3",
@@ -131,6 +140,7 @@ _MODEL_TO_MODULE = {
     "CallV3Recording": "call_v3",
     "CallV3Hangup": "call_v3",
     "CallV3Transfer": "call_v3",
+    "CallV3RecordingStatus": "call_v3",
     "CallV3HangupSource": "call_v3",
     "CallV3TransferStatus": "call_v3",
     "ErrorV3": "error_v3",
@@ -155,6 +165,7 @@ _REBUILD_NAMES = frozenset(
         "MessageListV3",
         "MessageV3",
         "MessageV3MediaItem",
+        "RecordingV3",
         "CallV3",
         "CallV3Recording",
         "CallV3Hangup",
