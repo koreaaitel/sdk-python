@@ -41,6 +41,7 @@ class PhoneNumber(BaseModel):
         status_callback: 수신(inbound) 통화 상태 통지 URL.
         status_callback_events: 구독할 상태 이벤트(공백 구분).
         dictionary_id: 이 번호의 통화 전사에 적용할 받아쓰기 사전 id.
+        fax_enabled: 이 번호로 팩스도 받는지.
         created_at: 등록 시각.
     """
 
@@ -65,6 +66,7 @@ class PhoneNumber(BaseModel):
     status_callback: Optional[str] = None
     status_callback_events: Optional[str] = None
     dictionary_id: Optional[str] = None
+    fax_enabled: Optional[bool] = None
     created_at: Optional[datetime] = None
 
 

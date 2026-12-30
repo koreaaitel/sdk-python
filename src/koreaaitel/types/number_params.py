@@ -78,5 +78,8 @@ class NumberUpdateParams(TypedDict, total=False):
     status_callback_events: Annotated[Optional[str], PropertyInfo(alias="statusCallbackEvents")]
     """구독할 상태 이벤트(공백 구분)."""
 
+    fax_enabled: Annotated[bool, PropertyInfo(alias="faxEnabled")]
+    """이 번호로 팩스도 받을지. 070·지역번호·대표번호를 agent·callflow·webhook·stream 으로 받을 때 동작한다."""
+
     dictionary_id: Annotated[Optional[str], PropertyInfo(alias="dictionaryId")]
     """이 번호의 통화 전사에 적용할 받아쓰기 사전 id."""

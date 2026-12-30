@@ -523,6 +523,35 @@ for msg in client.messages.list().auto_paging_iter():
 msg = client.messages.get("MG0123456789abcdef")
 ```
 
+### 팩스 (Faxes)
+
+유료 요금제에서 PDF 를 국내 팩스 번호로 보냅니다. 상대가 받은 장마다 38원(부가세 포함)이고, 받기는 무료입니다.
+
+```python
+with open("estimate.pdf", "rb") as f:
+    document = client.faxes.upload_document(file=f.read(), filename="estimate.pdf")
+
+fax = client.faxes.send(
+    from_="07012345678",
+    to="0212345678",
+    document_id=document.document_id,
+    idempotency_key="order-1024",  # 같은 값으로 다시 부르면 두 번 보내지 않습니다
+)
+print(fax.fax_id, fax.status)  # queued
+
+# 결과 확인. 웹훅(fax.sent·fax.failed)으로도 받습니다
+fax = client.faxes.get(fax.fax_id)
+print(fax.status, fax.pages)
+
+# 받은 팩스를 모두 돌며 PDF 저장
+for received in client.faxes.iter(direction="inbound"):
+    if received.status == "received":
+        with open(f"{received.fax_id}.pdf", "wb") as f:
+            f.write(client.faxes.download(received.fax_id).data)
+```
+
+쓰던 번호로 팩스를 받으려면 `client.numbers.update("07012345678", fax_enabled=True)` 로 켭니다. 자세한 내용은 [팩스 문서](https://koreaaitel.com/docs/fax)에 있습니다.
+
 ### 카카오 알림톡 (Kakao)
 
 알림톡은 **검수된 템플릿**으로만 나갑니다. 본문을 요청으로 쓰는 게 아니라, 승인된 템플릿에 변수를 채워 보냅니다.
