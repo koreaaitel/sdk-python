@@ -17,7 +17,7 @@ CALL: dict[str, Any] = {
     "callId": "CA1", "status": "brand_new", "direction": "outbound", "from": "+827000000000", "to": "+821000000000",
     "presentedFrom": None, "forwardedFrom": None, "callerIdRestricted": None, "startedAt": "2026-12-28T08:28:33.000Z",
     "answeredAt": None, "endedAt": None, "durationSeconds": None, "answeredBy": None, "parentCallId": None, "batchId": None,
-    "recording": {"enabled": None, "path": None}, "hangup": None, "transfer": None, "futureField": 1,
+    "recording": {"enabled": True, "status": "completed"}, "hangup": None, "transfer": None, "futureField": 1,
 }
 
 
@@ -25,7 +25,7 @@ TRANSCRIPT = {"callId": "CA1", "status": "pending", "failureCode": None, "comple
 SEGMENT = {"speaker": "speaker_0", "startSeconds": 0.42, "endSeconds": 2.11, "text": "안녕하세요"}
 MESSAGE = {
     "messageId": "MG1", "status": "failed", "failureCode": "brand_new", "deliveryConfirmed": None, "type": "alimtalk", "direction": "outbound",
-    "from": "+827000000000", "to": "+821000000000", "subject": None, "body": "본문", "media": [{"path": "/v1/x"}], "fallbackOfMessageId": None,
+    "from": "+827000000000", "to": "+821000000000", "subject": None, "body": "본문", "media": [{"path": "/v1/x"}], "fallbackMessageId": "MG2", "fallbackOfMessageId": None,
     "createdAt": "2026-12-28T08:28:33.000Z", "updatedAt": "2026-12-28T08:28:38.000Z", "futureField": 1,
 }
 
@@ -34,12 +34,23 @@ class _Server(ThreadingHTTPServer):
     requests: list[tuple[str, dict[str, str]]]
     bodies: list[Any]
     fail_first: bool
+    storage: str
 
 
 class _Handler(BaseHTTPRequestHandler):
     server: _Server
 
     def log_message(self, *_: Any) -> None: ...
+
+    def _recording(self) -> None:
+        if not self.path.endswith("/content"):
+            return self._json(200, {"callId": "CA1", "status": "completed"})
+        if "saving" in self.path:
+            return self._json(409, {"error": "녹음을 저장하고 있습니다", "code": "recording_not_ready"})
+        self.send_response(302)
+        self.send_header("Location", self.server.storage)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
 
     def do_GET(self) -> None:
         self.server.requests.append((self.path, dict(self.headers)))
@@ -48,6 +59,8 @@ class _Handler(BaseHTTPRequestHandler):
             return self._json(503, {"error": "잠시 뒤", "code": "temporarily_unavailable"})
         if self.path.startswith("/v3/calls/"):
             return self._json(404, {"error": "통화를 찾을 수 없습니다", "code": "call_not_found"})
+        if self.path.startswith("/v3/recordings/"):
+            return self._recording()
         if self.path.startswith("/v3/transcripts/"):
             return self._json(200, {**TRANSCRIPT, "status": "completed", "completedAt": "2026-12-28T08:31:02.000Z", "segments": [SEGMENT]})
         if self.path.startswith("/v3/messages/"):
@@ -192,7 +205,7 @@ def test_메시지_목록은_다음_페이지까지_읽고_단건도_읽는다(s
 
     message = messages.get("MG1")
     assert server.requests[2][0] == "/v3/messages/MG1"
-    assert (message.from_, message.delivery_confirmed, message.media[0].path) == ("+827000000000", None, "/v1/x")
+    assert (message.from_, message.delivery_confirmed, message.media[0].path, message.fallback_message_id) == ("+827000000000", None, "/v1/x", "MG2")
 
 
 async def test_비동기로_메시지를_읽는다(server: _Server) -> None:
@@ -203,12 +216,67 @@ async def test_비동기로_메시지를_읽는다(server: _Server) -> None:
 
 def test_ID_는_경로_한_칸으로만_보낸다(server: _Server) -> None:
     v3 = KAT(**_options(server)).v3beta
-    for get, name in ((v3.messages.get, "messages"), (v3.transcripts.get, "transcripts")):
+    for get, name in ((v3.messages.get, "messages"), (v3.transcripts.get, "transcripts"), (v3.recordings.get, "recordings")):
         get("../../v1/x?y=1")
         assert server.requests[-1][0] == f"/v3/{name}/..%2F..%2Fv1%2Fx%3Fy%3D1"
     sent = len(server.requests)
-    for get in (v3.calls.get, v3.messages.get, v3.transcripts.get):
+    for get in (v3.calls.get, v3.messages.get, v3.transcripts.get, v3.recordings.get, lambda i: list(v3.recordings.download(i))):
         for value in ("", ".", ".."):
             with pytest.raises(ValueError):
                 get(value)
     assert len(server.requests) == sent
+
+
+WAV = b"RIFF" + bytes(range(256)) * 1000
+
+
+class _StorageHandler(BaseHTTPRequestHandler):
+    server: _Server
+
+    def log_message(self, *_: Any) -> None: ...
+
+    def do_GET(self) -> None:
+        self.server.requests.append((self.path, dict(self.headers)))
+        self.send_response(200)
+        self.send_header("Content-Type", "audio/wav")
+        self.send_header("Content-Length", str(len(WAV)))
+        self.end_headers()
+        self.wfile.write(WAV)
+
+
+@pytest.fixture
+def storage(server: _Server) -> Iterator[_Server]:
+    """녹음 파일을 주는 서버. API 서버와 주소가 달라 API 키를 받으면 안 된다."""
+    files = _Server(("127.0.0.1", 0), _StorageHandler)
+    files.requests = []
+    server.storage = f"http://127.0.0.1:{files.server_port}/CA1.wav?signature=x"
+    threading.Thread(target=files.serve_forever, daemon=True).start()
+    yield files
+    files.shutdown()
+    files.server_close()
+
+
+def test_녹음_상태를_읽고_파일을_받는다(server: _Server, storage: _Server) -> None:
+    recordings = KAT(**_options(server)).v3beta.recordings
+    assert recordings.get("CA1").status == "completed"
+    assert b"".join(recordings.download("CA1")) == WAV
+    assert [path for path, _ in server.requests] == ["/v3/recordings/CA1", "/v3/recordings/CA1/content"]
+    ((path, headers),) = storage.requests
+    assert path == "/CA1.wav?signature=x"
+    assert "authorization" not in {name.lower() for name in headers}
+
+
+async def test_비동기로_녹음을_받는다(server: _Server, storage: _Server) -> None:
+    recordings = AsyncKAT(**_options(server)).v3beta.recordings
+    assert (await recordings.get("CA1")).status == "completed"
+    assert b"".join([chunk async for chunk in recordings.download("CA1")]) == WAV
+    assert "authorization" not in {name.lower() for name in storage.requests[0][1]}
+
+
+def test_저장_중인_녹음은_상태별_클래스와_code_를_주고_다시_보내지_않는다(server: _Server) -> None:
+    from koreaaitel.v3beta.errors import ConflictError
+
+    with pytest.raises(ConflictError) as raised:
+        list(KAT(**_options(server)).v3beta.recordings.download("saving"))
+    assert raised.value.body.code == "recording_not_ready"
+    assert len(server.requests) == 1

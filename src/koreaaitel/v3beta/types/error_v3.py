@@ -28,7 +28,7 @@ class ErrorV3Data(BaseModel):
 
     :param error: 사람이 읽는 오류 설명입니다. 문구는 바뀔 수 있으니 코드에서 비교하지 마세요.
     :type error: str
-    :param code: 오류의 종류입니다. 코드에서 오류를 구분할 때는 이 값을 쓰세요.
+    :param code: 오류의 종류입니다. 코드에서 오류를 구분할 때는 이 값을 쓰세요. 새 값이 추가될 수 있습니다. 모르는 값이면 HTTP 상태 코드로 처리하세요.
     :type code: str
     :param errors: 틀린 값의 목록입니다. `code`가 `invalid_input`일 때만 있습니다., defaults to None
     :type errors: List[ErrorV3ErrorsItem], optional
@@ -38,7 +38,7 @@ class ErrorV3Data(BaseModel):
         description="사람이 읽는 오류 설명입니다. 문구는 바뀔 수 있으니 코드에서 비교하지 마세요."
     )
     code: str = Field(
-        description="오류의 종류입니다. 코드에서 오류를 구분할 때는 이 값을 쓰세요."
+        description="오류의 종류입니다. 코드에서 오류를 구분할 때는 이 값을 쓰세요. 새 값이 추가될 수 있습니다. 모르는 값이면 HTTP 상태 코드로 처리하세요."
     )
     errors: Optional[List[ErrorV3ErrorsItem]] = Field(
         default=None,
@@ -52,7 +52,7 @@ class ErrorV3(BaseError):
 
     :param error: 사람이 읽는 오류 설명입니다. 문구는 바뀔 수 있으니 코드에서 비교하지 마세요.
     :type error: str
-    :param code: 오류의 종류입니다. 코드에서 오류를 구분할 때는 이 값을 쓰세요.
+    :param code: 오류의 종류입니다. 코드에서 오류를 구분할 때는 이 값을 쓰세요. 새 값이 추가될 수 있습니다. 모르는 값이면 HTTP 상태 코드로 처리하세요.
     :type code: str
     :param errors: 틀린 값의 목록입니다. `code`가 `invalid_input`일 때만 있습니다., defaults to None
     :type errors: List[ErrorV3ErrorsItem], optional
