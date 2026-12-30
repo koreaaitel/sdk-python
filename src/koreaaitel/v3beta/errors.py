@@ -34,6 +34,18 @@ class UnauthorizedError(ApiError):
         )
 
 
+class PaymentRequiredError(ApiError):
+    """Raised on HTTP 402 responses."""
+
+    def __init__(self, body: Any = None, headers: Optional[Mapping[str, str]] = None):
+        super().__init__(
+            status=402,
+            status_code=402,
+            headers=headers,
+            body=body,
+        )
+
+
 class ForbiddenError(ApiError):
     """Raised on HTTP 403 responses."""
 
@@ -121,6 +133,7 @@ class ServiceUnavailableError(ApiError):
 _STATUS_TO_ERROR: Dict[int, Type[ApiError]] = {
     400: BadRequestError,
     401: UnauthorizedError,
+    402: PaymentRequiredError,
     403: ForbiddenError,
     404: NotFoundError,
     409: ConflictError,
