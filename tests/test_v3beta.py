@@ -76,6 +76,11 @@ class _Handler(BaseHTTPRequestHandler):
             if self.server.fail_first:
                 return self._json(503, {"error": "잠시 뒤", "code": "temporarily_unavailable"})
             return self._json(201, {**MESSAGE, "type": "text", "status": "queued", "alimtalk": None, "text": {"format": "mms", "subject": None, "body": "본문", "media": [{"path": "/v1/x"}]}})
+        if self.path == "/v3/calls":
+            if self.server.fail_first:
+                self.server.fail_first = False
+                return self._json(503, {"error": "잠시 뒤", "code": "temporarily_unavailable"})
+            return self._json(201, {**CALL, "status": "queued", "failureCode": None, "callerAccess": None, "metadata": body.get("metadata"), "transfers": []})
         if body["callId"] == "saving":
             return self._json(409, {"error": "녹음을 저장하고 있습니다", "code": "recording_not_ready"})
         if body["callId"] == "none":
@@ -250,6 +255,86 @@ async def test_메시지_보내기는_5xx_에도_다시_보내지_않는다(serv
     with pytest.raises(ServiceUnavailableError):
         await AsyncKAT(**_options(server, max_retries=5)).v3beta.messages.create(**message)
     assert len(server.requests) == 2
+
+
+NUMBERS = {"from": "+827000000000", "to": "+821000000000"}
+VOICEML = {"type": "voiceml", "voiceml": {"url": "https://example.com/voiceml"}}
+
+
+def test_전화를_건다(server: _Server) -> None:
+    from koreaaitel.v3beta.types import (
+        CreateCallsRequestHandler,
+        CreateCallsRequestHandlerAgent,
+        CreateCallsRequestHandlerVoiceml,
+        CreateCallsRequestStatusCallback,
+    )
+
+    calls = KAT(**_options(server)).v3beta.calls
+    number = {"from_": NUMBERS["from"], "to": NUMBERS["to"]}
+    agent = CreateCallsRequestHandlerAgent(agent_id="ag", instruction="확인", variables={"customerName": "홍길동", "party_size": 4, "vip": True})
+    made = calls.create(
+        **number, handler=CreateCallsRequestHandler(type="agent", agent=agent), ring_timeout_seconds=45, max_duration_seconds=600, send_digits="ww1#",
+        record=False, metadata={"orderId": "A-1", "order_id": "B-2"}, status_callback=CreateCallsRequestStatusCallback(url="https://example.com/s", events=["completed"]),
+        idempotency_key="key-1",
+    )
+    assert (made.call_id, made.status, made.failure_code, made.metadata) == ("CA1", "queued", None, {"orderId": "A-1", "order_id": "B-2"})
+    calls.create(**number, handler=CreateCallsRequestHandler(type="voiceml", voiceml=CreateCallsRequestHandlerVoiceml(url=VOICEML["voiceml"]["url"])))
+    # 이름은 그대로, 넣지 않은 필드는 보내지 않는다. 서버는 모르는 이름과 null 을 받지 않는다.
+    assert server.bodies == [
+        {
+            **NUMBERS, "handler": {"type": "agent", "agent": {"agentId": "ag", "instruction": "확인", "variables": {"customerName": "홍길동", "party_size": 4, "vip": True}}},
+            "ringTimeoutSeconds": 45, "maxDurationSeconds": 600, "sendDigits": "ww1#", "record": False, "metadata": {"orderId": "A-1", "order_id": "B-2"},
+            "statusCallback": {"url": "https://example.com/s", "events": ["completed"]},
+        },
+        {**NUMBERS, "handler": VOICEML},
+    ]
+    assert server.requests[0][1]["Idempotency-Key"] == "key-1"
+    assert "Idempotency-Key" not in server.requests[1][1]
+
+
+async def test_전화_걸기는_멱등_키가_있을_때만_다시_보낸다(server: _Server) -> None:
+    """키 없이 다시 보내면 전화가 두 번 갈 수 있다."""
+    from koreaaitel.v3beta.errors import ServiceUnavailableError
+
+    call: dict[str, Any] = {"from_": NUMBERS["from"], "to": NUMBERS["to"], "handler": VOICEML}
+    server.fail_first = True
+    with pytest.raises(ServiceUnavailableError):
+        KAT(**_options(server)).v3beta.calls.create(**call)
+    assert len(server.requests) == 1
+    server.fail_first = True
+    with pytest.raises(ServiceUnavailableError):
+        await AsyncKAT(**_options(server)).v3beta.calls.create(**call)
+    assert len(server.requests) == 2
+
+    server.fail_first = True
+    assert KAT(**_options(server)).v3beta.calls.create(**call, idempotency_key="key-1").call_id == "CA1"
+    assert [headers.get("Idempotency-Key") for _, headers in server.requests] == [None, None, "key-1", "key-1"]
+
+
+def test_전화_걸기는_응답이_끊기면_키가_없을_때_다시_보내지_않는다() -> None:
+    sent: list[str | None] = []
+
+    def drop(request: httpx.Request) -> httpx.Response:
+        sent.append(request.headers.get("idempotency-key"))
+        raise httpx.ReadError("dropped", request=request)
+
+    client = KAT(api_key="sk", account_id="AC1", http_client=httpx.Client(transport=httpx.MockTransport(drop)))
+    with pytest.raises(Exception):
+        client.v3beta.calls.create(from_=NUMBERS["from"], to=NUMBERS["to"], handler=VOICEML)
+    assert sent == [None]
+    with pytest.raises(Exception):
+        client.v3beta.calls.create(from_=NUMBERS["from"], to=NUMBERS["to"], handler=VOICEML, idempotency_key="key-1")
+    assert set(sent[1:]) == {"key-1"} and len(sent) > 2
+
+
+def test_시각은_datetime_이고_조회_조건은_문자열도_받는다(server: _Server) -> None:
+    import datetime as dt
+
+    calls = KAT(**_options(server)).v3beta.calls
+    found = next(iter(calls.list(started_after="2026-12-28T00:00:00Z", limit=1)))
+    assert found.started_at == dt.datetime(2026, 12, 28, 8, 28, 33, tzinfo=dt.timezone.utc)
+    next(iter(calls.list(started_after=dt.datetime(2026, 12, 28, tzinfo=dt.timezone.utc), limit=1)))
+    assert [path for path, _ in server.requests] == ["/v3/calls?startedAfter=2026-12-28T00%3A00%3A00Z&limit=1"] * 2
 
 
 def test_ID_는_경로_한_칸으로만_보낸다(server: _Server) -> None:

@@ -5,14 +5,38 @@ from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from typing import Generator, Optional, Tuple
 from time import sleep
+from urllib.parse import unquote, urlsplit
 from .base_handler import BaseHandler
 from ...transport.request import Request
 from ...transport.response import Response
 from ...transport.api_error import ApiConnectionError, ApiError, ApiTimeoutError
 from ...transport.request_error import RequestError
 
-# A request that got no response may still have reached the server, so only these are sent again.
-_SAFE_TO_RESEND = {"GET", "HEAD", "OPTIONS", "PUT", "DELETE"}
+# Statuses that say the server never ran the request, so even a write can be sent again.
+_NOT_RUN_STATUSES = {408, 429}
+_WRITE_METHODS = {"POST", "PATCH"}
+# What requests, urllib3 and httpx raise when the connection was never opened.
+_NOT_CONNECTED_ERRORS = {
+    "ConnectTimeout",
+    "ConnectTimeoutError",
+    "NewConnectionError",
+    "NameResolutionError",
+    "ConnectError",
+}
+
+
+def _target(url: str) -> Tuple[str, str, int, str]:
+    """
+    Where a URL sends a request, ignoring the spelling differences between HTTP libraries.
+    """
+    parts = urlsplit(url)
+    default_port = 443 if parts.scheme == "https" else 80
+    return (
+        parts.scheme,
+        parts.hostname or "",
+        parts.port or default_port,
+        unquote(parts.path) or "/",
+    )
 
 
 class RetryHandler(BaseHandler):
@@ -42,8 +66,7 @@ class RetryHandler(BaseHandler):
         self._jitter_in_milliseconds = 50
         self._status_codes_to_retry = None
         self._http_methods_to_retry = {
-            m.upper()
-            for m in ["GET", "POST", "PUT", "DELETE", "PATCH", "HEAD", "OPTIONS"]
+            m.upper() for m in ["GET", "PUT", "DELETE", "HEAD", "OPTIONS"]
         }
 
     def handle(
@@ -98,6 +121,8 @@ class RetryHandler(BaseHandler):
         try:
             retry_config = (request.config or {}).get("retry") or {}
             max_attempts = retry_config.get("attempts", self._max_attempts - 1)
+            # A dropped stream is not resumed either when retries are off.
+            request.retries_off = max_attempts <= 0
             headers = dict(request.headers or {})
             try_count = 0
             delivered = False
@@ -248,8 +273,10 @@ class RetryHandler(BaseHandler):
         Determine whether the request should be retried based on status code and HTTP method.
         By default, retries all 5xx server errors and specific 4xx client errors (408 Timeout, 429 Rate Limit).
         Per-request retry config overrides SDK defaults for status codes and HTTP methods.
-        A request that got no response (timeout or connection failure) is retried only when its
-        method is retryable and safe to send again.
+        A method listed for retries, and a POST or PATCH carrying the idempotency key header its
+        operation declares, is retried on every retryable status and whenever no response arrives.
+        Any other POST or PATCH is retried only when the server cannot have run it, and any other
+        method not at all.
 
         :param Optional[ApiError] error: The error from the previous handler.
         :param Request request: The request being retried.
@@ -261,9 +288,6 @@ class RetryHandler(BaseHandler):
 
         retry_config = (request.config or {}).get("retry") or {}
 
-        # Check if HTTP method is retryable. Evaluated BEFORE the status gate so the transport
-        # cases below can reuse it: a non-idempotent request must not be replayed just because it
-        # failed at the transport level rather than with a status.
         request_http_methods = retry_config.get("http_methods_to_retry")
         if request_http_methods is not None:
             should_retry_method = request.method.upper() in {
@@ -271,9 +295,15 @@ class RetryHandler(BaseHandler):
             }
         else:
             should_retry_method = request.method.upper() in self._http_methods_to_retry
+        is_write = request.method.upper() in _WRITE_METHODS
+        should_retry_method = should_retry_method or (
+            is_write and self._has_idempotency_key(request)
+        )
 
         if isinstance(error, (ApiTimeoutError, ApiConnectionError)):
-            return should_retry_method and request.method.upper() in _SAFE_TO_RESEND
+            return should_retry_method or (
+                is_write and self._never_connected(error, request)
+            )
 
         if error.status is None:
             return False
@@ -290,4 +320,57 @@ class RetryHandler(BaseHandler):
                 error.status >= 500 or error.status == 408 or error.status == 429
             )
 
-        return should_retry_status and should_retry_method
+        # A redirect was the server's answer to the request, so a later 408 or 429 does not show it never ran.
+        not_run = error.status in _NOT_RUN_STATUSES and not getattr(
+            error, "redirected", False
+        )
+        return should_retry_status and (should_retry_method or (is_write and not_run))
+
+    @staticmethod
+    def _has_idempotency_key(request: Request) -> bool:
+        """
+        Whether the request carries a value for one of the headers under which the server
+        deduplicates its operation.
+
+        :param Request request: The request being retried.
+        :return: True if an idempotency key is being sent.
+        :rtype: bool
+        """
+        key_headers = {name.lower() for name in request.idempotency_key_headers}
+        return any(
+            name.lower() in key_headers and value
+            for name, value in (request.headers or {}).items()
+        )
+
+    @staticmethod
+    def _never_connected(error: ApiError, request: Request) -> bool:
+        """
+        Whether the connection was never opened, so nothing was sent.
+
+        :param ApiError error: The transport error.
+        :param Request request: The request being retried.
+        :return: True if the server cannot have received the request.
+        :rtype: bool
+        """
+        cause = getattr(error, "cause", None)
+        # A failure on anything but the request that was sent follows a redirect, so the request did arrive.
+        # A DPoP call follows no redirect; there the other request is its token request, sent first.
+        redirectable = "dispatch" not in vars(request)
+        for item in (cause, getattr(cause, "__cause__", None)) if redirectable else ():
+            try:
+                sent = getattr(item, "request", None)
+            except RuntimeError:  # httpx raises it when no request is attached
+                continue
+            if sent is not None and (
+                sent.method != request.method.upper()
+                or _target(str(sent.url)) != _target(request.url)
+            ):
+                return False
+        args = getattr(cause, "args", None)
+        # requests raises its own error over urllib3's, or over that of a caller's httpx client.
+        underlying = (
+            cause,
+            getattr(cause, "__cause__", None),
+            getattr(args[0], "reason", None) if args else None,
+        )
+        return any(type(item).__name__ in _NOT_CONNECTED_ERRORS for item in underlying)

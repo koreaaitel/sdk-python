@@ -1,3 +1,4 @@
+import datetime as dt
 from typing import Any, Optional, cast as _typing_cast, Generator, List, Union
 from ..services.utils.validator import Validator
 from ..services.utils.base_service import BaseService
@@ -98,8 +99,8 @@ class MessagesClient(BaseService):
         type: Optional[List[MessageTypeFilter]] = SENTINEL,
         text_format: Optional[List[MessageTextFormatFilter]] = SENTINEL,
         direction: Optional[MessageDirectionFilter] = SENTINEL,
-        created_after: Optional[str] = SENTINEL,
-        created_before: Optional[str] = SENTINEL,
+        created_after: Optional[dt.datetime] = SENTINEL,
+        created_before: Optional[dt.datetime] = SENTINEL,
         limit: Optional[int] = SENTINEL,
         cursor: Optional[str] = SENTINEL,
         request_options: Optional[RequestOptions] = None,
@@ -257,10 +258,10 @@ class MessagesClient(BaseService):
         Validator(MessageDirectionFilter).is_optional().is_nullable().validate(
             direction, "direction"
         )
-        Validator(str).is_optional().is_nullable().validate(
+        Validator(dt.datetime).is_optional().is_nullable().validate(
             created_after, "created_after"
         )
-        Validator(str).is_optional().is_nullable().validate(
+        Validator(dt.datetime).is_optional().is_nullable().validate(
             created_before, "created_before"
         )
         Validator(int).is_optional().is_nullable().validate(limit, "limit")
@@ -298,10 +299,14 @@ class MessagesClient(BaseService):
                     .set_method("GET")
                 )
                 response, _response_status, _ = self.send_request(serialized_request)
-                parsed_response = (
-                    MessageListV3.model_validate(response)
-                    if should_validate_response(resolved_config)
-                    else construct_lenient(MessageListV3, response)
+                parsed_response = self._parse_response(
+                    serialized_request,
+                    response,
+                    lambda response: (
+                        MessageListV3.model_validate(response)
+                        if should_validate_response(resolved_config)
+                        else construct_lenient(MessageListV3, response)
+                    ),
                 )
                 current_page = parsed_response.data
 
@@ -472,20 +477,21 @@ class MessagesClient(BaseService):
             .add_error(503, ErrorV3)
             .serialize()
             .set_method("POST")
+            .set_idempotency_key_headers(["Idempotency-Key"])
             .set_body(request_body)
         )
 
         response, status, _ = self.send_request(serialized_request)
         return _typing_cast(
             MessageV3,
-            (
-                None
-                if response in (b"", "")
-                else (
+            self._parse_response(
+                serialized_request,
+                response,
+                lambda response: (
                     MessageV3.model_validate(response)
                     if should_validate_response(resolved_config)
                     else construct_lenient(MessageV3, response)
-                )
+                ),
             ),
         )
 
@@ -546,14 +552,14 @@ class MessagesClient(BaseService):
         response, status, _ = self.send_request(serialized_request)
         return _typing_cast(
             MessageV3,
-            (
-                None
-                if response in (b"", "")
-                else (
+            self._parse_response(
+                serialized_request,
+                response,
+                lambda response: (
                     MessageV3.model_validate(response)
                     if should_validate_response(resolved_config)
                     else construct_lenient(MessageV3, response)
-                )
+                ),
             ),
         )
 
@@ -581,8 +587,8 @@ class RawMessagesClient:
         type: Optional[List[MessageTypeFilter]] = SENTINEL,
         text_format: Optional[List[MessageTextFormatFilter]] = SENTINEL,
         direction: Optional[MessageDirectionFilter] = SENTINEL,
-        created_after: Optional[str] = SENTINEL,
-        created_before: Optional[str] = SENTINEL,
+        created_after: Optional[dt.datetime] = SENTINEL,
+        created_before: Optional[dt.datetime] = SENTINEL,
         limit: Optional[int] = SENTINEL,
         cursor: Optional[str] = SENTINEL,
         request_options: Optional[RequestOptions] = None,
@@ -680,8 +686,8 @@ class AsyncMessagesClient(MessagesClient):
         type: Optional[List[MessageTypeFilter]] = SENTINEL,
         text_format: Optional[List[MessageTextFormatFilter]] = SENTINEL,
         direction: Optional[MessageDirectionFilter] = SENTINEL,
-        created_after: Optional[str] = SENTINEL,
-        created_before: Optional[str] = SENTINEL,
+        created_after: Optional[dt.datetime] = SENTINEL,
+        created_before: Optional[dt.datetime] = SENTINEL,
         limit: Optional[int] = SENTINEL,
         cursor: Optional[str] = SENTINEL,
         request_options: Optional[RequestOptions] = None,
@@ -1007,8 +1013,8 @@ class AsyncRawMessagesClient:
         type: Optional[List[MessageTypeFilter]] = SENTINEL,
         text_format: Optional[List[MessageTextFormatFilter]] = SENTINEL,
         direction: Optional[MessageDirectionFilter] = SENTINEL,
-        created_after: Optional[str] = SENTINEL,
-        created_before: Optional[str] = SENTINEL,
+        created_after: Optional[dt.datetime] = SENTINEL,
+        created_before: Optional[dt.datetime] = SENTINEL,
         limit: Optional[int] = SENTINEL,
         cursor: Optional[str] = SENTINEL,
         request_options: Optional[RequestOptions] = None,

@@ -73,7 +73,7 @@ class RecordingsClient(BaseService):
 
         통화가 끝난 뒤 녹음이 없으면 `404 recording_not_found`로 바뀝니다. 그때는 더 조회하지 마세요.
 
-        녹음 파일은 최대 90일 동안 보관합니다. 계정에서 보관 기간을 줄였으면 더 일찍 지워집니다.
+        녹음 파일은 90일 동안 보관합니다. 콘솔에서 보관 기간을 12개월로 늘리거나 더 짧게 줄일 수 있습니다.
 
         Parameters
         ----------
@@ -125,14 +125,14 @@ class RecordingsClient(BaseService):
         response, status, _ = self.send_request(serialized_request)
         return _typing_cast(
             RecordingV3,
-            (
-                None
-                if response in (b"", "")
-                else (
+            self._parse_response(
+                serialized_request,
+                response,
+                lambda response: (
                     RecordingV3.model_validate(response)
                     if should_validate_response(resolved_config)
                     else construct_lenient(RecordingV3, response)
-                )
+                ),
             ),
         )
 
@@ -261,7 +261,7 @@ class AsyncRecordingsClient(RecordingsClient):
 
         통화가 끝난 뒤 녹음이 없으면 `404 recording_not_found`로 바뀝니다. 그때는 더 조회하지 마세요.
 
-        녹음 파일은 최대 90일 동안 보관합니다. 계정에서 보관 기간을 줄였으면 더 일찍 지워집니다.
+        녹음 파일은 90일 동안 보관합니다. 콘솔에서 보관 기간을 12개월로 늘리거나 더 짧게 줄일 수 있습니다.
 
         Parameters
         ----------

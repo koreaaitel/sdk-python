@@ -31,6 +31,10 @@ class AccessTokenAuth(BaseHeader):
     """
 
     _token_prefix = "Bearer"
+    #: The environment supplied the token.
+    from_environment = False
+    #: Another sign-in passed in code ranks above it.
+    replaced = False
 
     def __init__(self, token_value: Optional[Union[str, Callable[[], str]]]):
         """
@@ -47,6 +51,18 @@ class AccessTokenAuth(BaseHeader):
         :param value: The new token value, or a callable returning it.
         """
         self.token_value = value
+
+    def unless_replaced(self) -> "AccessTokenAuth":
+        """
+        The header for an operation that also takes the sign-in that replaces this token.
+        """
+        return AccessTokenAuth(None) if self.replaced else self
+
+    def only_from_code(self) -> "AccessTokenAuth":
+        """
+        The header for an operation that declares no bearer auth.
+        """
+        return AccessTokenAuth(None) if self.from_environment else self
 
     def _resolve_token(self) -> Optional[str]:
         """

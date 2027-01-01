@@ -1,5 +1,6 @@
 from .response import Response
 from typing import Any, Mapping, MutableMapping, Optional
+from urllib3.exceptions import ReadTimeoutError
 
 
 class ApiError(Exception):
@@ -119,3 +120,13 @@ class ApiConnectionError(ApiError):
         """
         self.cause = cause
         super().__init__(message=message)
+
+
+def connection_failure(url: str, error: Exception) -> ApiError:
+    """
+    The SDK error for a ``requests`` connection error. ``requests`` reports a read that times out part
+    way through a body as one, and that is a timeout.
+    """
+    if any(isinstance(item, ReadTimeoutError) for item in error.args):
+        return ApiTimeoutError(f"Request timed out: {error}", cause=error)
+    return ApiConnectionError(f"Connection to {url} failed: {error}", cause=error)

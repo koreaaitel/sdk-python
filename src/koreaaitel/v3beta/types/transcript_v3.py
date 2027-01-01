@@ -4,6 +4,7 @@ from pydantic import Field
 from typing import Optional
 from typing import Any
 from typing import Union
+import datetime as dt
 from .utils.base_model import BaseModel
 
 TranscriptV3Status = typing.Union[
@@ -21,7 +22,7 @@ class TranscriptV3(BaseModel):
     :param failure_code: 전사하지 못한 이유입니다. `status`가 `failed`가 아니면 `null`입니다. 새 값이 추가될 수 있습니다. - `transcription_failed`: 처리하다 실패했습니다. 다시 요청해 보고, `409 retry_limit_exceeded`를 받으면 지원팀에 문의하세요. - `no_audio`: 녹음 파일에 소리가 없습니다. 다시 요청해도 결과가 같습니다. - `no_recording`: 녹음이 없습니다. 다시 요청해도 결과가 같습니다. - `trial_ai_limit_reached`: 무료 AI 제공량을 모두 썼습니다. 유료 플랜으로 바꾼 뒤 다시 요청하세요.
     :type failure_code: str
     :param completed_at: 전사가 끝난 시각입니다. `status`가 `completed`가 아니면 `null`입니다.
-    :type completed_at: str
+    :type completed_at: dt.datetime
     """
 
     call_id: str = Field(
@@ -37,7 +38,7 @@ class TranscriptV3(BaseModel):
         serialization_alias="failureCode",
         description="전사하지 못한 이유입니다. `status`가 `failed`가 아니면 `null`입니다. 새 값이 추가될 수 있습니다. - `transcription_failed`: 처리하다 실패했습니다. 다시 요청해 보고, `409 retry_limit_exceeded`를 받으면 지원팀에 문의하세요. - `no_audio`: 녹음 파일에 소리가 없습니다. 다시 요청해도 결과가 같습니다. - `no_recording`: 녹음이 없습니다. 다시 요청해도 결과가 같습니다. - `trial_ai_limit_reached`: 무료 AI 제공량을 모두 썼습니다. 유료 플랜으로 바꾼 뒤 다시 요청하세요.",
     )
-    completed_at: Optional[str] = Field(
+    completed_at: Optional[dt.datetime] = Field(
         validation_alias="completedAt",
         serialization_alias="completedAt",
         description="전사가 끝난 시각입니다. `status`가 `completed`가 아니면 `null`입니다.",

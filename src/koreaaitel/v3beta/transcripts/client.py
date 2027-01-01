@@ -154,36 +154,35 @@ class TranscriptsClient(BaseService):
             .add_error(503, ErrorV3)
             .serialize()
             .set_method("POST")
+            .set_idempotency_key_headers(["Idempotency-Key"])
             .set_body(request_body)
         )
 
         response, status, _ = self.send_request(serialized_request)
-        if status in {200, 201} and response in (b"", ""):
-            return _typing_cast(Union[TranscriptV3, TranscriptV3], None)
         if status == 200:
             return _typing_cast(
                 Union[TranscriptV3, TranscriptV3],
-                (
-                    None
-                    if response in (b"", "")
-                    else (
+                self._parse_response(
+                    serialized_request,
+                    response,
+                    lambda response: (
                         TranscriptV3.model_validate(response)
                         if should_validate_response(resolved_config)
                         else construct_lenient(TranscriptV3, response)
-                    )
+                    ),
                 ),
             )
         if status == 201:
             return _typing_cast(
                 Union[TranscriptV3, TranscriptV3],
-                (
-                    None
-                    if response in (b"", "")
-                    else (
+                self._parse_response(
+                    serialized_request,
+                    response,
+                    lambda response: (
                         TranscriptV3.model_validate(response)
                         if should_validate_response(resolved_config)
                         else construct_lenient(TranscriptV3, response)
-                    )
+                    ),
                 ),
             )
         raise ApiError("Error on deserializing the response.", status, response)
@@ -250,14 +249,14 @@ class TranscriptsClient(BaseService):
         response, status, _ = self.send_request(serialized_request)
         return _typing_cast(
             TranscriptDetailV3,
-            (
-                None
-                if response in (b"", "")
-                else (
+            self._parse_response(
+                serialized_request,
+                response,
+                lambda response: (
                     TranscriptDetailV3.model_validate(response)
                     if should_validate_response(resolved_config)
                     else construct_lenient(TranscriptDetailV3, response)
-                )
+                ),
             ),
         )
 

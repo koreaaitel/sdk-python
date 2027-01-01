@@ -4,6 +4,7 @@ from pydantic import Field
 from typing import Optional
 from typing import Any
 from typing import Union
+import datetime as dt
 from .utils.base_model import BaseModel
 
 CallV3Status = typing.Union[
@@ -155,11 +156,11 @@ class CallV3(BaseModel):
     :param caller_id_restricted: 발신자가 번호를 숨기고 걸었는지입니다. `true`면 숨긴 통화입니다. 건 통화와 2026-09-29 이전에 받은 통화는 `null`입니다.
     :type caller_id_restricted: bool
     :param started_at: 통화 기록이 만들어진 시각입니다. 벨이 울린 시각과 다를 수 있습니다.
-    :type started_at: str
+    :type started_at: dt.datetime
     :param answered_at: 전화를 받은 시각입니다. 받지 않았으면 `null`입니다. 받았어도 기록이 없어 `null`인 통화가 있습니다. 이 값이 있거나 `status`가 `completed`면 받은 통화입니다.
-    :type answered_at: str
+    :type answered_at: dt.datetime
     :param ended_at: 통화가 끝난 시각입니다. 진행 중이면 `null`입니다. 발신자가 먼저 걸어야 하는 통화는 시작하지 못하고 끝나도 `null`입니다. 끝났는지는 `status`로 판단하세요.
-    :type ended_at: str
+    :type ended_at: dt.datetime
     :param duration_seconds: 통화 시간(초)입니다. 진행 중이면 `null`이고, 받지 않은 통화도 `null`일 수 있습니다. 받은 통화인지는 이 값이 아니라 `status`와 `answeredAt`으로 판단하세요.
     :type duration_seconds: int
     :param answered_by: 사람이 받았는지 자동응답기가 받았는지입니다. 새 값이 추가될 수 있습니다. - `human`: 사람 - `machine`: 자동응답기나 음성사서함 - `unknown`: 판단하지 못함 - `null`: 자동응답 감지를 켜지 않았거나 감지 결과가 없는 통화
@@ -210,17 +211,17 @@ class CallV3(BaseModel):
         serialization_alias="callerIdRestricted",
         description="발신자가 번호를 숨기고 걸었는지입니다. `true`면 숨긴 통화입니다. 건 통화와 2026-09-29 이전에 받은 통화는 `null`입니다.",
     )
-    started_at: str = Field(
+    started_at: dt.datetime = Field(
         validation_alias="startedAt",
         serialization_alias="startedAt",
         description="통화 기록이 만들어진 시각입니다. 벨이 울린 시각과 다를 수 있습니다.",
     )
-    answered_at: Optional[str] = Field(
+    answered_at: Optional[dt.datetime] = Field(
         validation_alias="answeredAt",
         serialization_alias="answeredAt",
         description="전화를 받은 시각입니다. 받지 않았으면 `null`입니다. 받았어도 기록이 없어 `null`인 통화가 있습니다. 이 값이 있거나 `status`가 `completed`면 받은 통화입니다.",
     )
-    ended_at: Optional[str] = Field(
+    ended_at: Optional[dt.datetime] = Field(
         validation_alias="endedAt",
         serialization_alias="endedAt",
         description="통화가 끝난 시각입니다. 진행 중이면 `null`입니다. 발신자가 먼저 걸어야 하는 통화는 시작하지 못하고 끝나도 `null`입니다. 끝났는지는 `status`로 판단하세요.",

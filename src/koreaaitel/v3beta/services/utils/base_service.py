@@ -1,5 +1,6 @@
 import logging
 import copy
+import json
 import requests
 from typing import (
     Any,
@@ -20,6 +21,9 @@ from .default_headers import DefaultHeaders, DefaultHeadersKeys
 
 from ...net.headers.base_header import BaseHeader
 
+from pydantic import ValidationError
+from ...core.parse_error import ParsingError
+from ...net.transport.api_error import ApiError
 from ...net.transport.request import Request
 from ...net.request_chain.request_chain import RequestChain
 from ...net.request_chain.handlers.http_handler import HttpHandler
@@ -324,6 +328,14 @@ class BaseService:
             resolved = cast(
                 "SdkConfig", BaseService._deep_merge(resolved, request_config)
             )
+            # A reconnect setting given for this call applies even when retries are off.
+            turns_retries_off = (request_config.get("retry") or {}).get("attempts") == 0
+            if not turns_retries_off and (
+                request_config.get("max_stream_reconnection_attempts") is not None
+                or request_config.get("stream_reconnection_enabled")
+                or request_config.get("stream_reconnection")
+            ):
+                cast(Dict[str, Any], resolved)["call_sets_reconnection"] = True
 
         return resolved
 
@@ -337,6 +349,8 @@ class BaseService:
         """
         response = self._request_handler.send(request)
         self._last_response = response
+        # Kept on the request too, which belongs to this call alone: `_last_response` is shared.
+        request.response = response
         # `media_type`, not the raw header: the generated success branch compares this against the
         # exact media type the spec declared, so a `; charset=utf-8` suffix used to make a response
         # miss its own branch (FSDK-1571). The verbatim header is still on `response.headers`.
@@ -345,6 +359,50 @@ class BaseService:
             response.status,
             response.media_type,
         )
+
+    def _parse_response(
+        self,
+        request: Request,
+        body: Any,
+        parse: Callable[[Any], Any],
+        optional: bool = False,
+    ) -> Any:
+        """
+        Builds a method's return value from the body of a successful JSON response.
+
+        :param Request request: The request the response answers.
+        :param body: The body ``send_request`` returned.
+        :param parse: Builds the return value from the decoded body.
+        :param bool optional: Whether an empty or ``null`` body means ``None``.
+        :raises ApiError: When the body is empty or is not JSON.
+        :raises ParsingError: When the body does not match the declared type.
+        """
+        # None when `send_request` has been replaced, which leaves only the body it returned.
+        response = request.response
+        status_code = None if response is None else response.status
+        headers = None if response is None else dict(response.headers)
+        # The transport has already decoded a body served as JSON, and left it as bytes if it could not.
+        if response is not None and (
+            "json" not in response.media_type or isinstance(body, bytes)
+        ):
+            # Read the bytes: `requests` decodes `text/*` without a charset as ISO-8859-1.
+            content = response.raw.content
+            if optional and not content.strip():
+                return None
+            try:
+                body = json.loads(content)
+            except ValueError:
+                raise ApiError(
+                    status_code=status_code, headers=headers, body=response.raw.text
+                )
+        if optional and body in (None, b""):
+            return None
+        try:
+            return parse(body)
+        except ValidationError as e:
+            raise ParsingError(
+                status_code=status_code, headers=headers, body=body, cause=e
+            )
 
     def _for_one_call(self: _BaseServiceT) -> _BaseServiceT:
         """
