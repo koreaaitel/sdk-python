@@ -5,6 +5,7 @@ from pydantic import Field
 from typing import Optional
 from typing import Any
 from typing import Union
+import datetime as dt
 from .utils.base_model import BaseModel
 
 MessageV3Status = typing.Union[
@@ -141,9 +142,9 @@ class MessageV3(BaseModel):
     :param fallback_of_message_id: 알림톡을 보내지 못해 대신 보낸 문자면 원래 알림톡의 ID입니다. 아니면 `null`입니다.
     :type fallback_of_message_id: str
     :param created_at: 보내기를 요청했거나 메시지를 받은 시각입니다.
-    :type created_at: str
+    :type created_at: dt.datetime
     :param updated_at: 메시지 기록이 마지막으로 바뀐 시각입니다. 응답의 다른 값이 그대로여도 바뀔 수 있습니다.
-    :type updated_at: str
+    :type updated_at: dt.datetime
     """
 
     message_id: str = Field(
@@ -199,12 +200,12 @@ class MessageV3(BaseModel):
         serialization_alias="fallbackOfMessageId",
         description="알림톡을 보내지 못해 대신 보낸 문자면 원래 알림톡의 ID입니다. 아니면 `null`입니다.",
     )
-    created_at: str = Field(
+    created_at: dt.datetime = Field(
         validation_alias="createdAt",
         serialization_alias="createdAt",
         description="보내기를 요청했거나 메시지를 받은 시각입니다.",
     )
-    updated_at: str = Field(
+    updated_at: dt.datetime = Field(
         validation_alias="updatedAt",
         serialization_alias="updatedAt",
         description="메시지 기록이 마지막으로 바뀐 시각입니다. 응답의 다른 값이 그대로여도 바뀔 수 있습니다.",

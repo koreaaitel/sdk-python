@@ -1,4 +1,4 @@
-from typing import Any, Dict, Optional, Set, TYPE_CHECKING
+from typing import Any, Dict, List, Optional, Set, TYPE_CHECKING
 from .utils import extract_original_data
 
 if TYPE_CHECKING:
@@ -44,6 +44,8 @@ class Request:
         self.body = None
         self.scopes = None
         self.bearer_wins_over_oauth = False
+        # The API key header this operation accepts in place of OAuth.
+        self.api_key_alternative: Optional[str] = None
         self.errors: Optional[Dict[int, Any]] = None
         self.config: Optional["SdkConfig"] = None
         # Left None unless the operation declared a terminator, because "no terminator" is a
@@ -52,9 +54,15 @@ class Request:
         # Reconnection is opt-in per operation. A stream that did not declare itself resumable must
         # surface a mid-stream drop rather than silently reissue the request.
         self.sse_resumable: bool = False
+        # The headers under which the server deduplicates this operation.
+        self.idempotency_key_headers: List[str] = []
         # A download is handed over as the bytes received. Without this the body is parsed by the
         # content type the server sent, which decodes a textual one and returns a str.
         self.binary_download: bool = False
+        # The response `send_request` received for this request.
+        self.response: Any = None
+        # Set by the retry handler when the call may be sent only once, reconnects included.
+        self.retries_off: bool = False
 
     def set_url(self, url: str) -> "Request":
         """
@@ -113,6 +121,17 @@ class Request:
         self.scopes = scopes
         return self
 
+    def set_api_key_alternative(self, header: str) -> "Request":
+        """
+        Name the API key header this operation accepts in place of OAuth.
+
+        :param str header: The header's name.
+        :return: The updated Request object.
+        :rtype: Request
+        """
+        self.api_key_alternative = header
+        return self
+
     def set_bearer_wins_over_oauth(self, bearer_wins: bool) -> "Request":
         """
         Mark that a bearer token already on the request takes precedence over a minted OAuth token.
@@ -133,6 +152,18 @@ class Request:
         :rtype: Request
         """
         self.errors = errors
+        return self
+
+    def set_idempotency_key_headers(self, headers: List[str]) -> "Request":
+        """
+        Name the headers under which the server deduplicates this operation, so a request carrying
+        one can be retried.
+
+        :param list headers: The header names.
+        :return: The updated Request object.
+        :rtype: Request
+        """
+        self.idempotency_key_headers = headers
         return self
 
     def set_sse_resumable(self, resumable: bool) -> "Request":

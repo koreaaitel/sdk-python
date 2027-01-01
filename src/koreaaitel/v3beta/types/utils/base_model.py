@@ -11,8 +11,10 @@ from pydantic import (
     ConfigDict,
     ValidationError,
 )
-from pydantic import Field, TypeAdapter, model_validator
+from pydantic import BeforeValidator, Field, TypeAdapter, model_validator
 from typing import Annotated, Literal
+import datetime as dt
+from email.utils import parsedate_to_datetime
 from typing import Any, Dict, Optional, Set, Union, get_args, get_origin
 from pydantic import VERSION as _PYDANTIC_VERSION
 from typing_extensions import Self
@@ -20,6 +22,38 @@ from typing_extensions import Self
 _CONSTRUCT_MAPS_VALIDATION_ALIAS = tuple(
     int(part) for part in _PYDANTIC_VERSION.split(".")[:2]
 ) >= (2, 7)
+
+
+def parse_rfc2822_datetime(value: Any) -> Any:
+    """
+    Parse an RFC 2822 date (``Tue, 15 Nov 2022 12:45:26 +0000``) into a timezone-aware ``datetime``.
+
+    Twilio sends ``format: date-time-rfc-2822`` fields this way; pydantic reads only ISO 8601. An
+    ISO 8601 string is still accepted, and a ``datetime`` passes through. A zone-less result (the
+    RFC's ``-0000``, which means "unknown") is read as UTC so every parsed value is comparable.
+    Anything else, a number included, raises ``ValueError``, which pydantic reports as a
+    ``ValidationError``; pydantic itself would read a number as an epoch timestamp.
+
+    :param value: The wire value.
+    :type value: Any
+    :return: A ``datetime`` with a timezone.
+    :rtype: Any
+    """
+    if isinstance(value, dt.datetime):
+        parsed = value
+    elif isinstance(value, str):
+        try:
+            parsed = parsedate_to_datetime(value)
+        except (TypeError, ValueError, IndexError):
+            parsed = dt.datetime.fromisoformat(value.replace("Z", "+00:00"))
+    else:
+        raise ValueError(f"Expected a string or datetime, got {type(value).__name__}")
+    return (
+        parsed if parsed.tzinfo is not None else parsed.replace(tzinfo=dt.timezone.utc)
+    )
+
+
+Rfc2822DateTime = Annotated[dt.datetime, BeforeValidator(parse_rfc2822_datetime)]
 
 
 def _unique_key(item: Any) -> Any:
@@ -325,7 +359,7 @@ def construct_lenient(type_: Any, obj: Any) -> Any:
     :return: An instance of ``type_`` where one can be built, otherwise ``obj`` unchanged.
     """
     try:
-        return _validate_strict(type_, obj)
+        return validate_strict(type_, obj)
     except _STRICT_FAILURES:
         pass
     try:
@@ -334,7 +368,7 @@ def construct_lenient(type_: Any, obj: Any) -> Any:
         return obj
 
 
-def _validate_strict(type_: Any, obj: Any) -> Any:
+def validate_strict(type_: Any, obj: Any) -> Any:
     if isclass(type_) and issubclass(type_, PydanticBaseModel):
         return type_.model_validate(obj)
     return _adapter(type_).validate_python(obj)
@@ -490,7 +524,7 @@ def _construct_union(members: tuple, value: Any) -> Any:
     ]
     for member in candidates:
         try:
-            return _validate_strict(member, value)
+            return validate_strict(member, value)
         except _STRICT_FAILURES:
             continue
 

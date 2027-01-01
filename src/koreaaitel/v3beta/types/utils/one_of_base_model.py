@@ -32,9 +32,10 @@ class OneOfBaseModel:
         if isinstance(input_data, (str, float, int, bool)):
             return input_data
 
+        members = list(cls.class_list.values())
         exception_list = []
         success_list = []
-        for class_constructor in cls.class_list.values():
+        for class_constructor in members:
             try:
                 instance = cls._get_instance(class_constructor, input_data)
                 if instance is not None:
@@ -43,10 +44,74 @@ class OneOfBaseModel:
                 exception_list.append({"class": class_constructor, "exception": e})
 
         if success_list:
-            return max(success_list, key=cls._count_non_none_attributes)
+            candidates = cls._without_unrelated_models(
+                success_list, input_data, members
+            )
+            return max(candidates, key=cls._count_non_none_attributes)
 
         cls._raise_one_of_error(exception_list)
         return None
+
+    @classmethod
+    def _without_unrelated_models(cls, candidates, input_data, members):
+        """
+        Drop model candidates that share no field with a dictionary input when the union also
+        takes a dictionary.
+
+        A model that allows extra fields and defaults some of its own accepts any dictionary, so
+        it would otherwise outscore the plain dictionary the caller passed.
+
+        :param candidates: Every member that accepted the input.
+        :param input_data: The input the members were tried against.
+        :param members: The members that were tried, read once so a concurrent call cannot swap them.
+        :return: The candidates that can stand for the input.
+        :rtype: list
+        """
+        if not isinstance(input_data, dict):
+            return candidates
+        if not any(cls._is_dict_member(member) for member in members):
+            return candidates
+        return [
+            candidate
+            for candidate in candidates
+            if not cls._is_model_unrelated_to(candidate, input_data)
+        ]
+
+    @classmethod
+    def _is_dict_member(cls, member):
+        return member is dict or get_origin(member) is dict
+
+    @classmethod
+    def _is_model_unrelated_to(cls, candidate, input_data):
+        """
+        Whether a model that declares fields shares none of them, by name or alias, with the keys.
+
+        Spellings are compared without underscores or case, the way the base model remaps legacy
+        field names.
+        """
+        fields = getattr(type(candidate), "model_fields", None)
+        if not fields:
+            return False
+        given = {cls._flat_name(key) for key in input_data if isinstance(key, str)}
+        for name, info in fields.items():
+            spellings = (
+                name,
+                info.alias,
+                info.serialization_alias,
+                info.validation_alias,
+            )
+            named = [
+                spelling
+                for spelling in spellings
+                if isinstance(spelling, str) and spelling
+            ]
+            if any(cls._flat_name(spelling) in given for spelling in named):
+                return False
+        return True
+
+    @staticmethod
+    def _flat_name(spelling):
+        return spelling.replace("_", "").lower()
 
     @classmethod
     def _count_non_none_attributes(cls, instance):

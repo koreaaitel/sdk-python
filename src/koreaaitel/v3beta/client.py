@@ -27,6 +27,7 @@ class KoreaaitelApi(BaseService):
         self,
         *,
         token: Optional[Union[str, Callable[[], str]]] = None,
+        _token_getter_override: Optional[Callable[[], str]] = None,
         base_url: Union[KoreaaitelApiEnvironment, str, None] = None,
         environment: Optional[KoreaaitelApiEnvironment] = None,
         headers: Optional[Dict[str, str]] = None,
@@ -37,6 +38,7 @@ class KoreaaitelApi(BaseService):
         follow_redirects: bool = True,
         logger: Optional[logging.Logger] = None,
         retry: Optional["RetryConfig"] = None,
+        max_retries: Optional[int] = None,
         stream_reconnection_enabled: Optional[bool] = None,
         max_stream_reconnection_attempts: Optional[int] = None,
     ):
@@ -58,6 +60,10 @@ class KoreaaitelApi(BaseService):
         self._transcripts: Any = None
         self._messages: Any = None
         self._recordings: Any = None
+        if max_retries is not None:
+            retry = {**(retry or {}), "attempts": max_retries}
+        if _token_getter_override is not None:
+            token = _token_getter_override
         self.set_access_token(token)
         if httpx_client is not None:
             from .core.httpx_session import HttpxSession
@@ -371,6 +377,7 @@ class AsyncKoreaaitelApi(KoreaaitelApi):
         self,
         *,
         token: Optional[Union[str, Callable[[], str]]] = None,
+        _token_getter_override: Optional[Callable[[], str]] = None,
         base_url: Union[KoreaaitelApiEnvironment, str, None] = None,
         environment: Optional[KoreaaitelApiEnvironment] = None,
         headers: Optional[Dict[str, str]] = None,
@@ -381,15 +388,17 @@ class AsyncKoreaaitelApi(KoreaaitelApi):
         follow_redirects: bool = True,
         logger: Optional[logging.Logger] = None,
         retry: Optional["RetryConfig"] = None,
+        max_retries: Optional[int] = None,
         stream_reconnection_enabled: Optional[bool] = None,
         max_stream_reconnection_attempts: Optional[int] = None,
         async_token: Optional[Callable[[], Awaitable[str]]] = None,
     ):
-        """Initializes the async client; ``async_token`` is an async token supplier, used when ``token`` is unset."""
-        if async_token is not None and token is None:
+        """Initializes the async client; ``async_token`` is an async token supplier, which wins over ``token``."""
+        if async_token is not None:
             token = async_token
         super().__init__(
             token=token,
+            _token_getter_override=_token_getter_override,
             base_url=base_url,
             environment=environment,
             headers=headers,
@@ -400,6 +409,7 @@ class AsyncKoreaaitelApi(KoreaaitelApi):
             follow_redirects=follow_redirects,
             logger=logger,
             retry=retry,
+            max_retries=max_retries,
             stream_reconnection_enabled=stream_reconnection_enabled,
             max_stream_reconnection_attempts=max_stream_reconnection_attempts,
         )

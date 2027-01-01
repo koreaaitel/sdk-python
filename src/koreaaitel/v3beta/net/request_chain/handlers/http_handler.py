@@ -18,7 +18,7 @@ from pydantic import TypeAdapter
 from .base_handler import BaseHandler
 from ...transport.request import Request
 from ...transport.response import Response
-from ...transport.api_error import ApiConnectionError, ApiError, ApiTimeoutError
+from ...transport.api_error import ApiError, ApiTimeoutError, connection_failure
 from ....errors import subclass_for_code
 
 if TYPE_CHECKING:
@@ -100,17 +100,22 @@ class HttpHandler(BaseHandler):
             except Exception:
                 error_body = response.body
         if error_class is ApiError:
-            return ApiError(
+            error = ApiError(
                 message=f"Unexpected status code {response.status} from {request.url}",
                 status=response.status,
                 status_code=response.status,
                 headers=response.headers,
                 body=error_body,
             )
-        return error_class(
-            body=error_body,
-            headers=response.headers,
-        )
+        else:
+            error = error_class(
+                body=error_body,
+                headers=response.headers,
+            )
+        error.redirected = bool(getattr(response.raw, "history", None))
+        # The retry handler reads Retry-After and the other wait headers from `error.response`.
+        error.response = response
+        return error
 
     def handle(
         self, request: Request
@@ -153,9 +158,7 @@ class HttpHandler(BaseHandler):
         # leaked its HTTP library. MUST stay below `except Timeout`: ConnectTimeout inherits from
         # both ConnectionError and Timeout, and a connect timeout is a timeout.
         except RequestsConnectionError as error:
-            return None, ApiConnectionError(
-                f"Connection to {request.url} failed: {error}", cause=error
-            )
+            return None, connection_failure(request.url, error)
 
     def stream(
         self, request: Request
@@ -209,12 +212,7 @@ class HttpHandler(BaseHandler):
             yield None, ApiTimeoutError(f"Request timed out: {error}", cause=error)
         # Same ordering constraint as `handle`, for the same reason.
         except RequestsConnectionError as error:
-            yield (
-                None,
-                ApiConnectionError(
-                    f"Connection to {request.url} failed: {error}", cause=error
-                ),
-            )
+            yield None, connection_failure(request.url, error)
 
     def _stream_sse(
         self,
@@ -298,9 +296,7 @@ class HttpHandler(BaseHandler):
                 # have to catch two different things depending on which method they called, and a
                 # `ChunkedEncodingError` is not a `ConnectionError`, so it would otherwise escape
                 # the handler below untyped. Deliberately unlike Fern, which re-raises httpx's.
-                raise ApiConnectionError(
-                    f"Connection to {request.url} failed: {dropped}", cause=dropped
-                )
+                raise connection_failure(request.url, dropped)
             if not self._sse_should_reconnect(
                 request, last_dispatched_id, reconnect_attempts
             ):
@@ -378,6 +374,11 @@ class HttpHandler(BaseHandler):
         to tell a clean end from a drop, so reconnecting would re-request a stream that had already
         finished. Operations that declare `format: sse` and no terminator therefore never reconnect.
         """
+        # Only a reconnect setting given for this call reconnects when retries are off.
+        if request.retries_off and not (request.config or {}).get(
+            "call_sets_reconnection"
+        ):
+            return False
         return (
             request.sse_resumable
             and request.sse_terminator is not None

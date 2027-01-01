@@ -6,6 +6,8 @@ from inspect import isclass
 from typing import Union, Any, Optional, Type, Pattern, get_args, get_origin
 from ...types.utils.sentinel import was_value_set
 from ...types.utils.one_of_base_model import OneOfBaseModel
+import datetime as dt
+from typing import Annotated
 from ...types.utils.base_model import has_unresolvable_tag
 
 
@@ -333,6 +335,17 @@ class Validator:
                 # ValueError: not a valid enum value. TypeError: unhashable
                 # value (e.g. a list/dict) can't be looked up in the enum.
                 return False
+        # A date or datetime parameter (`Rfc2822DateTime` is `Annotated[datetime, ...]`) is checked
+        # as the type it wraps, and it also takes the string a caller already has, as the legacy
+        # Twilio SDK did (SDK-4002). Request serialization sends that string as it is.
+        if check_type is Annotated:
+            return Validator(get_args(self._type)[0])._match_type(value)
+        if (
+            isclass(check_type)
+            and issubclass(check_type, dt.date)
+            and isinstance(value, str)
+        ):
+            return True
         is_numeric = check_type is float and isinstance(value, int)
         if isinstance(value, check_type) or is_numeric:
             return True

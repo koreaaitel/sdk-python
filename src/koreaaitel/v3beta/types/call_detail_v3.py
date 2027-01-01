@@ -5,6 +5,8 @@ from pydantic import Field
 from typing import Optional
 from typing import Any
 from typing import Union
+from typing import Dict
+import datetime as dt
 from .utils.base_model import BaseModel
 
 CallDetailV3Status = typing.Union[
@@ -146,7 +148,7 @@ class CallDetailV3CallerAccess(BaseModel):
     :param dial_uri: 누르면 접속번호로 바로 전화하는 링크입니다. 예: `tel:+827012340001`
     :type dial_uri: str
     :param expires_at: 이 시각까지 걸어야 합니다. 지나면 `status`가 `expired`로 바뀝니다.
-    :type expires_at: str
+    :type expires_at: dt.datetime
     """
 
     phone_number: str = Field(
@@ -159,7 +161,7 @@ class CallDetailV3CallerAccess(BaseModel):
         serialization_alias="dialUri",
         description="누르면 접속번호로 바로 전화하는 링크입니다. 예: `tel:+827012340001`",
     )
-    expires_at: str = Field(
+    expires_at: dt.datetime = Field(
         validation_alias="expiresAt",
         serialization_alias="expiresAt",
         description="이 시각까지 걸어야 합니다. 지나면 `status`가 `expired`로 바뀝니다.",
@@ -180,13 +182,13 @@ class CallDetailV3TransfersItem(BaseModel):
     :param status: 전환 상태입니다. 기록이 없으면 `null`입니다. 새 값이 추가될 수 있습니다. **진행 중** - `initiated`: 전환을 시작함 - `ringing`: 연결하는 중 - `connected`: 상대와 통화 중 **끝남** - `completed`: 연결된 뒤 끝남 - `failed`: 연결하지 못함. 상대가 거절한 경우도 포함합니다. - `no_answer`: 받지 않음 - `busy`: 상대가 통화 중 - `canceled`: 연결되기 전에 취소됨 - `interrupted`: 통화가 끝나 시스템이 전환을 정리함
     :type status: str
     :param started_at: 전환을 시작한 시각입니다. 기록이 없으면 `null`입니다.
-    :type started_at: str
+    :type started_at: dt.datetime
     :param answered_at: 상대가 전화를 받은 시각입니다. 받지 않았으면 `null`입니다. 2026-10-13 이전 전환은 받았어도 `null`입니다.
-    :type answered_at: str
+    :type answered_at: dt.datetime
     :param connected_at: 상대와 연결된 시각입니다. 연결되지 않았으면 `null`입니다. - 상대에게 먼저 안내하는 전환은 안내가 끝난 뒤라 `answeredAt`보다 늦습니다. - 2026-07-10 이전 전환은 연결됐어도 `null`입니다.
-    :type connected_at: str
+    :type connected_at: dt.datetime
     :param ended_at: 전환이 끝난 시각입니다. 진행 중이면 `null`입니다.
-    :type ended_at: str
+    :type ended_at: dt.datetime
     :param duration_seconds: 상대가 받은 뒤 전환이 끝날 때까지의 시간(초)입니다. 연결되지 않았으면 `null`입니다. 요금은 `billableDurationSeconds`로 계산합니다.
     :type duration_seconds: int
     :param timeout_seconds: 상대가 받기를 기다리는 최대 시간(초)입니다. 2026-10-13 이전 전환은 `null`입니다.
@@ -218,22 +220,22 @@ class CallDetailV3TransfersItem(BaseModel):
     status: Optional[str] = Field(
         description="전환 상태입니다. 기록이 없으면 `null`입니다. 새 값이 추가될 수 있습니다. **진행 중** - `initiated`: 전환을 시작함 - `ringing`: 연결하는 중 - `connected`: 상대와 통화 중 **끝남** - `completed`: 연결된 뒤 끝남 - `failed`: 연결하지 못함. 상대가 거절한 경우도 포함합니다. - `no_answer`: 받지 않음 - `busy`: 상대가 통화 중 - `canceled`: 연결되기 전에 취소됨 - `interrupted`: 통화가 끝나 시스템이 전환을 정리함"
     )
-    started_at: Optional[str] = Field(
+    started_at: Optional[dt.datetime] = Field(
         validation_alias="startedAt",
         serialization_alias="startedAt",
         description="전환을 시작한 시각입니다. 기록이 없으면 `null`입니다.",
     )
-    answered_at: Optional[str] = Field(
+    answered_at: Optional[dt.datetime] = Field(
         validation_alias="answeredAt",
         serialization_alias="answeredAt",
         description="상대가 전화를 받은 시각입니다. 받지 않았으면 `null`입니다. 2026-10-13 이전 전환은 받았어도 `null`입니다.",
     )
-    connected_at: Optional[str] = Field(
+    connected_at: Optional[dt.datetime] = Field(
         validation_alias="connectedAt",
         serialization_alias="connectedAt",
         description="상대와 연결된 시각입니다. 연결되지 않았으면 `null`입니다. - 상대에게 먼저 안내하는 전환은 안내가 끝난 뒤라 `answeredAt`보다 늦습니다. - 2026-07-10 이전 전환은 연결됐어도 `null`입니다.",
     )
-    ended_at: Optional[str] = Field(
+    ended_at: Optional[dt.datetime] = Field(
         validation_alias="endedAt",
         serialization_alias="endedAt",
         description="전환이 끝난 시각입니다. 진행 중이면 `null`입니다.",
@@ -293,11 +295,11 @@ class CallDetailV3(BaseModel):
     :param caller_id_restricted: 발신자가 번호를 숨기고 걸었는지입니다. `true`면 숨긴 통화입니다. 건 통화와 2026-09-29 이전에 받은 통화는 `null`입니다.
     :type caller_id_restricted: bool
     :param started_at: 통화 기록이 만들어진 시각입니다. 벨이 울린 시각과 다를 수 있습니다.
-    :type started_at: str
+    :type started_at: dt.datetime
     :param answered_at: 전화를 받은 시각입니다. 받지 않았으면 `null`입니다. 받았어도 기록이 없어 `null`인 통화가 있습니다. 이 값이 있거나 `status`가 `completed`면 받은 통화입니다.
-    :type answered_at: str
+    :type answered_at: dt.datetime
     :param ended_at: 통화가 끝난 시각입니다. 진행 중이면 `null`입니다. 발신자가 먼저 걸어야 하는 통화는 시작하지 못하고 끝나도 `null`입니다. 끝났는지는 `status`로 판단하세요.
-    :type ended_at: str
+    :type ended_at: dt.datetime
     :param duration_seconds: 통화 시간(초)입니다. 진행 중이면 `null`이고, 받지 않은 통화도 `null`일 수 있습니다. 받은 통화인지는 이 값이 아니라 `status`와 `answeredAt`으로 판단하세요.
     :type duration_seconds: int
     :param answered_by: 사람이 받았는지 자동응답기가 받았는지입니다. 새 값이 추가될 수 있습니다. - `human`: 사람 - `machine`: 자동응답기나 음성사서함 - `unknown`: 판단하지 못함 - `null`: 자동응답 감지를 켜지 않았거나 감지 결과가 없는 통화
@@ -314,8 +316,10 @@ class CallDetailV3(BaseModel):
     :type transfer: CallDetailV3Transfer
     :param caller_access: 발신자가 먼저 걸어야 하는 통화의 접속 정보입니다. `status`가 `awaiting_caller`일 때만 값이 있고, 아니면 `null`입니다. `from` 번호의 휴대전화로 접속번호에 전화하면 `to`로 연결합니다.
     :type caller_access: CallDetailV3CallerAccess
-    :param failure_code: 발신자가 먼저 걸어야 하는 통화를 시작하지 못한 이유입니다. 새 값이 추가될 수 있습니다. 다른 통화는 `null`입니다. 시작한 뒤에 끝난 이유는 `hangup.cause`에 있습니다. - `no_subscription`: 구독이 없음 - `plan_no_outbound`: 발신을 지원하지 않는 플랜 - `quota_exceeded`: 이번 달 발신 시간을 다 씀 - `account_restricted`: 발신이 제한된 계정 - `recipient_blocked`: 수신거부 명단에 있는 번호 - `international_not_enabled`: 해외 번호로 걸 수 없음 - `amd_addon_disabled`: 자동응답 감지 부가서비스가 꺼져 있음 - `call_token_invalid`: 발신자가 걸어 온 통화를 확인하지 못함 - `rate_limited`: 발신 한도를 넘음 - `service_unavailable`: 지금은 발신할 수 없음. 잠시 뒤 다시 거세요. - `originate_failed`: 발신하지 못함 - `origination_failed`: 발신을 준비하다 오류가 남 여기에 없는 값은 통화 걸기 API의 오류 코드를 소문자로 바꾼 것입니다.
+    :param failure_code: 통화를 만들었지만 걸지 못한 이유입니다. 새 값이 추가될 수 있습니다. 이미 걸었거나, 걸렸는지 확인할 수 없으면 `null`입니다. 이때 바로 다시 걸면 두 번 걸릴 수 있습니다. 이 값이 있으면 `hangup.cause` 대신 이 값을 보세요. 통화를 만들기 전에 같은 이유를 알면 `201` 대신 오류로 답합니다. - `no_active_subscription`: 구독이 없음 - `outbound_not_in_plan`: 발신을 지원하지 않는 플랜 - `quota_exceeded`: 이번 달 발신 시간을 다 씀 - `account_restricted`: 발신이 제한된 계정 - `concurrency_limit_exceeded`: 동시통화 한도를 넘음. 진행 중인 통화가 끝난 뒤 다시 거세요. - `sender_busy`: 휴대전화·SIM 회선이 통화 중. 끝난 뒤 다시 거세요. - `sender_balance_empty`: 관리번호의 잔액이 없음 - `sender_unavailable`: 휴대전화·SIM 회선에 연결할 수 없음 - `sender_not_supported`: 전화를 걸 수 없는 발신번호 - `recipient_not_supported`: 걸 수 없는 수신번호 - `recipient_blocked`: 수신거부 목록에 있는 번호 - `machine_detection_not_enabled`: 자동응답 감지 부가서비스가 꺼져 있음 - `daily_limit_exceeded`: 해외 번호의 하루 한도를 넘음. 한국 시각으로 자정이 지나면 다시 걸 수 있습니다. - `call_token_invalid`: 발신자가 걸어 온 통화를 확인하지 못함 - `original_call_ended`: 발신자가 걸어 온 통화가 먼저 끊김 - `temporarily_unavailable`: 지금은 걸 수 없음. 잠시 뒤 다시 거세요. - `originate_failed`: 우리 쪽 오류로 걸지 못함. 잠시 뒤 다시 거세요.
     :type failure_code: str
+    :param metadata: 통화를 걸 때 붙인 값입니다. 붙이지 않은 통화와 걸려 온 통화는 `null`입니다. 통화 목록에는 없습니다.
+    :type metadata: Dict[str, str]
     :param transfers: 전환을 시도한 기록입니다. 시도한 순서대로 나옵니다. 전환하지 않았으면 빈 배열입니다.
     :type transfers: List[CallDetailV3TransfersItem]
     """
@@ -354,17 +358,17 @@ class CallDetailV3(BaseModel):
         serialization_alias="callerIdRestricted",
         description="발신자가 번호를 숨기고 걸었는지입니다. `true`면 숨긴 통화입니다. 건 통화와 2026-09-29 이전에 받은 통화는 `null`입니다.",
     )
-    started_at: str = Field(
+    started_at: dt.datetime = Field(
         validation_alias="startedAt",
         serialization_alias="startedAt",
         description="통화 기록이 만들어진 시각입니다. 벨이 울린 시각과 다를 수 있습니다.",
     )
-    answered_at: Optional[str] = Field(
+    answered_at: Optional[dt.datetime] = Field(
         validation_alias="answeredAt",
         serialization_alias="answeredAt",
         description="전화를 받은 시각입니다. 받지 않았으면 `null`입니다. 받았어도 기록이 없어 `null`인 통화가 있습니다. 이 값이 있거나 `status`가 `completed`면 받은 통화입니다.",
     )
-    ended_at: Optional[str] = Field(
+    ended_at: Optional[dt.datetime] = Field(
         validation_alias="endedAt",
         serialization_alias="endedAt",
         description="통화가 끝난 시각입니다. 진행 중이면 `null`입니다. 발신자가 먼저 걸어야 하는 통화는 시작하지 못하고 끝나도 `null`입니다. 끝났는지는 `status`로 판단하세요.",
@@ -406,7 +410,10 @@ class CallDetailV3(BaseModel):
     failure_code: Optional[str] = Field(
         validation_alias="failureCode",
         serialization_alias="failureCode",
-        description="발신자가 먼저 걸어야 하는 통화를 시작하지 못한 이유입니다. 새 값이 추가될 수 있습니다. 다른 통화는 `null`입니다. 시작한 뒤에 끝난 이유는 `hangup.cause`에 있습니다. - `no_subscription`: 구독이 없음 - `plan_no_outbound`: 발신을 지원하지 않는 플랜 - `quota_exceeded`: 이번 달 발신 시간을 다 씀 - `account_restricted`: 발신이 제한된 계정 - `recipient_blocked`: 수신거부 명단에 있는 번호 - `international_not_enabled`: 해외 번호로 걸 수 없음 - `amd_addon_disabled`: 자동응답 감지 부가서비스가 꺼져 있음 - `call_token_invalid`: 발신자가 걸어 온 통화를 확인하지 못함 - `rate_limited`: 발신 한도를 넘음 - `service_unavailable`: 지금은 발신할 수 없음. 잠시 뒤 다시 거세요. - `originate_failed`: 발신하지 못함 - `origination_failed`: 발신을 준비하다 오류가 남 여기에 없는 값은 통화 걸기 API의 오류 코드를 소문자로 바꾼 것입니다.",
+        description="통화를 만들었지만 걸지 못한 이유입니다. 새 값이 추가될 수 있습니다. 이미 걸었거나, 걸렸는지 확인할 수 없으면 `null`입니다. 이때 바로 다시 걸면 두 번 걸릴 수 있습니다. 이 값이 있으면 `hangup.cause` 대신 이 값을 보세요. 통화를 만들기 전에 같은 이유를 알면 `201` 대신 오류로 답합니다. - `no_active_subscription`: 구독이 없음 - `outbound_not_in_plan`: 발신을 지원하지 않는 플랜 - `quota_exceeded`: 이번 달 발신 시간을 다 씀 - `account_restricted`: 발신이 제한된 계정 - `concurrency_limit_exceeded`: 동시통화 한도를 넘음. 진행 중인 통화가 끝난 뒤 다시 거세요. - `sender_busy`: 휴대전화·SIM 회선이 통화 중. 끝난 뒤 다시 거세요. - `sender_balance_empty`: 관리번호의 잔액이 없음 - `sender_unavailable`: 휴대전화·SIM 회선에 연결할 수 없음 - `sender_not_supported`: 전화를 걸 수 없는 발신번호 - `recipient_not_supported`: 걸 수 없는 수신번호 - `recipient_blocked`: 수신거부 목록에 있는 번호 - `machine_detection_not_enabled`: 자동응답 감지 부가서비스가 꺼져 있음 - `daily_limit_exceeded`: 해외 번호의 하루 한도를 넘음. 한국 시각으로 자정이 지나면 다시 걸 수 있습니다. - `call_token_invalid`: 발신자가 걸어 온 통화를 확인하지 못함 - `original_call_ended`: 발신자가 걸어 온 통화가 먼저 끊김 - `temporarily_unavailable`: 지금은 걸 수 없음. 잠시 뒤 다시 거세요. - `originate_failed`: 우리 쪽 오류로 걸지 못함. 잠시 뒤 다시 거세요.",
+    )
+    metadata: Optional[Dict[str, str]] = Field(
+        description="통화를 걸 때 붙인 값입니다. 붙이지 않은 통화와 걸려 온 통화는 `null`입니다. 통화 목록에는 없습니다."
     )
     transfers: List[CallDetailV3TransfersItem] = Field(
         description="전환을 시도한 기록입니다. 시도한 순서대로 나옵니다. 전환하지 않았으면 빈 배열입니다."

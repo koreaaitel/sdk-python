@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.9.0 (2027-01-02)
+
+- 베타 `client.v3beta` 로 전화를 겁니다(`calls.create`). 상대가 받은 뒤 처리할 곳은 `handler` 에 넣습니다. `type` 에 종류를 넣고, 같은 이름의 값(`voiceml`·`agent`·`call_flow`·`sdk_agent`)에 내용을 넣습니다.
+  - 받은 뒤 번호 누르기(`send_digits`), 최대 통화 시간(`max_duration_seconds`), 통화에 붙이는 값(`metadata`)을 쓸 수 있습니다.
+  - 걸지 못한 통화도 오류 없이 돌아올 수 있습니다. `status` 가 `failed` 이면 `failure_code` 에서 이유를 확인하세요.
+- `idempotency_key` 를 넣은 `v3beta` 의 `POST` 요청은 응답이 없거나 `5xx` 면 같은 키로 자동으로 다시 보냅니다. 두 번 처리되지 않습니다. 키가 없으면 `5xx` 나 응답 끊김에는 다시 보내지 않습니다.
+- `v3beta.calls.get` 의 `failure_code` 값 이름이 바뀌고, 걸지 못한 모든 통화에 나옵니다. 예를 들어 `no_subscription` 은 `no_active_subscription` 입니다.
+- **`client.v3beta` 응답의 시각이 문자열에서 `datetime` 으로 바뀌었습니다.** `started_at`·`created_at` 같은 값입니다. 문자열이 필요하면 `.isoformat()` 을 쓰세요. 조회 조건에는 문자열과 `datetime` 을 모두 넣을 수 있습니다.
+- 기존 API(`client.calls` 등)의 동작은 바뀌지 않습니다.
+
 ## 1.8.1 (2026-12-31)
 
 - 소개 글의 요금제별 동시 통화 한도를 지금 값으로 고쳤습니다(Individual 10). 코드의 동작은 바뀌지 않습니다.

@@ -17,6 +17,23 @@ if typing.TYPE_CHECKING:
     from .call_list_v3 import CallListV3 as CallListV3
     from .call_status_filter import CallStatusFilter as CallStatusFilter
     from .call_direction_filter import CallDirectionFilter as CallDirectionFilter
+    from .create_calls_request import (
+        CreateCallsRequest as CreateCallsRequest,
+        CreateCallsRequestCallerIdMode as CreateCallsRequestCallerIdMode,
+        CreateCallsRequestHandler as CreateCallsRequestHandler,
+        CreateCallsRequestMachineDetection as CreateCallsRequestMachineDetection,
+        CreateCallsRequestStatusCallback as CreateCallsRequestStatusCallback,
+        CreateCallsRequestHandlerType as CreateCallsRequestHandlerType,
+        CreateCallsRequestHandlerVoiceml as CreateCallsRequestHandlerVoiceml,
+        CreateCallsRequestHandlerVoicemlMethod as CreateCallsRequestHandlerVoicemlMethod,
+        CreateCallsRequestHandlerVoicemlFallbackMethod as CreateCallsRequestHandlerVoicemlFallbackMethod,
+        CreateCallsRequestHandlerAgent as CreateCallsRequestHandlerAgent,
+        CreateCallsRequestHandlerAgentVariablesValue as CreateCallsRequestHandlerAgentVariablesValue,
+        CreateCallsRequestHandlerCallFlow as CreateCallsRequestHandlerCallFlow,
+        CreateCallsRequestHandlerCallFlowVariablesValue as CreateCallsRequestHandlerCallFlowVariablesValue,
+        CreateCallsRequestHandlerSdkAgent as CreateCallsRequestHandlerSdkAgent,
+        CreateCallsRequestStatusCallbackEventsItem as CreateCallsRequestStatusCallbackEventsItem,
+    )
     from .call_detail_v3 import (
         CallDetailV3 as CallDetailV3,
         CallDetailV3Status as CallDetailV3Status,
@@ -121,6 +138,21 @@ _MODEL_TO_MODULE = {
     "CallListV3": "call_list_v3",
     "CallStatusFilter": "call_status_filter",
     "CallDirectionFilter": "call_direction_filter",
+    "CreateCallsRequest": "create_calls_request",
+    "CreateCallsRequestCallerIdMode": "create_calls_request",
+    "CreateCallsRequestHandler": "create_calls_request",
+    "CreateCallsRequestMachineDetection": "create_calls_request",
+    "CreateCallsRequestStatusCallback": "create_calls_request",
+    "CreateCallsRequestHandlerType": "create_calls_request",
+    "CreateCallsRequestHandlerVoiceml": "create_calls_request",
+    "CreateCallsRequestHandlerVoicemlMethod": "create_calls_request",
+    "CreateCallsRequestHandlerVoicemlFallbackMethod": "create_calls_request",
+    "CreateCallsRequestHandlerAgent": "create_calls_request",
+    "CreateCallsRequestHandlerAgentVariablesValue": "create_calls_request",
+    "CreateCallsRequestHandlerCallFlow": "create_calls_request",
+    "CreateCallsRequestHandlerCallFlowVariablesValue": "create_calls_request",
+    "CreateCallsRequestHandlerSdkAgent": "create_calls_request",
+    "CreateCallsRequestStatusCallbackEventsItem": "create_calls_request",
     "CallDetailV3": "call_detail_v3",
     "CallDetailV3Status": "call_detail_v3",
     "CallDetailV3Direction": "call_detail_v3",
@@ -182,6 +214,9 @@ _MODEL_TO_MODULE = {
 _REBUILD_NAMES = frozenset(
     {
         "CallListV3",
+        "CreateCallsRequest",
+        "CreateCallsRequestHandler",
+        "CreateCallsRequestStatusCallback",
         "CallDetailV3",
         "CallDetailV3Recording",
         "CallDetailV3Hangup",

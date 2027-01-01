@@ -123,6 +123,7 @@ class HttpxResponse:
         self._session = session
         self.status_code = response.status_code
         self.headers = response.headers
+        self.history = response.history
 
     @property
     def content(self) -> bytes:
